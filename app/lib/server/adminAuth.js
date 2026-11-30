@@ -4,10 +4,16 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getConfig, setConfig } from "./inboxStore";
 
 const DEFAULT_PROJECT_ID = "georgiatripsge";
-const FIREBASE_WEB_API_KEY =
+// Guard: env vars may contain broken placeholders like "KEY=VALUE" from a bad
+// Vercel import.  A valid Firebase Web API key always starts with "AIza".
+const _rawApiKey =
   process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
   process.env.FIREBASE_API_KEY ||
-  "AIzaSyAuLpaONrIUwnJJ3ycgzWWlSTiujotfo4U";
+  "";
+const FIREBASE_WEB_API_KEY =
+  _rawApiKey && _rawApiKey.startsWith("AIza")
+    ? _rawApiKey
+    : "AIzaSyAuLpaONrIUwnJJ3ycgzWWlSTiujotfo4U";
 
 // Short in-memory token cache to prevent redundant REST API roundtrips
 const tokenCache = new Map();
@@ -73,6 +79,8 @@ async function verifyTokenViaRest(token, projectId) {
     );
 
     if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error(`[adminAuth] Token lookup failed: HTTP ${res.status}`, body.slice(0, 300));
       return { error: "Invalid or expired authentication token", status: 401 };
     }
 
