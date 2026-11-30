@@ -24,7 +24,11 @@ const firebaseConfig = {
   // Production sets NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=www.georgiatrips.ge: the
   // popup helper is then served from our own domain (/__/auth rewrite in
   // next.config.mjs) instead of firebaseapp.com.
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "georgiatripsge.firebaseapp.com",
+  authDomain: (() => {
+    const d = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN;
+    // Guard against placeholder values like "KEY=VALUE" injected by broken env imports.
+    return d && !d.includes("=") ? d : "georgiatripsge.firebaseapp.com";
+  })(),
   projectId: "georgiatripsge",
   storageBucket: "georgiatripsge.firebasestorage.app",
   messagingSenderId: "458133209260",
