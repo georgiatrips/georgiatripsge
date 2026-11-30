@@ -28,7 +28,7 @@ export async function createBooking(payload) {
     const headers = { "Content-Type": "application/json" };
     try {
       const { auth } = await import("./firebase");
-      const token = await auth.currentUser?.getIdToken();
+      const token = await auth.currentUser?.getIdToken(/* forceRefresh */ true);
       if (token) headers.Authorization = `Bearer ${token}`;
     } catch (_) {}
     const res = await fetch("/api/bookings/create", {
