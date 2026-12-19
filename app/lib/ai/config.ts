@@ -12,6 +12,9 @@ export interface AiConfig {
   geminiModels: string[];
   groqModels: string[];
   geminiThinkingLevel: string;
+  // Tried first for messages in Georgian: the Flash model writes Georgian
+  // more correctly than Flash-Lite (its daily quota is smaller, so only then).
+  geminiGeorgianModel: string;
   // "auto": the router decides; "gemini" / "groq": that one always first.
   defaultProvider: "auto" | ProviderName;
   fallbackEnabled: boolean;
@@ -64,6 +67,7 @@ export function readConfig(env: Record<string, string | undefined> = process.env
       ]),
     ],
     geminiThinkingLevel: env.GEMINI_THINKING_LEVEL || "minimal",
+    geminiGeorgianModel: list(env.GEMINI_GEORGIAN_MODEL, ["gemini-3.5-flash"])[0],
     defaultProvider: provider === "gemini" || provider === "groq" ? provider : "auto",
     fallbackEnabled: env.AI_FALLBACK_ENABLED !== "0" && env.AI_FALLBACK_ENABLED !== "false",
     timeoutMs: int(env.AI_TIMEOUT, 15000, 2000, 30000),

@@ -35,6 +35,17 @@ export function providersFor(config: AiConfig): Provider[] {
   ];
 }
 
+const GEORGIAN = /[\u10A0-\u10FF\u1C90-\u1CBF]/u;
+
+// For a customer writing in Georgian, the Gemini model that writes Georgian
+// best goes first; the others stay as fallbacks.
+export function configFor(turns: ChatTurn[], config: AiConfig): AiConfig {
+  const latest = turns.filter((t) => t.role === "user").at(-1)?.text || "";
+  const first = config.geminiGeorgianModel;
+  if (!GEORGIAN.test(latest) || !first) return config;
+  return { ...config, geminiModels: [first, ...config.geminiModels.filter((m) => m !== first)] };
+}
+
 export function aiReady(config: AiConfig = readConfig()): boolean {
   return providersFor(config).some((p) => p.configured);
 }
@@ -46,7 +57,8 @@ export function allModels(config: AiConfig = readConfig()): { provider: Provider
     .flatMap((p) => p.models.map((model) => ({ provider: p.name, model })));
 }
 
-export async function generateJson(req: JsonRequest, config: AiConfig = readConfig()): Promise<JsonResult> {
+export async function generateJson(req: JsonRequest, baseConfig: AiConfig = readConfig()): Promise<JsonResult> {
+  const config = configFor(req.turns, baseConfig);
   const providers = providersFor(config);
   const available = providers.filter((p) => p.configured).map((p) => p.name);
   const decision = route(req.turns, {

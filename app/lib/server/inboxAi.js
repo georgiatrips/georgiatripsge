@@ -63,6 +63,9 @@ import {
   updateOffer,
 } from "./tourRequests";
 import { buildOffer, offerMessage, priceFrom } from "../ai/offer.ts";
+import { mixedScript, polish } from "../ai/polish.ts";
+import { greetingWithIntro, quickReply, requestReceivedText } from "../ai/quick.ts";
+import { approvedExamples } from "./aiExamples";
 import { isTooLateToBook, tooLateMessage } from "../bookingLeadTime";
 import { aiReady, allModels, generateJson } from "../ai/json.ts";
 import { toJsonSchema } from "../ai/schema.ts";
@@ -191,8 +194,12 @@ async function recordUsage(attempts) {
 const RULES = `You are the virtual assistant of GeorgiaTrips, a tour and transfer company in Batumi, Georgia, answering customers who write to the company in {CHANNEL}.
 
 How to answer:
-- Reply in the customer's language (Georgian, Russian, English, Turkish, Arabic, ...). Match their script.
-- Short, warm and practical, like a helpful person on WhatsApp: 1-5 short sentences, no headings, no markdown, no bullet lists unless listing a few tours. Plain links only.
+- Reply in the customer's language (Georgian, Russian, English, Turkish, Arabic, ...). Georgian written in Latin letters ("gamarjoba, ra girs?") is Georgian: reply in Georgian script. Russian in Latin letters is Russian: reply in Cyrillic.
+- Write as a careful native speaker would: correct grammar, spelling, agreement and punctuation, natural word order, no word-for-word translation, no mixing of languages or scripts in one reply (place and brand names may stay in Latin letters).
+- Polite: Georgian "თქვენ" forms ("გთხოვთ", "შეგიძლიათ", "მოგწერთ"), Russian "Вы", Turkish "siz", Arabic Modern Standard Arabic. Never slang, never familiar forms.
+- Simple and short: 1-3 short sentences, about 40 words, one idea per sentence. Only a trip plan may be longer (at most 6 short lines). If you are not sure what the customer means, ask one short question instead of guessing.
+- No headings, no markdown, no bold. At most one emoji, and only where it fits (most replies need none). Plain links only.
+- Words: the company is always "GeorgiaTrips". Georgian terms: ტრანსფერი, ტური, მინივენი, სედანი, აყვანა (pickup), "ფასი მანქანაზე" / "ფასი ერთ ადამიანზე".
 - Use ONLY the facts in the company brief below, what the team taught you and the team's example replies. Never invent tours, prices, dates, free seats, discounts, hotel names or policies. If none of them says it, say a team member will confirm.
 - Prices are in Georgian lari (₾). Group tours are per person, private tours and transfers per vehicle. Payment is on the day; booking is a free request that the team confirms by WhatsApp or phone.
 - To book, ask for what is missing: which tour or route, date, number of people, and hotel or pickup address. Or give the tour's link from the brief to send a request there. Never say a booking is confirmed: the team confirms it.
@@ -221,9 +228,14 @@ const LEARNED = `
 What you learned from the team's own past replies (use these facts and this way of answering; for tours and prices listed in the brief, the brief wins):
 {LEARNED}`;
 
-const EXAMPLES = `
+const EXAMPLES = LEARNING
+  ? `
 
 How the GeorgiaTrips team itself answered similar customer messages. Answer the way they do (tone, wording, what they ask and offer), but do not copy customer names, dates or one-off deals:
+{EXAMPLES}`
+  : `
+
+Model answers approved by the GeorgiaTrips owner, for similar messages. Write like them: the same tone, length, politeness and correct grammar. Do not copy their details (dates, places, numbers); answer this customer's own message:
 {EXAMPLES}`;
 
 // The owner's rules come last, so they win over the general ones above.
@@ -308,7 +320,7 @@ function systemPrompt(channel, brief, { instructions = "", learned = "", learned
   let prompt = RULES.replace("{CHANNEL}", CHANNEL_LABELS[channel]).replace("{TODAY}", today).replace("{BRIEF}", brief);
   if (learnedActive && learned.trim()) prompt += LEARNED.replace("{LEARNED}", learned.trim());
   if (examples.length) {
-    const text = examples.map((e) => `Customer: ${clip(e.question, 300)}\nTeam: ${clip(e.reply, 500)}`).join("\n\n");
+    const text = examples.map((e) => `Customer: ${clip(e.question, 300)}\nWe: ${clip(e.reply, 500)}`).join("\n\n");
     prompt += EXAMPLES.replace("{EXAMPLES}", text);
   }
   if (instructions.trim()) prompt += OWNER_RULES.replace("{RULES}", instructions.trim());
@@ -339,17 +351,22 @@ const words = (text) => new Set(String(text || "").toLowerCase().match(/[\p{L}\p
 
 // The team's answers to the questions most like the customer's message
 // (shared words), or the latest ones when nothing matches.
+// Model answers in the customer's script count double.
+const scriptOf = (text) =>
+  /[\u10A0-\u10FF]/.test(text) ? "ka" : /[\u0400-\u04FF]/.test(text) ? "ru" : /[\u0600-\u06FF]/.test(text) ? "ar" : "latin";
 function pickExamples(pairs, message, conversationId) {
   const asked = words(message);
-  const others = pairs.filter((p) => p.conversationId !== conversationId);
+  const script = scriptOf(message);
+  const others = pairs.filter((p) => !p.conversationId || p.conversationId !== conversationId);
   const scored = others
     .map((p) => {
       let score = 0;
       for (const w of words(p.question)) if (asked.has(w)) score += 1;
+      if (p.lang && (p.lang === script || (script === "latin" && (p.lang === "en" || p.lang === "tr")))) score += 1.5;
       return { p, score };
     })
     .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score || b.p.timestamp - a.p.timestamp)
+    .sort((a, b) => b.score - a.score || (b.p.timestamp || 0) - (a.p.timestamp || 0))
     .map((x) => x.p);
   return (scored.length ? scored : others).slice(0, EXAMPLES_PER_REPLY);
 }
@@ -615,7 +632,11 @@ export async function testAi(question) {
   if (!aiReady()) throw new Error("Vercel-ში არც GEMINI_API_KEY არის და არც GROQ_API_KEY.");
   const started = Date.now();
   try {
-    const [brief, settings, pairs] = await Promise.all([briefWithKnowledge(), getAiSettings(), teamReplies()]);
+    const [brief, settings, pairs] = await Promise.all([
+      briefWithKnowledge(),
+      getAiSettings(),
+      LEARNING ? teamReplies() : approvedExamples().catch(() => []),
+    ]);
     const briefMs = Date.now() - started;
     const text = String(question || "").trim().slice(0, 4000) || "გამარჯობათ, ტურები გაქვთ საქართველოში?";
     // A whole chat can be tested: parts split by "---" lines, ours start with "AI:".
@@ -631,7 +652,7 @@ export async function testAi(question) {
     );
     const out = withLeadTime(answer);
     return {
-      reply: String(out.reply || "").trim(),
+      reply: polish(String(out.reply || "").trim()),
       // The test never forwards anything; it only shows what would go.
       requestReady: Boolean(out.requestReady),
       requestSummary: out.requestSummary || "",
@@ -732,7 +753,7 @@ async function relayManagerReply(managerId, settings) {
   const managerText = fresh.map((m) => m.text).join("\n");
   const { out } = await generate(system, [{ role: "user", parts: [{ text: `Manager's message:\n${managerText}` }] }], RELAY_SCHEMA);
 
-  const reply = String(out.reply || "").trim();
+  const reply = polish(String(out.reply || "").trim());
   const number = quotedIndex >= 0 ? quotedIndex + 1 : Number(out.request) || 0;
   const target = open[number - 1];
   const managerLabel = settings.forward?.name || "მენეჯერი";
@@ -821,7 +842,7 @@ async function deliverOffer(request, price, by) {
     const offer = current?.offer;
     if (offer?.status !== "waiting") return null;
     const settings = await getAiSettings();
-    const text = offerMessage(offer.text, price);
+    const text = polish(offerMessage(offer.text, price));
     let status;
     if (settings.mode === "auto") {
       if (request.channel === "whatsapp") await sendWhatsApp({ to: request.id, text, source: "ai" });
@@ -923,14 +944,44 @@ async function answerChat(channel, id) {
     .filter((m) => m.direction === "in")
     .map((m) => m.text)
     .join("\n");
+  const name = conversation.profileName || (channel === "whatsapp" ? `+${id}` : "მომხმარებელი");
+  const deliver = async (text) => {
+    if (settings.mode === "auto") {
+      if (channel === "whatsapp") await sendWhatsApp({ to: id, text, source: "ai" });
+      else await sendPageMessage({ to: id, text, channel, source: "ai" });
+    } else {
+      await setAiDraft(channel, id, text);
+    }
+  };
+
+  // Only a greeting, a "thank you" or a goodbye since our last message: a
+  // fixed, checked text, no AI call (quick.ts).
+  const lastOut = messages.findLastIndex((m) => m.direction === "out");
+  const fresh = messages.slice(lastOut + 1).filter((m) => m.direction === "in" && m.text);
+  const quick = fresh.length ? quickReply(fresh.map((m) => m.text).join(" ")) : null;
+  if (quick) {
+    const neverAnswered = lastOut < 0;
+    const fixed = neverAnswered ? greetingWithIntro(quick) : quick;
+    // A greeting in a chat we already answered needs no second introduction.
+    if (fixed.intent !== "greeting" || neverAnswered) return deliver(fixed.reply);
+  }
+
   const [brief, pairs, request] = await Promise.all([
     briefWithKnowledge(),
-    teamReplies().catch(() => []),
+    LEARNING ? teamReplies().catch(() => []) : approvedExamples().catch(() => []),
     findOpenRequest(channel, id).catch(() => null),
   ]);
   const examples = pickExamples(pairs, customerText, id);
   const system = systemPrompt(channel, brief, { ...settings, examples }) + chatSoFar(messages, conversation, request);
   let { out } = await generate(system, toContents(messages));
+  // Words of another script mixed in ("გმადლობთ, спасибо"): ask once more.
+  if (mixedScript(out.reply)) {
+    const again = await generate(
+      `${system}\n\nYour first draft was: "${clip(out.reply, 400)}". It mixes languages or scripts. Write it again entirely in the customer's language, with correct grammar.`,
+      toContents(messages)
+    ).catch(() => null);
+    if (again?.out?.reply && !mixedScript(again.out.reply)) out = again.out;
+  }
   // Still close to something already sent: ask once more for a fresh answer.
   const sent = messages.filter((m) => m.direction === "out" && m.text).slice(-5);
   if (sent.some((m) => similarity(out.reply, m.text) > 0.7)) {
@@ -941,18 +992,17 @@ async function answerChat(channel, id) {
     if (again?.out?.reply) out = again.out;
   }
   out = withLeadTime(out);
-  const reply = String(out.reply || "").trim();
+  // A price only from the site's own prices, added up in code (offer.ts).
+  const { offer, problem } = out.requestReady ? buildOffer(out, brief) : { offer: null, problem: "no_items" };
+  // A ready request with no question in it gets the fixed "received" text.
+  const asked = fresh.some((m) => /[?？؟]/.test(m.text));
+  const received = out.requestReady && !asked ? requestReceivedText(out.language, Boolean(offer)) : null;
+  const reply = polish(received || String(out.reply || "").trim());
   const handoff = Boolean(out.handoff);
   const reason = out.reason || "";
   if (!reply) return;
 
-  const name = conversation.profileName || (channel === "whatsapp" ? `+${id}` : "მომხმარებელი");
-  if (settings.mode === "auto") {
-    if (channel === "whatsapp") await sendWhatsApp({ to: id, text: reply, source: "ai" });
-    else await sendPageMessage({ to: id, text: reply, channel, source: "ai" });
-  } else {
-    await setAiDraft(channel, id, reply);
-  }
+  await deliver(reply);
   // A complete request goes on to the manager when the assistant answers by
   // itself. With drafts (and always in the pilot) it waits in the chat for
   // the admin's "forward" button instead, and the owner is told.
@@ -961,8 +1011,6 @@ async function answerChat(channel, id) {
       .filter((m) => m.direction === "in" && Date.now() - m.timestamp < 24 * 60 * 60 * 1000)
       .map((m) => m.text)
       .join("\n");
-    // A price only from the site's own prices, added up in code (offer.ts).
-    const { offer, problem } = buildOffer(out, brief);
     if (!offer && problem !== "no_items") console.warn("[inbox ai] offer dropped:", problem, JSON.stringify(out.offerItems || []).slice(0, 300));
     const ready = { channel, id, name, summary: out.requestSummary, customerText: recent, language: out.language, offer };
     if (settings.mode === "auto") {
