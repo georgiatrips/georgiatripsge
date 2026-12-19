@@ -77,6 +77,27 @@ const SCOPE = `${READ_SCOPE} ${SEND_SCOPE}`;
 export const PUSH_TOPIC = process.env.GMAIL_PUSH_TOPIC || "projects/georgiatripsge/topics/gmail-inbox";
 const DAY = 24 * 60 * 60 * 1000;
 
+// A push comes for any change (a mail read, labelled or archived too); only
+// an added mail is worth a sync. Gmail's history since the last look says
+// so in one cheap call. Unsure (no earlier point, history too old): true.
+export async function newMailSince(pushHistoryId) {
+  const config = (await getConfig("mail")) || {};
+  const last = config.historyId;
+  const remember = (id) => (id ? setConfig("mail", { historyId: String(id) }).catch(() => {}) : null);
+  if (!last) return true;
+  try {
+    const token = await accessToken();
+    const res = await gmail(token, `/history?startHistoryId=${encodeURIComponent(last)}&historyTypes=messageAdded&maxResults=100`);
+    const added = (res.history || []).some((h) =>
+      (h.messagesAdded || []).some(({ message }) => !(message?.labelIds || []).some((l) => l === "SENT" || l === "DRAFT"))
+    );
+    if (!added) await remember(res.historyId || pushHistoryId);
+    return added;
+  } catch {
+    return true;
+  }
+}
+
 // Asks Gmail to notify Pub/Sub of new mail; renewed a day before it ends.
 // A failure (topic not set up yet) is retried at most once an hour.
 async function ensureWatch(token) {
@@ -509,7 +530,7 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
         }
       }
     }
-    await setConfig("mail", { email: account, lastSyncAt: Date.now(), lastError: "" });
+    await setConfig("mail", { email: account, lastSyncAt: Date.now(), lastError: "", ...(profile.historyId ? { historyId: String(profile.historyId) } : {}) });
     result = { added, remaining: fresh.length - added, customers, resorted };
   } catch (err) {
     await setConfig("mail", { lastError: String(err?.message || err).slice(0, 500), lastErrorAt: Date.now() }).catch(() => {});
