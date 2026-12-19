@@ -1,6 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { alertNewMessages, processWebhook, verifySignature } from "../../../lib/server/whatsapp";
-import { answerNewMessages } from "../../../lib/server/inboxAi";
+import { answerNewMessages, sendDueOffers } from "../../../lib/server/inboxAi";
 import { keepManagerWindowOpen } from "../../../lib/server/tourRequests";
 
 // Meta's WhatsApp webhook (Meta app → WhatsApp → Configuration).
@@ -46,5 +46,7 @@ export async function POST(request) {
   }
   // Any webhook call is a chance to keep the manager's WhatsApp window open.
   after(() => keepManagerWindowOpen().catch((err) => console.error("[whatsapp webhook] manager ping:", err?.message || err)));
+  // Prices the manager has not answered in time go to the customer.
+  after(() => sendDueOffers().catch((err) => console.error("[whatsapp webhook] offers:", err?.message || err)));
   return NextResponse.json({ ok: true });
 }
