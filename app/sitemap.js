@@ -4,10 +4,10 @@ import { tourPath, placePath } from "./lib/slugs";
 import { ROUTE_PAGES, routePagePath } from "./lib/transfers/routePages";
 import { BLOG_SLUGS, articlePath, getArticle, localizeArticle } from "./lib/blog";
 
-// Cache the generated sitemap for 1 hour instead of rendering per request:
-// keeps crawls from invoking a serverless function on every /sitemap.xml hit
-// while still picking up new tours and places within an hour.
-export const revalidate = 3600;
+// Rendered once and kept until the admin panel saves content (the revalidate
+// API refreshes /sitemap.xml then), so crawls never invoke a function and
+// there is no hourly ISR write.
+export const revalidate = false;
 
 // Public, content-marketing routes only. Deliberately excludes /admin, /login,
 // /booking, /coupons (transactional/account-bound, not localized, no SEO

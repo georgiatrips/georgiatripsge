@@ -56,7 +56,7 @@ function getErrorMessage(code, t) {
 
 // ── Main Component ────────────────────────────────────────────
 export default function LoginPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [tab, setTab] = useState("signin"); // "signin" | "signup"
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -254,7 +254,7 @@ export default function LoginPage() {
                   isUsed={false}
                   showCopy={true}
                   showUseBtn={true}
-                  onUse={() => router.push("/tours")}
+                  onUse={() => router.push(`/${lang}/tours`)}
                 />
               </div>
 
@@ -263,7 +263,7 @@ export default function LoginPage() {
                   <Link href="/coupons" className="lp-social-btn" style={{ flex: 1, margin: 0, textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                     🎟️ {t("nav.coupons") || "კუპონები"}
                   </Link>
-                  <Link href="/tours" className="lp-btn-primary" style={{ flex: 1, margin: 0, display: "inline-flex", justifyContent: "center", alignItems: "center", textDecoration: "none" }}>
+                  <Link href={`/${lang}/tours`} className="lp-btn-primary" style={{ flex: 1, margin: 0, display: "inline-flex", justifyContent: "center", alignItems: "center", textDecoration: "none" }}>
                     {t("loginPage.exploreTours") || "ტურები"}
                   </Link>
                 </div>
@@ -280,7 +280,7 @@ export default function LoginPage() {
                   style={{ width: "100%", margin: 0, color: "#dc2626", borderColor: "rgba(220, 38, 38, 0.25)", cursor: "pointer" }}
                   onClick={async () => {
                     await logOut?.();
-                    router.push("/");
+                    router.push(`/${lang}`);
                   }}
                 >
                   {t("nav.logout") || "გამოსვლა"}
@@ -430,9 +430,9 @@ export default function LoginPage() {
               {/* ── Footer note ── */}
               <p className="lp-footer-note">
                 {t("loginPage.termsNoticePre")}
-                <Link href="/terms">{t("loginPage.terms")}</Link>
+                <Link href={`/${lang}/terms`}>{t("loginPage.terms")}</Link>
                 {t("loginPage.termsAnd")}
-                <Link href="/privacy-policy">{t("loginPage.privacy")}</Link>.
+                <Link href={`/${lang}/privacy-policy`}>{t("loginPage.privacy")}</Link>.
               </p>
             </>
           )}
