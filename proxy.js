@@ -242,7 +242,13 @@ export async function proxy(request) {
       }
     }
 
-    const isAuth = !!request.headers.get("authorization");
+    // Signed-in tools (admin panel, uploads, translation) get a larger
+    // in-memory budget. Only there: on public routes any client could add an
+    // Authorization header just to double its limit. The routes themselves
+    // verify the token.
+    const isAuth =
+      !!request.headers.get("authorization") &&
+      (pathname.startsWith("/api/admin/") || pathname === "/api/upload" || pathname === "/api/translate");
     const rateLimitMax = isAuth ? policy.max * 2 : policy.max;
     const namespace = isAuth ? `${pathname}:auth` : pathname;
 

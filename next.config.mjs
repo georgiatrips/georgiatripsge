@@ -74,6 +74,12 @@ const nextConfig = {
         missing: [{ type: "host", value: CANONICAL_HOST }],
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      {
+        // API answers are data, never pages to index (search engines that
+        // follow a link to one would otherwise list raw JSON).
+        source: "/api/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       ...["search", "date"].map((param) => ({
         // Catalog URLs carrying a free-text search or a specific date are
         // internal search results, which Google asks to keep out of its index.

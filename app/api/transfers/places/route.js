@@ -22,6 +22,11 @@ const CACHE_MAX = 500;
 // (often 8–10 s lately) the visitor gets our own results instead of waiting.
 const PHOTON_TIMEOUT_MS = 3500;
 const cache = new Map(); // key -> { at, results }
+// The same query gets the same list, so the CDN answers repeats (the as-you-
+// type search is the busiest API on the site) without starting this function.
+// Ten minutes, so a place added in the admin panel still appears soon.
+const SEARCH_CDN = { "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600" };
+const POINT_CDN = { "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400" };
 
 const HOTEL_VALUES = new Set(["hotel", "hostel", "guest_house", "motel", "apartment", "chalet", "alpine_hut", "camp_site"]);
 const SIGHT_VALUES = new Set(["attraction", "museum", "viewpoint", "artwork", "gallery", "zoo", "theme_park", "aquarium"]);
@@ -122,9 +127,10 @@ export async function GET(request) {
     const lng = Number(searchParams.get("lng"));
     if (!inGeorgia(lat, lng)) return NextResponse.json({ results: [] }, { status: 400 });
     const { place, area } = nameOsmPoint(lat, lng, lang);
-    if (place) return NextResponse.json({ results: [place] });
+    if (place) return NextResponse.json({ results: [place] }, { headers: POINT_CDN });
     const address = await photonAddress(lat, lng, lang === "ka" ? "default" : "en").catch(() => null);
-    return NextResponse.json({ results: [address || area].filter(Boolean) });
+    // Only a full answer is cached: without Photon's address it may improve.
+    return NextResponse.json({ results: [address || area].filter(Boolean) }, address ? { headers: POINT_CDN } : undefined);
   }
 
   const q = (searchParams.get("q") || "").trim().slice(0, 100);
@@ -146,20 +152,22 @@ export async function GET(request) {
   const local = searchOsmPlaces(q, lang, 24);
   local.sort((a, b) => LOW_PRIORITY_TYPES.has(a.type) - LOW_PRIORITY_TYPES.has(b.type));
   let results = merge(custom, local);
-  if (results.length >= 3) return NextResponse.json({ results });
+  if (results.length >= 3) return NextResponse.json({ results }, { headers: SEARCH_CDN });
 
   // Little found: ask Photon too (house numbers, odd spellings), cached.
   const photonLang = lang === "ka" ? "default" : "en";
   const key = `${photonLang}:${q.toLowerCase()}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return NextResponse.json({ results: merge(results, hit.results) });
+  if (hit && Date.now() - hit.at < CACHE_MS) return NextResponse.json({ results: merge(results, hit.results) }, { headers: SEARCH_CDN });
   try {
     const photon = await photonSearch(q, photonLang);
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
     cache.set(key, { at: Date.now(), results: photon });
     results = merge(results, photon);
   } catch (err) {
+    // Not cached: the next try may reach Photon.
     console.warn("[api/transfers/places] Photon:", err.message);
+    return NextResponse.json({ results });
   }
-  return NextResponse.json({ results });
+  return NextResponse.json({ results }, { headers: SEARCH_CDN });
 }

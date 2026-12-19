@@ -6,7 +6,18 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 const CACHE_MS = 6 * 60 * 60 * 1000;
+// A failed lookup is remembered too: without this, every call while Google
+// refuses (expired token, quota) made two more Google requests.
+const FAILURE_CACHE_MS = 15 * 60 * 1000;
 let cached = null; // { body, at }
+let failedAt = 0;
+// Reviews are public; the CDN may keep the answer for the same 6 hours, so
+// repeated calls do not even start this function.
+const CDN_HEADERS = { "Cache-Control": "public, max-age=300, s-maxage=21600, stale-while-revalidate=86400" };
+const UNAVAILABLE = {
+  error: "google_reviews_unavailable",
+  message: "Google Reviews-ის მიღება ვერ მოხერხდა. დეტალები სერვერის ლოგებშია ([Google Reviews API]).",
+};
 
 // ============================================================
 // 1) Google Business Profile — all reviews, needs OAuth
@@ -175,24 +186,22 @@ async function fetchPlacesReviews() {
 
 export async function GET() {
   if (cached && Date.now() - cached.at < CACHE_MS) {
-    return NextResponse.json(cached.body);
+    return NextResponse.json(cached.body, { headers: CDN_HEADERS });
+  }
+  if (Date.now() - failedAt < FAILURE_CACHE_MS) {
+    return NextResponse.json(UNAVAILABLE, { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "900" } });
   }
 
   let reviews = await fetchBusinessProfileReviews();
   if (!reviews) reviews = await fetchPlacesReviews();
 
   if (!reviews) {
-    return NextResponse.json(
-      {
-        error: "google_reviews_unavailable",
-        message:
-          "Google Reviews-ის მიღება ვერ მოხერხდა. დეტალები სერვერის ლოგებშია ([Google Reviews API]).",
-      },
-      { status: 503 }
-    );
+    failedAt = Date.now();
+    return NextResponse.json(UNAVAILABLE, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 
+  failedAt = 0;
   const body = { data: { reviews, source: "google" }, updatedAt: new Date().toISOString() };
   cached = { body, at: Date.now() };
-  return NextResponse.json(body);
+  return NextResponse.json(body, { headers: CDN_HEADERS });
 }

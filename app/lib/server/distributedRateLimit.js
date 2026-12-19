@@ -97,17 +97,146 @@ export async function checkDistributedRateLimit(pathname, ip) {
 // Single-use marker (SET NX with expiry). Returns true the first time a key
 // is seen, false on a repeat; true when Redis is not configured or fails.
 let markerRedis = null;
+function redisClient() {
+  if (!configured) return null;
+  markerRedis ||= new Redis({ url, token, retry: { retries: 1 } });
+  return markerRedis;
+}
+
+// Every Redis call here gives up after 800 ms and fails open.
+function withTimeout(promise) {
+  return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve("TIMEOUT"), 800))]);
+}
+
 export async function claimOnce(key, ttlSeconds) {
   if (!configured) return true;
   try {
-    markerRedis ||= new Redis({ url, token, retry: { retries: 1 } });
-    const res = await Promise.race([
-      markerRedis.set(`gt:once:${key}`, "1", { nx: true, ex: ttlSeconds }),
-      new Promise((resolve) => setTimeout(() => resolve("TIMEOUT"), 800)),
-    ]);
+    const res = await withTimeout(redisClient().set(`gt:once:${key}`, "1", { nx: true, ex: ttlSeconds }));
     return res !== null; // null = key already existed
   } catch (err) {
     console.warn("[rate-limit] Upstash claimOnce failed, allowing:", err?.message || err);
     return true;
   }
+}
+
+// ── Per-instance fallbacks ─────────────────────────────────────────────
+// Without Redis the helpers below still work inside one server instance, so a
+// script hammering one warm instance is still slowed down.
+const localMarks = new Map(); // key -> expiresAt
+function localClaim(key, ttlSeconds) {
+  const now = Date.now();
+  if (localMarks.size > 5000) for (const [k, at] of localMarks) if (at < now) localMarks.delete(k);
+  const at = localMarks.get(key);
+  if (at && at > now) return false;
+  if (localMarks.size < 10000) localMarks.set(key, now + ttlSeconds * 1000);
+  return true;
+}
+
+const localCounters = new Map(); // key -> { count, resetAt }
+function localCount(key, windowSeconds) {
+  const now = Date.now();
+  if (localCounters.size > 5000) for (const [k, v] of localCounters) if (v.resetAt < now) localCounters.delete(k);
+  const entry = localCounters.get(key);
+  if (!entry || entry.resetAt < now) {
+    localCounters.set(key, { count: 1, resetAt: now + windowSeconds * 1000 });
+    return { count: 1, resetAt: now + windowSeconds * 1000 };
+  }
+  entry.count += 1;
+  return entry;
+}
+
+/**
+ * Short lock (e.g. "one AI reply per chat session at a time"). Returns true
+ * when the caller got the lock. Checked in this instance first, then in
+ * Redis, so two instances cannot both hold it.
+ */
+export async function acquireLock(key, ttlSeconds) {
+  if (!localClaim(`lock:${key}`, ttlSeconds)) return false;
+  if (!configured) return true;
+  try {
+    const res = await withTimeout(redisClient().set(`gt:lock:${key}`, "1", { nx: true, ex: ttlSeconds }));
+    if (res === null) {
+      localMarks.delete(`lock:${key}`);
+      return false;
+    }
+  } catch (err) {
+    console.warn("[rate-limit] Upstash lock failed, allowing:", err?.message || err);
+  }
+  return true;
+}
+
+export async function releaseLock(key) {
+  localMarks.delete(`lock:${key}`);
+  if (!configured) return;
+  try {
+    await withTimeout(redisClient().del(`gt:lock:${key}`));
+  } catch (_) {}
+}
+
+/**
+ * True the first time `key` is seen within `ttlSeconds` (duplicate-request
+ * guard). Uses this instance's memory and, when configured, Redis.
+ */
+export async function firstSeen(key, ttlSeconds) {
+  if (!localClaim(`seen:${key}`, ttlSeconds)) return false;
+  return claimOnce(`seen:${key}`, ttlSeconds);
+}
+
+/**
+ * Fixed-window counter for any key (per chat session, a whole-site daily AI
+ * budget, ...). One Redis command per call; in-memory without Redis.
+ * @returns {Promise<{limited: boolean, count: number, retryAfter: number}>}
+ */
+export async function countAndCheck(key, max, windowSeconds) {
+  const local = localCount(key, windowSeconds);
+  let count = local.count;
+  const resetAt = local.resetAt;
+  if (configured) {
+    try {
+      const redis = redisClient();
+      // The window number is part of the key, so a counter whose expiry was
+      // never set (a timeout) still stops counting when its window ends.
+      const windowMs = windowSeconds * 1000;
+      const redisKey = `gt:cnt:${key}:${Math.floor(Date.now() / windowMs)}`;
+      const res = await withTimeout(redis.incr(redisKey));
+      if (typeof res === "number") {
+        count = Math.max(count, res);
+        // Cleanup only; the first hit of a window sets it (once per window).
+        if (res === 1) await withTimeout(redis.expire(redisKey, windowSeconds + 60));
+      }
+    } catch (err) {
+      console.warn("[rate-limit] Upstash counter failed, using instance count:", err?.message || err);
+    }
+  }
+  return {
+    limited: count > max,
+    count,
+    retryAfter: Math.max(1, Math.ceil((resetAt - Date.now()) / 1000)),
+  };
+}
+
+// A small value kept for a short time across instances (e.g. the booking
+// answer, so a double-submitted form that lands on another instance gets the
+// same booking back instead of creating a second one). Null without Redis.
+export async function recallShared(key) {
+  if (!configured) return null;
+  try {
+    const value = await withTimeout(redisClient().get(`gt:val:${key}`));
+    return value && value !== "TIMEOUT" ? value : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export async function rememberShared(key, value, ttlSeconds) {
+  if (!configured) return;
+  try {
+    await withTimeout(redisClient().set(`gt:val:${key}`, value, { ex: ttlSeconds }));
+  } catch (_) {}
+}
+
+// Tests only.
+export function __resetLocalGuards() {
+  localMarks.clear();
+  localCounters.clear();
 }

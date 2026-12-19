@@ -12,6 +12,8 @@ import { checkTransferPrice } from "../../../lib/server/transferPriceCheck";
 import { verifyTurnstile } from "../../../lib/server/turnstile";
 import { readJsonBody, parseBookingRequest, RequestError } from "../../../lib/server/requestGuards";
 import { getClientIp, isCrossSiteRequest, logSecurityEvent } from "../../../lib/security";
+import { recallShared, rememberShared } from "../../../lib/server/distributedRateLimit";
+import crypto from "node:crypto";
 
 // Free-text fields are capped: an oversized value would bloat the booking
 // document, and a message over Telegram's 4096-character limit is rejected,
@@ -120,6 +122,20 @@ export async function POST(request) {
           message: "თქვენი ჯავშანი უკვე მიღებულია",
         });
       }
+    }
+    // The same check across server instances (Upstash; skipped without it).
+    // Keyed by a hash, so no phone number is stored in Redis.
+    const sharedKey = `booking:${crypto.createHash("sha256").update(idempotencyKey).digest("hex").slice(0, 40)}`;
+    const shared = await recallShared(sharedKey);
+    if (shared && typeof shared === "object" && shared.bookingId) {
+      logSecurityEvent("booking_duplicate", request, { scope: "distributed" });
+      return NextResponse.json({
+        success: true,
+        bookingId: shared.bookingId,
+        accessToken: shared.accessToken,
+        isDuplicate: true,
+        message: "თქვენი ჯავშანი უკვე მიღებულია",
+      });
     }
 
     // 3. Trusted Server-side Price Calculation
@@ -371,6 +387,7 @@ export async function POST(request) {
       bookingId,
       accessToken,
     });
+    await rememberShared(sharedKey, { bookingId, accessToken }, 60);
 
     return NextResponse.json({
       success: true,

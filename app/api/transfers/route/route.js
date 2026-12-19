@@ -11,6 +11,9 @@ const USER_AGENT = "GeorgiaTrips/1.0 (+https://www.georgiatrips.ge)";
 const CACHE_MS = 7 * 24 * 60 * 60 * 1000;
 const CACHE_MAX = 1000;
 const cache = new Map(); // key -> { at, body }
+// Roads do not move: the same two points always get the same answer, so the
+// CDN may answer repeats without starting this function or calling OSRM.
+const CDN_HEADERS = { "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400" };
 
 // "lat,lng" inside a box around Georgia, rounded so nearby clicks share a cache entry.
 function parsePoint(value) {
@@ -30,7 +33,7 @@ export async function GET(request) {
 
   const key = `${from.lat},${from.lng};${to.lat},${to.lng}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return NextResponse.json(hit.body);
+  if (hit && Date.now() - hit.at < CACHE_MS) return NextResponse.json(hit.body, { headers: CDN_HEADERS });
 
   try {
     const url = `${OSRM_URL}${from.lng},${from.lat};${to.lng},${to.lat}?overview=simplified&geometries=geojson`;
@@ -55,7 +58,7 @@ export async function GET(request) {
     };
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
     cache.set(key, { at: Date.now(), body });
-    return NextResponse.json(body);
+    return NextResponse.json(body, { headers: CDN_HEADERS });
   } catch (err) {
     console.warn("[api/transfers/route]", err.message);
     return NextResponse.json({ error: "route_unavailable" }, { status: 502 });

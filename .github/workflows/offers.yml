@@ -17,4 +17,6 @@ jobs:
     timeout-minutes: 2
     steps:
       # A plain curl User-Agent is turned away by proxy.js as a bot.
-      - run: curl -fsS --max-time 70 -A "Mozilla/5.0 (X11; Linux x86_64) GeorgiaTrips-Offers/1.0" https://www.georgiatrips.ge/api/cron/offers
+      - run: curl -fsS --max-time 70 -A "Mozilla/5.0 (X11; Linux x86_64) GeorgiaTrips-Offers/1.0" -H "Authorization: Bearer $CRON_SECRET" https://www.georgiatrips.ge/api/cron/offers
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

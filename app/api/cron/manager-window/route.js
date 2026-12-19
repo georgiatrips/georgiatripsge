@@ -2,16 +2,7 @@ import { NextResponse } from "next/server";
 import { keepManagerWindowOpen } from "../../../lib/server/tourRequests";
 import { LEARNING, learnPending } from "../../../lib/server/inboxAi";
 import { mailReady, syncMail } from "../../../lib/server/mailReader";
-import { timingSafeEqual } from "node:crypto";
-
-function authorized(request) {
-  const secret = process.env.CRON_SECRET;
-  const given = request.headers.get("authorization") || "";
-  if (!secret) return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(`Bearer ${secret}`);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
+import { hasCronSecret as authorized, openCronRunAllowed } from "../../../lib/server/cronGuard";
 
 // Keeps the tour-request manager's WhatsApp window open (tourRequests.js).
 // Called every 20 minutes by .github/workflows/manager-window.yml and after
@@ -20,12 +11,16 @@ function authorized(request) {
 // With "Authorization: Bearer <CRON_SECRET>" the same call also lets the inbox
 // assistant read the replies the team wrote since last time (inboxAi.js
 // learnPending) and summarizes new e-mails. Those spend Gemini requests, so
-// an unauthorized caller cannot use up the quota.
+// an unauthorized caller cannot use up the quota. Without the secret the window
+// part runs at most once a minute for the whole site (cronGuard.js).
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 export async function GET(request) {
   const started = Date.now();
+  if (!authorized(request) && !(await openCronRunAllowed("manager-window", 60))) {
+    return NextResponse.json({ skipped: "throttled" }, { headers: { "Cache-Control": "no-store" } });
+  }
   try {
     const result = await keepManagerWindowOpen();
     if (!authorized(request)) return NextResponse.json({ ...result, ai: "skipped: needs CRON_SECRET" });

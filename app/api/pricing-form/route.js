@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { FormError, saveAnswer, tokenIsValid } from "../../lib/server/pricingQuestionnaire";
+import { readJsonBody, RequestError } from "../../lib/server/requestGuards";
 
 // Saves one answer of the transfer pricing questionnaire (/pricing-form/<token>).
 //   POST { token, id, value, status, note }
@@ -8,8 +9,14 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request) {
   try {
-    const body = await request.json().catch(() => null);
-    if (!body || JSON.stringify(body).length > 60000) throw new FormError("bad_request");
+    // Read with a hard size cap, also when the client sent no Content-Length.
+    const body = await readJsonBody(request, 100 * 1024).catch((err) => {
+      if (err instanceof RequestError) throw new FormError(err.code, err.status);
+      throw err;
+    });
+    if (!body || typeof body !== "object" || Array.isArray(body) || JSON.stringify(body).length > 60000) {
+      throw new FormError("bad_request");
+    }
     if (!(await tokenIsValid(body.token))) throw new FormError("not_found", 404);
     const entry = await saveAnswer(body);
     return NextResponse.json({ ok: true, entry });
