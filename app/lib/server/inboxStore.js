@@ -503,13 +503,9 @@ export async function listMailDigests({ sinceMs = 0, limit = 150 } = {}) {
   }));
 }
 
-// Mails summarized before "kind" existed: hidden, not sorted again.
-export async function hideUnsortedMailDigests() {
-  const rows = await query(
-    `update mail_digest set data = data || '{"hidden": true}'::jsonb
-     where data->>'kind' is null and coalesce((data->>'hidden')::boolean, false) = false
-     returning id`
-  );
+// Every stored mail summary removed: the list starts empty (owner's choice).
+export async function clearMailDigests() {
+  const rows = await query(`delete from mail_digest returning id`);
   return rows.length;
 }
 

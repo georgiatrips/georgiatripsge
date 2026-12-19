@@ -48,7 +48,7 @@ import {
   setConfig,
   setEmailMeta,
   setMailDone,
-  hideUnsortedMailDigests,
+  clearMailDigests,
 } from "./inboxStore";
 import { READ_SCOPE, SEND_SCOPE, accessToken, envToken, forgetAccessToken, gmail, storedToken, tokenRequest } from "./gmailApi";
 
@@ -409,13 +409,20 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
   let result;
   try {
     const token = await accessToken();
-    // Mails read before "kind" existed are not sorted again: hidden at once,
-    // so the list starts clean with new mail only (owner's choice). One query.
-    const resorted = await hideUnsortedMailDigests().catch(() => 0);
+    // Only mail that arrives from now on is read (owner's choice): the first
+    // time, every stored summary is removed and the starting point is kept.
+    let onlyAfter = Number((await getConfig("mail"))?.onlyAfter) || 0;
+    let cleared = 0;
+    if (!onlyAfter) {
+      onlyAfter = Date.now();
+      cleared = await clearMailDigests();
+      await setConfig("mail", { onlyAfter });
+    }
+    const after = ` after:${Math.floor(onlyAfter / 1000)}`;
     const [profile, list, extra] = await Promise.all([
       gmail(token, "/profile"),
-      gmail(token, `/messages?maxResults=${LIST_MAX}&q=${encodeURIComponent(QUERY)}`),
-      gmail(token, `/messages?maxResults=${EXTRA_MAX}&includeSpamTrash=true&q=${encodeURIComponent(EXTRA_QUERY)}`).catch(() => ({})),
+      gmail(token, `/messages?maxResults=${LIST_MAX}&q=${encodeURIComponent(QUERY + after)}`),
+      gmail(token, `/messages?maxResults=${EXTRA_MAX}&includeSpamTrash=true&q=${encodeURIComponent(EXTRA_QUERY + after)}`).catch(() => ({})),
     ]);
     const account = String(profile.emailAddress || "").toLowerCase();
     await ensureWatch(token);
@@ -423,7 +430,10 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
     const known = await knownMailIds(ids);
     const fresh = ids.filter((id) => !known.has(id));
     const todo = fresh.slice(0, MAX_NEW);
-    const fetched = (await Promise.all(todo.map((id) => gmail(token, `/messages/${id}?format=full`)))).map(parseMessage);
+    const fetched = (await Promise.all(todo.map((id) => gmail(token, `/messages/${id}?format=full`))))
+      .map(parseMessage)
+      // Gmail's "after:" is a hint; the mail's own time decides.
+      .filter((mail) => mail.receivedAt >= onlyAfter);
 
     // Bulk mail in Spam or Promotions: kept out of sight, without a model call.
     const mails = [];
@@ -489,7 +499,7 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
       }
     }
     await setConfig("mail", { email: account, lastSyncAt: Date.now(), lastError: "", ...(profile.historyId ? { historyId: String(profile.historyId) } : {}) });
-    result = { added, remaining: fresh.length - added, customers, resorted };
+    result = { added, remaining: fresh.length - added, customers, cleared };
   } catch (err) {
     await setConfig("mail", { lastError: String(err?.message || err).slice(0, 500), lastErrorAt: Date.now() }).catch(() => {});
     throw err;
