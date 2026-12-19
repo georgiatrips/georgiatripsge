@@ -176,6 +176,9 @@ function KnowledgeBase() {
                 <strong>{e.title.ka || e.title.en}</strong>
                 <span className="aim-tag">{CATEGORY_LABELS[e.category]}</span>
                 {e.pinned && <span className="aim-tag is-pinned">ყოველთვის</span>}
+                {e.status === "published" && isStale(e) && (
+                  <span className="aim-tag" title="ბოლოს 180 დღეზე მეტი ხნის წინ განახლდა: შეამოწმეთ, ისევ სწორია თუ არა">შესამოწმებელი</span>
+                )}
               </div>
               <p className="aim-item-text">{(e.content.ka || e.content.en || Object.values(e.content).find(Boolean) || "").slice(0, 220)}</p>
               <p className="pqm-muted">
@@ -200,6 +203,10 @@ function KnowledgeBase() {
     </section>
   );
 }
+
+// A published entry not touched for half a year may no longer be true.
+const STALE_MS = 180 * 24 * 60 * 60 * 1000;
+const isStale = (e) => Boolean(e.updatedAt) && Date.now() - e.updatedAt > STALE_MS;
 
 function newSessionId() {
   const bytes = new Uint8Array(16);
@@ -246,7 +253,7 @@ function TestChat() {
         {messages.length === 0 && <p className="pqm-muted">დაწერეთ კითხვა ნებისმიერ ენაზე, მაგ. „რა ღირს ტრანსფერი ბათუმიდან ქუთაისამდე?“</p>}
         {messages.map((m, i) => (
           <div key={i} className={`aim-msg is-${m.role}`}>
-            <div className="aim-bubble" dir="auto">{m.text}</div>
+            <div className="aim-bubble" dir={m.out?.dir || "auto"}>{m.text}</div>
             {m.out && (
               <div className="aim-meta">
                 {m.out.meta.provider ? `${m.out.meta.provider} · ${m.out.meta.model}` : m.out.meta.source === "quick" ? "მზა პასუხი (AI-ის გარეშე)" : m.out.meta.source === "cache" ? "ქეშიდან (AI-ის გარეშე)" : "პასუხი ვერ მოვიდა"}
@@ -254,6 +261,8 @@ function TestChat() {
                 {m.out.meta.fellBack && " · fallback"}
                 {` · ${(m.out.meta.latencyMs / 1000).toFixed(1)} წმ · ${m.out.meta.inputTokens}+${m.out.meta.outputTokens} ტოკ.`}
                 {` · ${m.out.intent}${m.out.needsOperator ? " · ოპერატორი საჭიროა" : ""}`}
+                {` · ენა: ${m.out.language}${m.out.meta.detectedLanguage ? ` (კოდით: ${m.out.meta.detectedLanguage})` : ""}${m.out.meta.languageRetry ? " · ენის გამო მეორედ ჰკითხა" : ""}`}
+                {m.out.booking && <div>ჯავშნის დეტალები{m.out.booking.complete ? " (სრული)" : ""}: {m.out.booking.summary}</div>}
                 {m.out.meta.issues.length > 0 && <strong> · validator-მა შეცვალა: {m.out.meta.issues.join(", ")}</strong>}
                 {m.out.meta.attempts.some((a) => !a.ok) && (
                   <div>შეცდომები: {m.out.meta.attempts.filter((a) => !a.ok).map((a) => `${a.provider}/${a.model} ${a.kind}`).join(", ")}</div>

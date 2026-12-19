@@ -25,7 +25,7 @@ import { createTemplate, digits, getTemplate, sendTemplate, sendText } from "./w
 export const TEMPLATE_NAME = "tour_request_details";
 const TEMPLATE_LANGUAGE = "ka";
 const TEMPLATE_BODY =
-  "ახალი მოთხოვნა ტურზე GeorgiaTrips-იდან:\n\n{{1}}\n\nგთხოვთ, მოამზადოთ შეთავაზება და გამოგვიგზავნოთ ფასი.";
+  "ახალი მოთხოვნა ტურზე Georgia Trips-იდან:\n\n{{1}}\n\nგთხოვთ, მოამზადოთ შეთავაზება და გამოგვიგზავნოთ ფასი.";
 const TEMPLATE_EXAMPLE = [
   "თარიღი: 29 ოქტომბერი; ხალხი: 1; ადგილები: დაშბაშის კანიონი, ალგეთის ტბა; აყვანა: სასტუმრო თბილისში",
 ];
@@ -37,10 +37,10 @@ const WINDOW_MS = 24 * 60 * 60 * 1000;
 // anything, so the next 24 hours stay open for plain-text forwards.
 const PING_AFTER_MS = 22 * 60 * 60 * 1000;
 const PING_TEXT =
-  "🤖 გამარჯობა! მე ვარ GeorgiaTrips-ის ასისტენტი გიდო, ეს სატესტო შეტყობინებაა. გთხოვთ, უპასუხეთ ნებისმიერი სიტყვით (მაგ. „ok“), რომ AI-მ მომდევნო 24 საათი შეძლოს ტურების მოთხოვნების გამოგზავნა.";
+  "🤖 გამარჯობა! მე ვარ Georgia Trips-ის ასისტენტი გიდო, ეს სატესტო შეტყობინებაა. გთხოვთ, უპასუხეთ ნებისმიერი სიტყვით (მაგ. „ok“), რომ AI-მ მომდევნო 24 საათი შეძლოს ტურების მოთხოვნების გამოგზავნა.";
 // How the assistant opens every message to the manager.
-const GREETING = "📨 გამარჯობა! მე ვარ GeorgiaTrips-ის ასისტენტი გიდო.";
-const CHANNEL_LABELS = { whatsapp: "WhatsApp", messenger: "Messenger", instagram: "Instagram" };
+const GREETING = "📨 გამარჯობა! მე ვარ Georgia Trips-ის ასისტენტი გიდო.";
+const CHANNEL_LABELS = { whatsapp: "WhatsApp", messenger: "Messenger", instagram: "Instagram", email: "E-mail" };
 
 const DEFAULTS = { enabled: true, phone: "995599186927", name: "Travel Georgia" };
 

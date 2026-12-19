@@ -93,6 +93,25 @@ const nextConfig = {
           // No other site may show these pages in a frame (clickjacking). Our
           // own /__/auth sign-in iframe is same-origin, so it still loads.
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // HTTPS only (Vercel sends this too on its own domains).
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
+          // Browser features the site never uses stay off; the transfer map
+          // may ask for the visitor's location on our own pages only.
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), payment=(), usb=(), interest-cohort=(), geolocation=(self)",
+          },
+          // Isolates the window from pages it opens, but keeps the Google /
+          // Facebook sign-in pop-ups working.
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+          // A CSP without script-src: the pages are statically cached, so a
+          // per-request nonce would mean per-request rendering (Vercel cost).
+          // These directives block <base> hijacking, plugins, framing and
+          // mixed content without touching analytics, Firebase or Turnstile.
+          {
+            key: "Content-Security-Policy",
+            value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests",
+          },
         ],
       },
     ];

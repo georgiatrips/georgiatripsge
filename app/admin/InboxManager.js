@@ -5,12 +5,13 @@ import { adminFetch } from "../lib/apiClient";
 import { REPLY_WINDOW_MS, WA_CONNECT_STATE } from "../lib/whatsappConfig";
 import { listAllBookingsAdmin } from "../lib/bookingsFirestore";
 import { STATUS_CONFIG } from "../lib/bookingModel";
-import { InstagramIcon, MessengerIcon, WhatsAppIcon } from "../components/Icons";
+import { InstagramIcon, MailIcon, MessengerIcon, WhatsAppIcon } from "../components/Icons";
 import { MessageMedia, chatKey, importOldChats, inboxAction, messageCaption, useInbox } from "./useInbox";
 import WhatsAppConnection from "./WhatsAppConnection";
 import PageConnection from "./PageConnection";
 
-// One inbox for WhatsApp, Facebook Messenger and Instagram Direct: every chat
+// One inbox for WhatsApp, Facebook Messenger, Instagram Direct and customers'
+// e-mails (picked out of Gmail by the mail reader): every chat
 // is marked with the channel it came from, and replies go back the same way.
 // Connection settings sit in a collapsed section below, loaded only when
 // opened, so the chats themselves show up first.
@@ -39,6 +40,16 @@ const CHANNELS = {
     unnamed: "Instagram მომხმარებელი",
     sources: { site: "საიტიდან", page: "Instagram-იდან", ai: "🤖 AI" },
     lateReply: "უპასუხეთ Instagram-იდან ან Business Suite-იდან",
+  },
+  // One chat per sender address; replies go into their Gmail thread.
+  email: {
+    label: "E-mail",
+    Icon: MailIcon,
+    sendUrl: "/api/admin/mail",
+    unnamed: "",
+    sources: { site: "საიტიდან", gmail: "Gmail-იდან", ai: "🤖 AI" },
+    lateReply: "",
+    noWindow: true,
   },
 };
 const FILTERS = [["", "ყველა"], ...Object.entries(CHANNELS).map(([key, c]) => [key, c.label])];
@@ -148,7 +159,7 @@ export default function InboxManager() {
   }, [whatsappOpen, bookingsByPhone]);
 
   const displayName = (c) =>
-    (c.channel === "whatsapp" && contacts[c.id]) || c.profileName || CHANNELS[c.channel]?.unnamed || `+${c.id}`;
+    (c.channel === "whatsapp" && contacts[c.id]) || c.profileName || CHANNELS[c.channel]?.unnamed || (c.channel === "email" ? c.id : `+${c.id}`);
 
   const shown = useMemo(() => {
     const term = filter.trim().toLowerCase();
@@ -156,7 +167,7 @@ export default function InboxManager() {
       (c) =>
         (!channelFilter || c.channel === channelFilter) &&
         (!term ||
-          `${contacts[c.id] || ""} ${c.profileName || ""} ${c.channel === "whatsapp" ? c.id : ""} ${c.lastText || ""}`
+          `${contacts[c.id] || ""} ${c.profileName || ""} ${c.channel === "whatsapp" || c.channel === "email" ? c.id : ""} ${c.lastText || ""}`
             .toLowerCase()
             .includes(term))
     );
@@ -184,7 +195,8 @@ export default function InboxManager() {
     }
   };
 
-  const canReply = current?.lastIncomingAt && Date.now() - current.lastIncomingAt < REPLY_WINDOW_MS;
+  // Meta allows replies for 24 hours after the customer's last message; e-mail has no such window.
+  const canReply = Boolean(info?.noWindow) || (current?.lastIncomingAt && Date.now() - current.lastIncomingAt < REPLY_WINDOW_MS);
 
   const runAction = async (body) => {
     try {
@@ -324,6 +336,12 @@ export default function InboxManager() {
                       <a href={`https://wa.me/${current.id}`} target="_blank" rel="noopener noreferrer">+{current.id}</a>
                     </small>
                   )}
+                  {current.channel === "email" && (
+                    <small>
+                      <a href={`mailto:${current.id}`}>{current.id}</a>
+                      {current.emailMeta?.subject && ` · ${current.emailMeta.subject}`}
+                    </small>
+                  )}
                 </div>
                 {ai && ai.mode !== "off" && (
                   <button
@@ -408,8 +426,8 @@ export default function InboxManager() {
                 <form className="wa-reply" onSubmit={handleSend}>
                   <textarea
                     className="tpl-input"
-                    rows={2}
-                    placeholder={`პასუხი ${info.label}-ში...`}
+                    rows={current.channel === "email" ? 6 : 2}
+                    placeholder={current.channel === "email" ? "მეილის პასუხი (იმავე Gmail-ის მიმოწერაში წავა)..." : `პასუხი ${info.label}-ში...`}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => {

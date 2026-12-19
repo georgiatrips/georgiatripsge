@@ -53,8 +53,15 @@ export function extractAmounts(text: string): number[] {
 
 const CONFIRMATION = new RegExp(
   [
-    String.raw`\b(booking|reservation|transfer|tour)\b[^.!?]{0,40}\b(is|has been)\s+confirmed`,
-    String.raw`\bI(?:'ve| have)\s+(booked|confirmed|reserved)\b`,
+    // "Your booking is confirmed", but not "a booking is confirmed only
+    // when the team confirms it" (the rule itself).
+    String.raw`\b(booking|reservation|transfer|tour|seat|car)\b[^.!?]{0,40}\b(is|has been|are|have been)\s+(confirmed|reserved|guaranteed)\b(?!\s+(only|once|when|after|by))`,
+    String.raw`\b(I|we)(?:'ve| have)\s+(booked|confirmed|reserved)\b`,
+    String.raw`\byou(?:'re| are)\s+(all\s+)?(booked|confirmed)\b`,
+    String.raw`\bbooking\s+confirmed\b`,
+    String.raw`(я|мы)\s+(забронировал|забронировали|подтвердили)`,
+    String.raw`დავჯავშნე|დაგიჯავშნეთ|ჯავშანი\s+დადასტურდა`,
+    String.raw`rezervasyon\w*\s+(onaylandı|yapıldı|tamamlandı)`,
     // "Бронь подтверждена", but not "бронь будет подтверждена оператором".
     String.raw`(бронь|бронирование|заказ|трансфер|тур)\s+(уже\s+)?подтвержден`,
     String.raw`я\s+(забронировал|подтвердил)`,

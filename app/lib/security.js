@@ -25,20 +25,58 @@ function cleanupExpiredEntries(now) {
   }
 }
 
+// The client IP, as the platform saw it. www.georgiatrips.ge points straight
+// at Vercel (DNS only, not proxied through Cloudflare), so a cf-connecting-ip
+// header comes from the client itself: trusting it let anyone pick a fresh
+// "IP" per request and walk past every rate limit. Vercel overwrites
+// x-real-ip / x-forwarded-for with the real address, so those come first.
+// Set TRUST_CLOUDFLARE_IP=1 only if the site is ever put behind Cloudflare's
+// proxy (orange cloud).
 export function getClientIp(request) {
-  // Cloudflare / CDN პროქსი
-  const cfIp = request.headers.get("cf-connecting-ip");
-  if (cfIp) return cfIp;
+  if (process.env.TRUST_CLOUDFLARE_IP === "1") {
+    const cfIp = request.headers.get("cf-connecting-ip");
+    if (cfIp) return cfIp.trim();
+  }
 
-  // X-Forwarded-For - პირველი IP არის კლიენტის
+  const realIp = request.headers.get("x-real-ip");
+  if (realIp) return realIp.trim();
+
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0].trim();
 
-  // Real IP
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) return realIp;
-
   return "unknown";
+}
+
+// One structured line per security event, searchable in the Vercel logs
+// ("[security]"). Logs only: no database writes, so an attack costs no quota.
+// Never pass secrets, tokens or full personal data in `details`.
+export function logSecurityEvent(type, request, details = {}) {
+  try {
+    const entry = {
+      type,
+      at: new Date().toISOString(),
+      ip: request ? getClientIp(request) : undefined,
+      path: request?.nextUrl?.pathname || (request?.url ? new URL(request.url).pathname : undefined),
+      method: request?.method,
+      ua: request?.headers?.get("user-agent")?.slice(0, 160) || "",
+      ...details,
+    };
+    console.warn(`[security] ${JSON.stringify(entry)}`);
+  } catch (_) {}
+}
+
+// True when a browser request comes from this site. Requests without an
+// Origin header (server-to-server, curl, the mobile app) are not cross-site
+// browser requests, so they pass here and are left to Turnstile/rate limits.
+export function isCrossSiteRequest(request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+    return new URL(origin).host !== host;
+  } catch {
+    return true;
+  }
 }
 
 export function checkRateLimit(request, { max = MAX_REQUESTS_PER_WINDOW, windowMs = WINDOW_MS, namespace = "page" } = {}) {

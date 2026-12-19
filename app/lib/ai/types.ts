@@ -4,7 +4,9 @@
 // providers with an injected fetch, validator) imports only from this folder,
 // so `npm test` runs it with Node's built-in TypeScript support.
 
-export type ProviderName = "gemini" | "groq";
+import type { BookingState } from "./booking.ts";
+
+export type ProviderName = "gemini" | "groq" | "claude";
 
 export interface ChatTurn {
   role: "user" | "assistant";
@@ -23,6 +25,8 @@ export const INTENTS = [
   "trip_planning",
   "booking",
   "company_info",
+  // The customer asks for a person (manager, operator, "call me").
+  "handoff",
   "out_of_scope",
   "other",
 ] as const;
@@ -36,6 +40,8 @@ export interface AssistantReply {
   // The customer needs a person: a booking to confirm, a complaint, a
   // question the sources do not answer, or a price the assistant may not give.
   needsOperator: boolean;
+  // Trip details collected so far (booking.ts); website chat only.
+  booking?: BookingState;
 }
 
 export interface GenerateRequest {

@@ -1,6 +1,7 @@
 import "server-only";
 import { SITE_URL } from "../siteConfig";
-import { WA_LINK } from "../shared";
+import { EMAIL, PHONE_DISPLAY, WA_LINK } from "../shared";
+import { sendTelegram } from "../server/notifyBooking";
 import { readConfig, type AiConfig } from "./config.ts";
 import { generateWithFallback, AllProvidersFailed, type Attempt } from "./fallback.ts";
 import { buildSystemPrompt } from "./prompt.ts";
@@ -9,14 +10,18 @@ import { knowledgeFor } from "./knowledge.ts";
 import { cacheable, quickReply, ReplyCache } from "./quick.ts";
 import { mixedScript, polish } from "./polish.ts";
 import { route } from "./router.ts";
-import { loadTurns, recordEvent, saveTurns } from "./store.ts";
+import { loadSession, recordEvent, saveTurns, type StoredBooking } from "./store.ts";
+import { bookingKey, handoffSummary, isComplete, isEmptyBooking, mergeBooking, whatsappHandoffLink, type BookingState } from "./booking.ts";
+import { detectLanguage, dirFor, replyMatchesLanguage } from "./language.ts";
 import type { AssistantReply, ChatTurn, Provider, ProviderName } from "./types.ts";
 import { operatorMessage, validateReply, type ValidationIssue } from "./validator.ts";
 
 // AI Orchestrator: one customer message in, one checked reply out.
 //
-//   context (Neon) → knowledge → router → provider with fallback →
-//   validator → save turns and the analytics event
+//   context + booking state (Neon) → language detection → knowledge →
+//   router → provider with fallback (Claude as paid reserve) → validator →
+//   language check (one retry at most) → booking merge → save turns and the
+//   analytics event
 //
 // Knowledge comes from knowledge.ts: the chunks of company data (tours,
 // places, hotels, transfer prices, published knowledge-base entries) that
@@ -40,11 +45,18 @@ export interface AnswerOutput {
   language: string;
   intent: AssistantReply["intent"] | "unavailable";
   needsOperator: boolean;
+  // WhatsApp link; with the trip details pre-filled when there are any.
   whatsapp: string;
+  // Text direction of the reply, for the chat UI (Arabic, Hebrew: rtl).
+  dir: "rtl" | "ltr";
+  // What the customer told us about the trip so far (no contact details).
+  booking: { summary: string; complete: boolean } | null;
   // For the admin test panel and logs; never shown to customers.
   meta: {
     // "ai": a model answered; "quick" / "cache": no AI call (quick.ts).
     source: "ai" | "quick" | "cache" | "none";
+    detectedLanguage: string;
+    languageRetry: boolean;
     provider: ProviderName | null;
     model: string | null;
     complexity: string;
@@ -79,16 +91,20 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
   const message = clip(input.message.trim(), MAX_MESSAGE_CHARS);
   const channel = input.channel || "web";
 
-  const history = await loadTurns(input.sessionId).catch((err) => {
+  const session = await loadSession(input.sessionId).catch((err) => {
     console.error("[ai] context not loaded:", err?.message || err);
-    return [] as ChatTurn[];
+    return { turns: [] as ChatTurn[], booking: { state: null, notifiedKey: "" } as StoredBooking };
   });
+  const history = session.turns;
+  const detected = detectLanguage(message);
   const turns: ChatTurn[] = [
     ...history.slice(-CONTEXT_TURNS).map((t) => ({ role: t.role, text: clip(String(t.text || ""), TURN_CHARS) })),
     { role: "user", text: message },
   ];
   const blankMeta = (source: AnswerOutput["meta"]["source"]): AnswerOutput["meta"] => ({
     source,
+    detectedLanguage: detected.code,
+    languageRetry: false,
     provider: null,
     model: null,
     complexity: "simple",
@@ -101,12 +117,18 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
     inputTokens: 0,
     outputTokens: 0,
   });
+  let booking: BookingState | null = session.booking.state;
+  const handoff = (needsOperator: boolean) => ({
+    whatsapp: needsOperator ? whatsappHandoffLink(WA_LINK, booking) : WA_LINK,
+    booking: booking && !isEmptyBooking(booking) ? { summary: handoffSummary(booking), complete: isComplete(booking) } : null,
+  });
   const fromReply = (r: AssistantReply, meta: AnswerOutput["meta"]): AnswerOutput => ({
     reply: r.reply,
     language: r.language,
     intent: r.intent,
     needsOperator: r.needsOperator,
-    whatsapp: WA_LINK,
+    dir: dirFor(r.language),
+    ...handoff(r.needsOperator),
     meta,
   });
 
@@ -130,29 +152,65 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
     defaultProvider: config.defaultProvider,
     fallbackEnabled: config.fallbackEnabled,
     available: providers.filter((p) => p.configured).map((p) => p.name),
+    claudeRole: config.claudeRole,
   });
-  const system = buildSystemPrompt({ knowledge, whatsappLink: WA_LINK, siteUrl: SITE_URL, pageLocale: input.locale });
+  const system = buildSystemPrompt({
+    knowledge,
+    whatsappLink: WA_LINK,
+    siteUrl: SITE_URL,
+    phone: PHONE_DISPLAY,
+    email: EMAIL,
+    pageLocale: input.locale,
+    detectedLanguage: detected.confident ? detected.code : "",
+    booking,
+  });
 
   if (!out) try {
-    const { result, attempts, fellBack } = await generateWithFallback(
-      providers,
-      decision.order,
-      { system, turns, maxTokens: config.maxTokens, timeoutMs: config.timeoutMs },
-      { maxAttempts: config.maxAttempts, budgetMs: config.budgetMs }
-    );
+    const req = { system, turns, maxTokens: config.maxTokens, timeoutMs: config.timeoutMs };
+    const opts = { maxAttempts: config.maxAttempts, budgetMs: config.budgetMs, reserve: decision.reserve };
+    let { result, attempts, fellBack } = await generateWithFallback(providers, decision.order, req, opts);
+    let usage = { ...result.usage };
+    // Written in another script than the customer's (an Arabic question
+    // answered in English): ask once more, if there is time. Only when the
+    // script settles the language for certain.
+    let languageRetry = false;
+    if (detected.confident && !replyMatchesLanguage(result.out.reply, detected.code) && Date.now() - started < config.budgetMs / 2) {
+      languageRetry = true;
+      const again = await generateWithFallback(
+        providers,
+        decision.order,
+        { ...req, system: `${system}\n\nThe customer wrote in language "${detected.code}". Your reply MUST be written entirely in that language and its script.` },
+        { ...opts, maxAttempts: 1, budgetMs: Math.max(3000, config.budgetMs - (Date.now() - started)) }
+      ).catch(() => null);
+      if (again) {
+        attempts = [...attempts, ...again.attempts];
+        usage = { inputTokens: usage.inputTokens + again.result.usage.inputTokens, outputTokens: usage.outputTokens + again.result.usage.outputTokens };
+        if (replyMatchesLanguage(again.result.out.reply, detected.code)) {
+          result = again.result;
+          fellBack = fellBack || again.fellBack;
+        }
+      }
+    }
     const checked = validateReply(result.out, [knowledge]);
     if (!checked.ok) console.warn("[ai] reply replaced:", checked.issues.join(", "), checked.unverifiedAmounts);
     checked.reply.reply = polish(checked.reply.reply);
     if (mixedScript(checked.reply.reply)) console.warn("[ai] mixed scripts in reply:", checked.reply.reply.slice(0, 200));
-    if (cacheKey && checked.ok && checked.reply.intent !== "booking") replyCache.set(cacheKey, checked.reply);
+    // The trip details: what we knew, plus what this reply adds or changes.
+    booking = mergeBooking(booking, result.out.booking || null);
+    if (isComplete(booking)) checked.reply.needsOperator = true;
+    const { booking: _b, ...cacheable_ } = checked.reply;
+    if (cacheKey && checked.ok && checked.reply.intent !== "booking" && isEmptyBooking(booking)) replyCache.set(cacheKey, cacheable_);
     out = {
       reply: checked.reply.reply,
       language: checked.reply.language,
       intent: checked.reply.intent,
       needsOperator: checked.reply.needsOperator,
-      whatsapp: WA_LINK,
+      dir: dirFor(checked.reply.language),
+      ...handoff(checked.reply.needsOperator),
       meta: {
         source: "ai",
+        detectedLanguage: detected.code,
+        languageRetry,
         provider: result.provider,
         model: result.model,
         complexity: decision.complexity,
@@ -162,22 +220,26 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
         attempts,
         knowledge: retrieved.chunks,
         latencyMs: Date.now() - started,
-        inputTokens: result.usage.inputTokens,
-        outputTokens: result.usage.outputTokens,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
       },
     };
   } catch (err) {
     const attempts = err instanceof AllProvidersFailed ? err.attempts : [];
     console.error("[ai] no provider answered:", (err as Error)?.message || err, attempts.map((a) => a.message).filter(Boolean));
-    const lang = (input.locale || "en").slice(0, 2);
+    // The customer's own language when the script tells it, else the page's.
+    const lang = (UNAVAILABLE[detected.code] ? detected.code : input.locale || "en").slice(0, 2);
     out = {
       reply: UNAVAILABLE[lang] || UNAVAILABLE.en,
       language: lang,
       intent: "unavailable",
       needsOperator: true,
-      whatsapp: WA_LINK,
+      dir: dirFor(lang),
+      ...handoff(true),
       meta: {
         source: "none",
+        detectedLanguage: detected.code,
+        languageRetry: false,
         provider: null,
         model: null,
         complexity: decision.complexity,
@@ -199,6 +261,20 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
       ` ${out.meta.latencyMs}ms chunks=${out.meta.knowledge.map((k) => k.id).join(",")}${out.meta.issues.length ? ` issues=${out.meta.issues}` : ""}`
   );
 
+  // A complete request with a contact goes to the team once (Telegram),
+  // never from the admin's test chat; the same request is not sent twice.
+  let notifiedKey = session.booking.notifiedKey;
+  const key = booking && isComplete(booking) && booking.contact ? bookingKey(booking) : "";
+  const notify = key && key !== notifiedKey && channel !== "admin_test" && booking
+    ? sendTelegram(
+        `💬 მოთხოვნა საიტის ჩატიდან (AI)\n${handoffSummary(booking)}\nკონტაქტი: ${booking.contact}\nენა: ${out.language}\n\nდაადასტურეთ კლიენტთან WhatsApp-ით ან ტელეფონით.`,
+        "ai-chat"
+      ).then((sent) => {
+        if (sent) notifiedKey = key;
+      })
+    : Promise.resolve();
+  await notify.catch((err) => console.error("[ai] team not notified:", err?.message || err));
+
   // Saving never blocks or breaks the reply.
   const answered = out.meta.source !== "none";
   await Promise.allSettled([
@@ -206,6 +282,7 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
       ? saveTurns(input.sessionId, [...history, { role: "user", text: message }, { role: "assistant", text: out.reply }], 2, {
           channel,
           locale: input.locale || "",
+          booking: booking ? { state: booking, notifiedKey } : null,
         })
       : Promise.resolve(),
     recordEvent({

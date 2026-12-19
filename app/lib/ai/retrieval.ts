@@ -12,6 +12,11 @@
 // so "ბათუმიდან" finds "ბათუმი", "Батуми" finds "Батуми", "Batum'dan"
 // finds "Batumi". Rare words count more than common ones (IDF), so a place
 // name outweighs "tour".
+//
+// Typos: a customer word whose stem is in no chunk is matched to stems one
+// edit away ("kasbe" → "kazbe", "batmi" → "batum"), at a lower weight, so
+// "Kasbegi" and "Kutaissi" still find their tours. A few well-known other
+// names of the same place ("Stepantsminda" for Kazbegi) are added too.
 
 export interface Chunk {
   id: string;
@@ -50,6 +55,54 @@ export interface Index {
   chunks: Chunk[];
   stems: Set<string>[];
   idf: Map<string, number>;
+  vocab: string[];
+}
+
+// Other names of the same place, by stem. Kept short: names in the five
+// site languages already come from the data itself.
+const ALIASES: Record<string, string[]> = {
+  kazbe: ["stepa", "gerge"],
+  stepa: ["kazbe"],
+  gerge: ["kazbe", "stepa"],
+  tifli: ["tbili"],
+};
+
+// Edit distance (with transposition) of two short stems, capped at 2.
+export function editDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return Math.min(2, d[a.length][b.length]);
+}
+
+const FUZZY_WEIGHT = 0.7;
+const ALIAS_WEIGHT = 0.8;
+
+// The query's stems with their weights, typos and aliases resolved.
+export function queryWeights(index: Index, queries: { text: string; weight: number }[]): Map<string, number> {
+  const weights = new Map<string, number>();
+  const add = (s: string, w: number) => weights.set(s, Math.max(weights.get(s) || 0, w));
+  for (const q of queries) {
+    for (const s of stems(q.text)) {
+      for (const alias of ALIASES[s] || []) add(alias, q.weight * ALIAS_WEIGHT);
+      if (index.idf.has(s)) {
+        add(s, q.weight);
+        continue;
+      }
+      // Only stems of 4+ letters: shorter ones match far too much.
+      if (s.length < 4 || /^\d+$/.test(s)) continue;
+      for (const v of index.vocab) if (v[0] === s[0] || v[1] === s[1]) if (editDistance(s, v) === 1) add(v, q.weight * FUZZY_WEIGHT);
+    }
+  }
+  return weights;
 }
 
 export function buildIndex(chunks: Chunk[]): Index {
@@ -59,7 +112,7 @@ export function buildIndex(chunks: Chunk[]): Index {
   const n = chunks.length || 1;
   const idf = new Map<string, number>();
   for (const [s, count] of df) idf.set(s, Math.log(1 + n / count));
-  return { chunks, stems: chunkStems, idf };
+  return { chunks, stems: chunkStems, idf, vocab: [...idf.keys()] };
 }
 
 // `queries`: the latest customer message first, then earlier ones (for
@@ -69,10 +122,7 @@ export function retrieve(
   queries: { text: string; weight: number }[],
   { budgetChars = 7000, maxChunks = 14 }: { budgetChars?: number; maxChunks?: number } = {}
 ): RetrievalResult {
-  const weights = new Map<string, number>();
-  for (const q of queries) {
-    for (const s of stems(q.text)) weights.set(s, Math.max(weights.get(s) || 0, q.weight));
-  }
+  const weights = queryWeights(index, queries);
 
   const scored = index.chunks.map((chunk, i) => {
     if (chunk.always) return { chunk, score: Infinity };

@@ -9,18 +9,22 @@
     "google-oauth": "node scripts/google-oauth.js",
     "photos": "node scripts/find-photos.mjs",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"app/lib/ai/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ai:eval": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ai-eval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",
     "@neondatabase/serverless": "^1.2.0",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "firebase": "^12.17.0",
     "firebase-admin": "^13.10.0",
     "leaflet": "^1.9.4",
     "next": "16.2.9",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "swr": "^2.4.2"
+    "swr": "^2.4.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

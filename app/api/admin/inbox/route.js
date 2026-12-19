@@ -34,7 +34,8 @@ import {
 //   GET ?channel=whatsapp&conversation=ID  one chat's latest messages
 //   POST { action: "read", channel, id }   mark a chat read
 //   POST { action: "import" }              copy the old chats over from Firestore
-//   POST { action: "ai-settings", mode, channels }   inbox assistant mode (off / suggest / auto)
+//   POST { action: "ai-settings", mode, channels, emailAuto? }   inbox assistant mode (off / suggest / auto);
+//                                          emailAuto: e-mail replies go out by themselves
 //   POST { action: "ai-chat", channel, id, off }     assistant on/off for one chat
 //   POST { action: "ai-draft-clear", channel, id }  drop a suggested reply
 //   POST { action: "ai-test", question? }            one test request to Gemini
@@ -103,7 +104,7 @@ export async function POST(request) {
         throw new InboxError("სატესტო (პილოტ) რეჟიმში ავტომატური პასუხები გამორთულია: AI მხოლოდ მონახაზს წერს.", 400);
       }
       const channels = Object.fromEntries([...CHANNELS].map((c) => [c, payload.channels?.[c] !== false]));
-      await setConfig("ai", { mode: payload.mode, channels });
+      await setConfig("ai", { mode: payload.mode, channels, ...(typeof payload.emailAuto === "boolean" ? { emailAuto: payload.emailAuto } : {}) });
       return NextResponse.json(await getAiSettings());
     }
     if (payload.action === "ai-test") {

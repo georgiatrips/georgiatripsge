@@ -1448,6 +1448,8 @@
 .inbox-channel.is-whatsapp { background: #e3f6ea; color: #128c4a; }
 .inbox-channel.is-messenger { background: #e6f0ff; color: #0a66d8; }
 .inbox-channel.is-instagram { background: #fde8f1; color: #c1306b; }
+.inbox-channel.is-email { background: #fff4e0; color: #b45309; }
+.mlr-cat.is-customer { background: #e3f6ea; color: #128c4a; }
 .wa-thread-head div { align-items: flex-start; gap: 0.15rem; }
 .inbox-ai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding: 0.6rem 0.9rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; font-size: 0.85rem; }
 .inbox-ai-bar small { color: #64748b; }

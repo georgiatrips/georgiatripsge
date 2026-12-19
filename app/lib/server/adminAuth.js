@@ -2,6 +2,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getConfig, setConfig } from "./inboxStore";
+import { logSecurityEvent } from "../security";
 
 const DEFAULT_PROJECT_ID = "georgiatripsge";
 // Guard: env vars may contain broken placeholders like "KEY=VALUE" from a bad
@@ -178,7 +179,19 @@ async function listAdmin(uid) {
   }
 }
 
+// Every admin API check goes through here; refusals are logged as security
+// events (no token contents). Firebase ID tokens are signed by Google, so a
+// refused token cannot be "guessed" into a valid one: password guessing is
+// limited by Firebase Auth itself on the sign-in side.
 export async function requireAdmin(request) {
+  const result = await checkAdmin(request);
+  if (result?.error) {
+    logSecurityEvent("admin_auth_refused", request, { status: result.status, reason: result.error });
+  }
+  return result;
+}
+
+async function checkAdmin(request) {
   const authorization = request.headers.get("authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   if (!token) return { error: "Authentication required", status: 401 };

@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import type { ChatTurn } from "./types.ts";
+import type { BookingState } from "./booking.ts";
 
 // The assistant's own tables in the existing Neon database (DATABASE_URL, the
 // same one the inbox uses). Firestore is kept for the site's content: its
@@ -22,6 +23,9 @@ const SCHEMA = [
     updated_at timestamptz not null default now()
   )`,
   `create index if not exists ai_sessions_updated on ai_sessions (updated_at)`,
+  // Trip details collected in the chat (booking.ts); added Dec 2026, so
+  // older tables get the column here (non-destructive).
+  `alter table ai_sessions add column if not exists booking jsonb`,
   `create table if not exists ai_events (
     id bigserial primary key,
     at timestamptz not null default now(),
@@ -68,27 +72,59 @@ async function db(): Promise<Sql> {
   return c;
 }
 
-export async function loadTurns(sessionId: string): Promise<ChatTurn[]> {
+// The stored booking: the state plus the key of the request the team was
+// last told about (so the same request is never sent twice).
+export interface StoredBooking {
+  state: BookingState | null;
+  notifiedKey: string;
+}
+
+export async function loadSession(sessionId: string): Promise<{ turns: ChatTurn[]; booking: StoredBooking }> {
   const sql = await db();
-  const rows = (await sql.query(`select turns from ai_sessions where id = $1`, [sessionId])) as { turns: ChatTurn[] }[];
-  return Array.isArray(rows[0]?.turns) ? rows[0].turns : [];
+  const rows = (await sql.query(`select turns, booking from ai_sessions where id = $1`, [sessionId])) as {
+    turns: ChatTurn[];
+    booking: { state?: BookingState; notifiedKey?: string } | null;
+  }[];
+  const b = rows[0]?.booking || null;
+  return {
+    turns: Array.isArray(rows[0]?.turns) ? rows[0].turns : [],
+    booking: { state: b?.state || null, notifiedKey: String(b?.notifiedKey || "") },
+  };
+}
+
+export async function loadTurns(sessionId: string): Promise<ChatTurn[]> {
+  return (await loadSession(sessionId)).turns;
 }
 
 // Stores the session's recent turns (the caller passes history + new turns;
 // only the last MAX_STORED_TURNS are kept). One chat is one visitor, so
 // read-then-write is safe enough here.
-export async function saveTurns(sessionId: string, turns: ChatTurn[], added: number, { channel = "web", locale = "" } = {}) {
+export async function saveTurns(
+  sessionId: string,
+  turns: ChatTurn[],
+  added: number,
+  { channel = "web", locale = "", booking = null }: { channel?: string; locale?: string; booking?: StoredBooking | null } = {}
+) {
   const sql = await db();
   await sql.query(
-    `insert into ai_sessions (id, channel, turns, turn_count, locale)
-       values ($1, $2, $3::jsonb, $4, nullif($5, ''))
+    `insert into ai_sessions (id, channel, turns, turn_count, locale, booking)
+       values ($1, $2, $3::jsonb, $4, nullif($5, ''), $6::jsonb)
      on conflict (id) do update set
        turns = excluded.turns,
        turn_count = ai_sessions.turn_count + $4,
        locale = coalesce(excluded.locale, ai_sessions.locale),
+       booking = coalesce(excluded.booking, ai_sessions.booking),
        updated_at = now()`,
-    [sessionId, channel, JSON.stringify(turns.slice(-MAX_STORED_TURNS)), added, locale]
+    [sessionId, channel, JSON.stringify(turns.slice(-MAX_STORED_TURNS)), added, locale, booking ? JSON.stringify(booking) : null]
   );
+}
+
+// Phone numbers and e-mail addresses are not kept in the analytics log.
+export function redact(text: string): string {
+  return String(text || "")
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]")
+    // 9+ digits: a phone number; a date (8 digits) stays.
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, (m) => (m.replace(/\D/g, "").length >= 9 ? "[phone]" : m));
 }
 
 export interface AiEvent {
@@ -135,7 +171,7 @@ export async function recordEvent(e: AiEvent) {
       e.outputTokens,
       e.latencyMs,
       JSON.stringify(e.attempts),
-      e.question.slice(0, 300),
+      redact(e.question).slice(0, 300),
     ]
   );
 }

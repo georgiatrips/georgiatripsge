@@ -2,6 +2,10 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { normalizeBooking } from "../../../lib/bookingModel";
 import { findOne, readDoc } from "../../../lib/server/serverStore";
+import { logSecurityEvent } from "../../../lib/security";
+
+// Booking IDs look like GT-261219-AB3K (older ones: GT-123456); tokens sec_...
+const BOOKING_ID = /^[A-Z0-9][A-Z0-9-]{3,39}$/;
 
 const NOT_FOUND = "ჯავშანი მითითებული მონაცემებით ვერ მოიძებნა";
 
@@ -33,6 +37,9 @@ export async function GET(request) {
     if (!bookingId) {
       return NextResponse.json({ error: "Booking ID is required" }, { status: 400 });
     }
+    if (!BOOKING_ID.test(bookingId) || token.length > 100 || phone.length > 40) {
+      return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
+    }
     if (!token && !phone) {
       return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
     }
@@ -48,6 +55,8 @@ export async function GET(request) {
       sameToken(token, booking.accessToken) || samePhone(phone, booking.customer?.phone)
     );
     if (!verified) {
+      // Repeated misses from one IP are the sign of someone guessing IDs.
+      logSecurityEvent("booking_status_miss", request, { exists: Boolean(booking), by: token ? "token" : "phone" });
       return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
     }
 

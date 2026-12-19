@@ -75,7 +75,7 @@ test("knowledge entry: stored docs normalize; text prefers English, matches othe
   assert.equal(e.status, "draft");
   assert.equal(e.updatedAt, 5);
   const t = entryText(e);
-  assert.match(t.text, /Payment: Cash on the day/);
+  assert.match(t.text, /Payment \(updated 1970-01-01\): Cash on the day/);
   assert.match(t.keywords, /გადახდა/);
   assert.match(t.keywords, /ნაღდი/);
 });

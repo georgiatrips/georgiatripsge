@@ -99,8 +99,11 @@ export function entryText(e: KnowledgeEntry): { text: string; keywords: string }
   const title = e.title.en || e.title.ka || LANGS.map((l) => e.title[l]).find(Boolean) || "";
   const content = e.content.en || e.content.ka || LANGS.map((l) => e.content[l]).find(Boolean) || "";
   const others = LANGS.flatMap((l) => [e.title[l], e.content[l] !== content ? e.content[l] : ""]).filter(Boolean);
+  // The date lets the model prefer the newer of two notes that disagree.
+  const at = e.updatedAt || e.publishedAt;
+  const date = at ? ` (updated ${new Date(at).toISOString().slice(0, 10)})` : "";
   return {
-    text: `- [${e.category}] ${title}: ${content.replace(/\s*\n+\s*/g, " ")}`,
+    text: `- [${e.category}] ${title}${date}: ${content.replace(/\s*\n+\s*/g, " ")}`,
     keywords: [e.keywords, ...others].join(" "),
   };
 }

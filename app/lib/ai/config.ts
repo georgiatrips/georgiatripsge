@@ -8,6 +8,14 @@ export interface AiConfig {
   enabled: boolean;
   geminiKey: string;
   groqKey: string;
+  // Optional, paid: Anthropic Claude (providers/claude.ts).
+  claudeKey: string;
+  claudeModels: string[];
+  // "fallback": only when every free model failed (default);
+  // "complex": first for complex requests, then the free ones;
+  // "off": never, even with a key.
+  claudeRole: "fallback" | "complex" | "off";
+  claudeEffort: "low" | "medium" | "high";
   // Tried in order; each free-tier model has a quota of its own.
   geminiModels: string[];
   groqModels: string[];
@@ -48,6 +56,10 @@ export function readConfig(env: Record<string, string | undefined> = process.env
     enabled: env.AI_ASSISTANT_ENABLED === "1",
     geminiKey: env.GEMINI_API_KEY || "",
     groqKey: env.GROQ_API_KEY || "",
+    claudeKey: env.ANTHROPIC_API_KEY || "",
+    claudeModels: list(env.ANTHROPIC_MODEL, ["claude-opus-5-5"]),
+    claudeRole: env.AI_CLAUDE_ROLE === "complex" || env.AI_CLAUDE_ROLE === "off" ? env.AI_CLAUDE_ROLE : "fallback",
+    claudeEffort: env.AI_CLAUDE_EFFORT === "medium" || env.AI_CLAUDE_EFFORT === "high" ? env.AI_CLAUDE_EFFORT : "low",
     // GEMINI_MODEL is shared with the inbox assistant (inboxAi.js).
     // The same three the inbox tries; on the free tier each one has a quota
     // of its own, and one is often overloaded (503) while another answers.
@@ -68,7 +80,7 @@ export function readConfig(env: Record<string, string | undefined> = process.env
     ],
     geminiThinkingLevel: env.GEMINI_THINKING_LEVEL || "minimal",
     geminiGeorgianModel: list(env.GEMINI_GEORGIAN_MODEL, ["gemini-3.5-flash"])[0],
-    defaultProvider: provider === "gemini" || provider === "groq" ? provider : "auto",
+    defaultProvider: provider === "gemini" || provider === "groq" || provider === "claude" ? provider : "auto",
     fallbackEnabled: env.AI_FALLBACK_ENABLED !== "0" && env.AI_FALLBACK_ENABLED !== "false",
     timeoutMs: int(env.AI_TIMEOUT, 15000, 2000, 30000),
     maxTokens: int(env.AI_MAX_TOKENS, 700, 100, 4000),

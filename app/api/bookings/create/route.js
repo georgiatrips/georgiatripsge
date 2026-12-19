@@ -9,6 +9,9 @@ import { notifyNewBooking } from "../../../lib/server/notifyBooking";
 import { requireAuthenticatedUser } from "../../../lib/server/adminAuth";
 import { isTooLateToBook, tooLateMessage } from "../../../lib/bookingLeadTime";
 import { checkTransferPrice } from "../../../lib/server/transferPriceCheck";
+import { verifyTurnstile } from "../../../lib/server/turnstile";
+import { readJsonBody, parseBookingRequest, RequestError } from "../../../lib/server/requestGuards";
+import { getClientIp, isCrossSiteRequest, logSecurityEvent } from "../../../lib/security";
 
 // Free-text fields are capped: an oversized value would bloat the booking
 // document, and a message over Telegram's 4096-character limit is rejected,
@@ -29,11 +32,44 @@ function cleanOldSubmissions() {
   }
 }
 
+const MAX_BODY_BYTES = 32 * 1024;
+
+// Answers a refused request. Turnstile failures say "captcha" so the form can
+// offer WhatsApp instead; nothing about why is given away.
+function refuse(status, code, error) {
+  return NextResponse.json({ success: false, code, error }, { status, headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request) {
   try {
     cleanOldSubmissions();
 
-    const body = await request.json();
+    if (isCrossSiteRequest(request)) {
+      logSecurityEvent("booking_cross_site", request, { origin: request.headers.get("origin")?.slice(0, 120) });
+      return refuse(403, "forbidden", "Forbidden");
+    }
+
+    let body;
+    try {
+      body = parseBookingRequest(await readJsonBody(request, MAX_BODY_BYTES));
+    } catch (err) {
+      if (!(err instanceof RequestError)) throw err;
+      logSecurityEvent("booking_invalid_request", request, { code: err.code, field: err.field });
+      return refuse(err.status, err.code, "Invalid booking request");
+    }
+
+    // Honeypot: a field people never see. A bot that fills every input gets
+    // an ordinary-looking answer and nothing is saved or sent to the team.
+    if (body.website) {
+      logSecurityEvent("booking_honeypot", request);
+      return NextResponse.json({ success: true, bookingId: generateBookingId(), accessToken: generateAccessToken() });
+    }
+
+    const captcha = await verifyTurnstile({ token: body.turnstileToken, action: "booking", ip: getClientIp(request) });
+    if (captcha.reason) logSecurityEvent("booking_turnstile_failed", request, { mode: captcha.mode, reason: captcha.reason });
+    if (!captcha.ok) {
+      return refuse(403, "captcha_failed", "Security check failed. Please try again or contact us on WhatsApp.");
+    }
     const type = BOOKING_TYPES.includes(body.type) ? body.type : "tour";
     const tourId = clip(body.tourId, 200);
     const tourTitle = clip(body.tourTitle, 300);
@@ -199,7 +235,7 @@ export async function POST(request) {
     }
 
     // 4. Secure Server-Side Coupon Validation (Strict Firestore & Whitelist Rules)
-    const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+    const clientIp = getClientIp(request) === "unknown" ? "127.0.0.1" : getClientIp(request);
     let discountPercent = 0;
     let discountAmount = 0;
     let cleanCouponCode = null;

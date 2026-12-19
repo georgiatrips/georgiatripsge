@@ -31,10 +31,16 @@ export async function createBooking(payload) {
       const token = await auth.currentUser?.getIdToken(/* forceRefresh */ true);
       if (token) headers.Authorization = `Bearer ${token}`;
     } catch (_) {}
+    // Bot check (Cloudflare Turnstile); null when it is not configured.
+    let turnstileToken = null;
+    try {
+      const { getTurnstileToken } = await import("./turnstileClient");
+      turnstileToken = await getTurnstileToken("booking");
+    } catch (_) {}
     const res = await fetch("/api/bookings/create", {
       method: "POST",
       headers,
-      body: JSON.stringify(payload),
+      body: JSON.stringify(turnstileToken ? { ...payload, turnstileToken } : payload),
     });
 
     let isValidation = false;

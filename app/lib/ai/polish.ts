@@ -1,5 +1,7 @@
+import { fixBrand } from "./company.ts";
+
 // Last touches on a reply before it reaches a customer, in code (no AI call):
-//   - the company name always as "GeorgiaTrips";
+//   - the company name always as "Georgia Trips" (company.ts);
 //   - at most one emoji;
 //   - no markdown (chat apps show the asterisks and brackets);
 //   - tidy spaces and punctuation.
@@ -7,7 +9,6 @@
 // Arabic) with words in another script mixed in; the caller may ask the
 // model once more.
 
-const BRAND = /\bGeorgia[ -]?[PT]rip(?:s|'s)?\b(?!\.ge)/gi;
 const EMOJI = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
 const FLAG = /[\u{1F1E6}-\u{1F1FF}]{2}/gu;
 
@@ -19,7 +20,7 @@ export function polish(text: string): string {
   );
   out = out.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/__([^_]+)__/g, "$1");
   out = out.replace(/^#{1,6}\s+/gm, "");
-  out = out.replace(BRAND, "GeorgiaTrips");
+  out = fixBrand(out);
   // Keep the first emoji (or flag) only.
   let seen = 0;
   out = out.replace(new RegExp(`${FLAG.source}|${EMOJI.source}`, "gu"), (m) => (seen++ === 0 ? m : ""));

@@ -1,6 +1,12 @@
 import type { ChatTurn, ProviderName } from "./types.ts";
+import { detectLanguage } from "./language.ts";
 
 // Intelligent Model Router: which provider answers first.
+//
+// Cost first: the free tiers (Groq for short questions, Gemini for complex
+// ones and for Georgian) answer almost everything. Claude, when configured,
+// is the paid reserve, or with AI_CLAUDE_ROLE=complex the first choice for
+// complex requests only.
 //
 // Short, one-off questions (opening hours, "do you have a tour to X", a
 // greeting) go to Groq: fast and enough for them. Trip planning, long or
@@ -14,6 +20,8 @@ export interface RouteDecision {
   complexity: Complexity;
   reason: string;
   order: ProviderName[];
+  // Providers in `order` tried only after the others failed (paid Claude).
+  reserve: ProviderName[];
 }
 
 // Planning words in the site's five languages. "Route" itself is left out:
@@ -54,25 +62,47 @@ export function route(
     defaultProvider,
     fallbackEnabled,
     available,
-  }: { defaultProvider: "auto" | ProviderName; fallbackEnabled: boolean; available: ProviderName[] }
+    claudeRole = "fallback",
+  }: {
+    defaultProvider: "auto" | ProviderName;
+    fallbackEnabled: boolean;
+    available: ProviderName[];
+    claudeRole?: "fallback" | "complex" | "off";
+  }
 ): RouteDecision {
   const { complexity, reason } = classify(turns);
   // Gemini writes Georgian far better than the open models on Groq, so a
-  // message in Georgian script goes to Gemini first; Groq stays the fallback.
+  // message in Georgian (script or Latin transliteration) goes to Gemini
+  // first; Groq stays the fallback.
   const latest = turns.filter((t) => t.role === "user").at(-1)?.text || "";
-  const georgian = GEORGIAN.test(latest);
-  const preferred: ProviderName =
-    defaultProvider !== "auto" ? defaultProvider : complexity === "complex" || georgian ? "gemini" : "groq";
-  const other: ProviderName = preferred === "gemini" ? "groq" : "gemini";
-  let order = [preferred, other].filter((p) => available.includes(p));
+  const georgian = GEORGIAN.test(latest) || detectLanguage(latest).code === "ka";
+  const free: ProviderName = complexity === "complex" || georgian ? "gemini" : "groq";
+  const freeOrder: ProviderName[] = [free, free === "gemini" ? "groq" : "gemini"];
+  const claudeFirst = claudeRole === "complex" && complexity === "complex";
+
+  let order: ProviderName[];
+  if (defaultProvider !== "auto") order = [defaultProvider, ...(["gemini", "groq", "claude"] as ProviderName[]).filter((p) => p !== defaultProvider)];
+  else if (claudeFirst) order = ["claude", ...freeOrder];
+  else order = [...freeOrder, "claude"];
+  order = order.filter((p) => available.includes(p) && (p !== "claude" || claudeRole !== "off"));
   // Without fallback only the first available one is used. If the preferred
-  // provider has no key, the other one answers: that is configuration, not
+  // provider has no key, the next one answers: that is configuration, not
   // a fallback.
   if (!fallbackEnabled) order = order.slice(0, 1);
+  // Claude after the free models is a paid reserve: tried only once all of
+  // them failed, outside the attempt limit (fallback.ts).
+  const reserve: ProviderName[] = order.at(-1) === "claude" && order.length > 1 ? ["claude"] : [];
   return {
     complexity,
     reason:
-      defaultProvider !== "auto" ? `${reason}; ${defaultProvider} set as default` : georgian && complexity === "simple" ? `${reason}; Georgian` : reason,
+      defaultProvider !== "auto"
+        ? `${reason}; ${defaultProvider} set as default`
+        : claudeFirst && order[0] === "claude"
+          ? `${reason}; claude for complex`
+          : georgian && complexity === "simple"
+            ? `${reason}; Georgian`
+            : reason,
     order,
+    reserve,
   };
 }

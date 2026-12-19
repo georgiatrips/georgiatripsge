@@ -1,4 +1,5 @@
 import { INTENTS, type AssistantReply, type Intent } from "./types.ts";
+import { BOOKING_JSON_SCHEMA, cleanBooking } from "./booking.ts";
 
 // The answer's JSON schema, written once in plain JSON Schema: Gemini takes
 // it as responseJsonSchema, Groq as a strict json_schema (which needs every
@@ -11,8 +12,9 @@ export const REPLY_JSON_SCHEMA = {
     reply: { type: "string", description: "The answer to the customer, in that language" },
     intent: { type: "string", enum: [...INTENTS] },
     needsOperator: { type: "boolean" },
+    booking: BOOKING_JSON_SCHEMA,
   },
-  required: ["language", "reply", "intent", "needsOperator"],
+  required: ["language", "reply", "intent", "needsOperator", "booking"],
   additionalProperties: false,
 } as const;
 
@@ -64,5 +66,7 @@ export function parseReply(text: string): AssistantReply | null {
   if (!reply) return null;
   const language = typeof d.language === "string" ? d.language.trim().toLowerCase().slice(0, 8) : "";
   const intent = (INTENTS as readonly string[]).includes(d.intent as string) ? (d.intent as Intent) : "other";
-  return { language: language || "en", reply, intent, needsOperator: d.needsOperator === true };
+  const out: AssistantReply = { language: language || "en", reply, intent, needsOperator: d.needsOperator === true };
+  if (d.booking && typeof d.booking === "object") out.booking = cleanBooking(d.booking);
+  return out;
 }

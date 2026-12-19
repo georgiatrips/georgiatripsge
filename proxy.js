@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import {
   detectBot,
   checkRateLimit,
+  getClientIp,
   isStaticAssetRequest,
+  logSecurityEvent,
 } from "./app/lib/security";
+import { checkDistributedRateLimit } from "./app/lib/server/distributedRateLimit";
 
 // "/" has no language of its own: send each visitor to their browser
 // language, falling back to English (the hreflang x-default). A temporary
@@ -131,6 +134,29 @@ const API_LIMITS = {
   "/api/admin/photo-search": { max: 30, methods: ["GET"] },
 };
 
+// Public endpoints that take a JSON body: anything else (a cross-site
+// text/plain form post, a multi-megabyte body) is refused before the route runs.
+const JSON_BODY_LIMITS = {
+  "/api/bookings/create": 32 * 1024,
+  "/api/assistant/chat": 16 * 1024,
+  "/api/pricing-form": 100 * 1024,
+};
+
+function tooManyRequests(retryAfter, limit) {
+  return NextResponse.json(
+    { error: "API rate limit exceeded", retryAfter },
+    {
+      status: 429,
+      headers: {
+        "Retry-After": String(retryAfter),
+        "X-RateLimit-Limit": String(limit),
+        "X-RateLimit-Remaining": "0",
+        "Cache-Control": "no-store",
+      },
+    }
+  );
+}
+
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
 
@@ -184,6 +210,7 @@ export async function proxy(request) {
   if (isApiRequest(pathname)) {
     // API-ზე ბოტის მსგავსი User-Agent (-ის დაბლოკვა)
     if (botInfo?.suspicious) {
+      logSecurityEvent("api_bot_ua", request, { bot: botInfo.name });
       return NextResponse.json({ error: "API access denied" }, { status: 403 });
     }
     const policy = API_LIMITS[pathname] || { max: 60, methods: ["GET", "POST"] };
@@ -195,6 +222,18 @@ export async function proxy(request) {
           headers: { Allow: policy.methods.join(", ") },
         }
       );
+    }
+    const jsonLimit = JSON_BODY_LIMITS[pathname];
+    if (jsonLimit && request.method === "POST") {
+      const type = (request.headers.get("content-type") || "").toLowerCase();
+      if (!type.startsWith("application/json")) {
+        logSecurityEvent("api_bad_content_type", request, { contentType: type.slice(0, 60) });
+        return NextResponse.json({ error: "Unsupported media type" }, { status: 415 });
+      }
+      if (Number(request.headers.get("content-length") || 0) > jsonLimit) {
+        logSecurityEvent("api_payload_too_large", request);
+        return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+      }
     }
     if (pathname === "/api/upload") {
       const contentLength = Number(request.headers.get("content-length") || 0);
@@ -210,17 +249,14 @@ export async function proxy(request) {
     const { rateLimited: apiLimited, retryAfter: apiRetryAfter } =
       checkRateLimit(request, { max: rateLimitMax, namespace, windowMs: policy.windowMs });
     if (apiLimited) {
-      return NextResponse.json(
-        { error: "API rate limit exceeded", retryAfter: apiRetryAfter || 60 },
-        {
-          status: 429,
-          headers: {
-            "Retry-After": String(apiRetryAfter || 60),
-            "X-RateLimit-Limit": String(rateLimitMax),
-            "X-RateLimit-Remaining": "0",
-          },
-        }
-      );
+      logSecurityEvent("rate_limited", request, { scope: "instance" });
+      return tooManyRequests(apiRetryAfter || 60, rateLimitMax);
+    }
+    // Shared limits for the costly endpoints (Upstash Redis; no-op without it).
+    const shared = await checkDistributedRateLimit(pathname, getClientIp(request));
+    if (shared.limited) {
+      logSecurityEvent("rate_limited", request, { scope: "distributed", rule: shared.rule });
+      return tooManyRequests(shared.retryAfter, shared.limit);
     }
     // API routes-ზე არ ვასრულებთ ენის redirect-ს - უბრალოდ ვაგრძელებთ
     return NextResponse.next();

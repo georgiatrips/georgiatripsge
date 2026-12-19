@@ -16,8 +16,8 @@ test("router: a short question in Georgian goes to Gemini first", () => {
   const d = route([{ role: "user", text: "ტური გაქვთ გონიოში?" }], both);
   assert.deepEqual(d.order, ["gemini", "groq"]);
   assert.match(d.reason, /Georgian/);
-  // Latin-script Georgian is still short and simple: Groq.
-  assert.deepEqual(route([{ role: "user", text: "gamarjoba, ra girs?" }], both).order, ["groq", "gemini"]);
+  // Latin-script Georgian gets a reply in Georgian script too: Gemini.
+  assert.deepEqual(route([{ role: "user", text: "gamarjoba, ra girs?" }], both).order, ["gemini", "groq"]);
 });
 
 test("schema: Gemini's dialect becomes plain JSON Schema", () => {

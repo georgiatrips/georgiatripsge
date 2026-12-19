@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getClientIp } from "../../../lib/security";
 
 // Fallback country emoji flag resolver
 function getFlagEmoji(countryCode) {
@@ -26,11 +27,10 @@ function isPrivateIP(ip) {
 
 export async function GET(request) {
   try {
-    const forwarded = request.headers.get("x-forwarded-for");
-    const realIp = request.headers.get("x-real-ip");
-    const cfIp = request.headers.get("cf-connecting-ip");
-    
-    let rawIp = cfIp || (forwarded ? forwarded.split(",")[0].trim() : realIp) || "";
+    // The platform's view of the client IP (security.js), and only if it looks
+    // like an IP: it is put into a lookup URL below.
+    const ip = getClientIp(request);
+    let rawIp = ip !== "unknown" && /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : "";
     
     // In dev / local testing
     if (!rawIp || isPrivateIP(rawIp)) {

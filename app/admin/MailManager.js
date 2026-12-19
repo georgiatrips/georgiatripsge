@@ -36,7 +36,10 @@ function MailCard({ mail, account, onDone }) {
     <article className={`mlr-card is-${level.tone}${mail.done ? " is-done" : ""}`}>
       <header className="mlr-card-head">
         <span className={`mlr-level is-${level.tone}`}>{level.label}</span>
-        <span className="mlr-cat">{CATEGORY_LABELS[mail.category] || CATEGORY_LABELS.other}</span>
+        <span className={`mlr-cat${mail.customer ? " is-customer" : ""}`} title={mail.customerWhy || ""}>
+          {mail.customer ? "🧳 კლიენტი → inbox" : CATEGORY_LABELS[mail.category] || CATEGORY_LABELS.other}
+        </span>
+        {mail.folder && mail.folder !== "Inbox" && <span className="mlr-cat">{mail.folder === "Spam" ? "სპამიდან" : "რეკლამებიდან"}</span>}
         {mail.deadline && <span className="mlr-deadline">⏰ {mail.deadline}</span>}
         <time className="mlr-time">{when(mail.receivedAt)}</time>
       </header>
@@ -231,7 +234,7 @@ export default function MailManager() {
                   OAuth consent screen → Publishing status: <b>In production</b> (Testing რეჟიმში წვდომა 7 დღეში უქმდება).
                 </li>
                 <li>
-                  დააჭირეთ ქვემოთ ღილაკს და შედით იმ Gmail-ით, რომლის მეილებიც უნდა წავიკითხოთ. წვდომა მხოლოდ წაკითხვაზეა.
+                  დააჭირეთ ქვემოთ ღილაკს და შედით იმ Gmail-ით, რომლის მეილებიც უნდა წავიკითხოთ. მონიშნეთ ორივე უფლება: წაკითხვა და გაგზავნა (კლიენტების მეილებზე პასუხისთვის).
                 </li>
               </>
             )}
@@ -263,6 +266,15 @@ export default function MailManager() {
           </button>
         )}
       </div>
+      {connected && ready.send === false && (
+        <div className="phs-error">
+          კლიენტების მეილებზე პასუხისთვის Gmail-ს გაგზავნის უფლება სჭირდება: დააჭირეთ „Gmail-ის თავიდან დაკავშირებას“ და
+          Google-ის გვერდზე მონიშნეთ ორივე უფლება (წაკითხვა და გაგზავნა).{" "}
+          <button type="button" className="admin-btn-primary" onClick={connect}>
+            Gmail-ის თავიდან დაკავშირება
+          </button>
+        </div>
+      )}
       {note && <p className="phs-hint">{note}</p>}
       {(error || data?.lastError) && <div className="phs-error">{error || data.lastError}</div>}
 
@@ -301,8 +313,9 @@ export default function MailManager() {
       )}
 
       <p className="phs-hint">
-        შეჯამებას Gemini წერს და შეიძლება შეცდეს — გადახდამდე ან პასუხამდე თვითონ მეილი გახსენით. საიტი მეილებს მხოლოდ
-        კითხულობს: არაფერს აგზავნის, შლის ან ცვლის.
+        შეჯამებას AI წერს და შეიძლება შეცდეს — გადახდამდე ან პასუხამდე თვითონ მეილი გახსენით. კლიენტების მეილებს
+        (შეკვეთები, კითხვები ტურებზე) AI არჩევს სპონსორებისა და რეკლამისგან, სპამის საქაღალდიდანაც, და გადააქვს „მიმოწერაში“,
+        სადაც მათ AI ასისტენტი პასუხობს იმავე Gmail-ის მიმოწერაში. საიტი მეილებს არ შლის და არ ცვლის.
       </p>
     </div>
   );

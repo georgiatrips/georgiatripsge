@@ -13,6 +13,7 @@ const CHANNELS = {
   whatsapp: { label: "WhatsApp" },
   messenger: { label: "Messenger" },
   instagram: { label: "Instagram" },
+  email: { label: "E-mail" },
 };
 
 const AI_MODES = [
@@ -47,7 +48,7 @@ export default function AiChannelSettings() {
   };
   return (
     <section className="pqm-card">
-      <h3>💬 WhatsApp, Messenger, Instagram</h3>
+      <h3>💬 WhatsApp, Messenger, Instagram, E-mail</h3>
       {error && <p className="wa-warn">{error}</p>}
       {ai ? <AiBar ai={ai} onChange={change} /> : !error && <p className="admin-hint">იტვირთება...</p>}
     </section>
@@ -85,6 +86,12 @@ function AiBar({ ai, onChange }) {
             {info.label}
           </label>
         ))}
+      {ai.mode !== "off" && ai.channels.email !== false && (
+        <label className="inbox-ai-channel">
+          <input type="checkbox" checked={ai.emailAuto === true} onChange={(e) => save({ emailAuto: e.target.checked })} />
+          📧 მეილზე AI პასუხს თვითონ აგზავნის (სატესტო რეჟიმშიც; მზა შეკვეთას მენეჯერსაც თვითონ უგზავნის)
+        </label>
+      )}
       {!ai.ready && <small className="wa-warn">ჩასართავად Vercel-ში საჭიროა GEMINI_API_KEY ან GROQ_API_KEY.</small>}
       {ai.pilot && (
         <small className="wa-warn">
@@ -300,7 +307,7 @@ function AiInstructions({ saved }) {
       <summary>📝 AI-ის წესები {saved.trim() ? `(${saved.trim().split("\n").filter(Boolean).length} ხაზი)` : "(ცარიელი)"}</summary>
       <p className="admin-hint">
         დაწერეთ ან Word-იდან ჩააკოპირეთ, რა უნდა გაითვალისწინოს AI-მ, თითო წესი ცალკე ხაზზე. მაგ.: „კომპანიის სახელი ყოველთვის
-        ლათინურად დაწერე: GeorgiaTrips (არა „ჯორჯიატრიპსი“)“. ეს წესები AI-ის სხვა წესებზე მაღლა დგას.
+        ლათინურად დაწერე: Georgia Trips (არა „ჯორჯიატრიპსი“)“. ეს წესები AI-ის სხვა წესებზე მაღლა დგას.
       </p>
       <textarea className="tpl-input" rows={8} value={text} onChange={(e) => setText(e.target.value)} maxLength={8000} />
       <div className="admin-form-actions">

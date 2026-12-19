@@ -1,4 +1,4 @@
-// Admin inbox storage (WhatsApp + Facebook Messenger) in Neon Postgres.
+// Admin inbox storage (WhatsApp, Messenger, Instagram and customers' e-mails) in Neon Postgres.
 //
 // Chats used to live in Firestore, whose free plan allows 50k reads a day;
 // an admin panel that polls its inbox spent that in an evening and locked
@@ -10,7 +10,9 @@
 
 import { neon } from "@neondatabase/serverless";
 
-export const CHANNELS = new Set(["whatsapp", "messenger", "instagram"]);
+// "email": customers' e-mails from Gmail (mailReader.js), one chat per sender
+// address, answered in the Gmail thread they last wrote in (gmailApi.js).
+export const CHANNELS = new Set(["whatsapp", "messenger", "instagram", "email"]);
 
 export class InboxError extends Error {
   constructor(message, status = 500) {
@@ -64,6 +66,9 @@ const SCHEMA = [
   // Pilot mode: a ready request the assistant prepared, waiting for the
   // admin to forward it to the manager ({ summary, language, customerText, at }).
   `alter table inbox_conversations add column if not exists request_draft jsonb`,
+  // E-mail chats: the Gmail thread to answer in ({ threadId, messageId,
+  // references, subject }), from the customer's latest e-mail.
+  `alter table inbox_conversations add column if not exists email_meta jsonb`,
   `create table if not exists inbox_contacts (
     phone text primary key,
     name text not null default '',
@@ -221,6 +226,7 @@ const toConversation = (row) => ({
   requestForwardedAt: Number(row.request_forwarded_at) || 0,
   requestSummary: row.request_summary || "",
   requestDraft: row.request_draft || null,
+  emailMeta: row.email_meta || null,
 });
 
 // Latest chats of one channel, or of all channels when `channel` is empty.
@@ -290,6 +296,10 @@ export async function putConversation(channel, c) {
 
 export async function setProfileName(channel, id, name) {
   await query(`update inbox_conversations set profile_name = $3 where channel = $1 and id = $2`, [channel, id, name]);
+}
+
+export async function setEmailMeta(id, meta) {
+  await query(`update inbox_conversations set email_meta = $2::jsonb where channel = 'email' and id = $1`, [id, JSON.stringify(meta)]);
 }
 
 export async function markRead(channel, id) {
@@ -430,7 +440,7 @@ export async function releaseLock(key) {
 // Number of chats with unread messages, per channel (admin menu badges).
 export async function unreadCounts() {
   const rows = await query(`select channel, count(*)::int as n from inbox_conversations where unread > 0 group by channel`);
-  const counts = { whatsapp: 0, messenger: 0, instagram: 0 };
+  const counts = { whatsapp: 0, messenger: 0, instagram: 0, email: 0 };
   for (const r of rows) counts[r.channel] = r.n;
   return counts;
 }
@@ -476,6 +486,7 @@ export async function saveMailDigest(m) {
 export async function listMailDigests({ sinceMs = 0, limit = 150 } = {}) {
   const rows = await query(
     `select * from mail_digest where received_at >= $1
+       and coalesce((data->>'hidden')::boolean, false) = false
      order by done asc, importance desc, received_at desc limit $2`,
     [sinceMs, limit]
   );

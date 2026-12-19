@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "../../../lib/server/adminAuth";
 import { connectUrl, disconnectMail, mailOverview, setMailDone, syncMail } from "../../../lib/server/mailReader";
+import { sendEmail } from "../../../lib/server/gmailApi";
 
 // Admin panel → "მეილები" (mailReader.js).
 //   GET                                stored summaries, important first
@@ -8,6 +9,7 @@ import { connectUrl, disconnectMail, mailOverview, setMailDone, syncMail } from 
 //   POST { action: "done", id, done }  mark a mail as handled (or not)
 //   POST { action: "connect" }         Google's consent page to connect Gmail → { url }
 //   POST { action: "disconnect" }      forget and revoke the Gmail access
+//   POST { action: "send", to, text, fromAiDraft }  the admin's reply in an e-mail chat of the inbox
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
@@ -36,6 +38,15 @@ export async function POST(request) {
         return NextResponse.json({ error: err.message }, { status: 502 });
       }
       return NextResponse.json({ ...(await mailOverview()), run });
+    }
+    if (payload.action === "send") {
+      try {
+        // An AI draft sent unchanged stays marked "ai" (as in WhatsApp).
+        const source = payload.fromAiDraft === true ? "ai" : "site";
+        return NextResponse.json(await sendEmail({ to: payload.to, text: payload.text, source }));
+      } catch (err) {
+        return NextResponse.json({ error: err.message }, { status: err.status || 502 });
+      }
     }
     if (payload.action === "done") {
       await setMailDone(String(payload.id || ""), payload.done !== false);

@@ -136,11 +136,11 @@ export class ReplyCache {
 
 // The first greeting of a chat introduces the assistant.
 const INTRO: Record<string, string> = {
-  ka: "გამარჯობა! მე ვარ GeorgiaTrips-ის ვირტუალური ასისტენტი. რით შემიძლია დაგეხმაროთ?",
-  en: "Hello! I am the GeorgiaTrips virtual assistant. How can I help you?",
-  ru: "Здравствуйте! Я виртуальный ассистент GeorgiaTrips. Чем могу помочь?",
-  tr: "Merhaba! Ben GeorgiaTrips'in sanal asistanıyım. Size nasıl yardımcı olabilirim?",
-  ar: "مرحبًا! أنا المساعد الافتراضي لشركة GeorgiaTrips. كيف يمكنني مساعدتك؟",
+  ka: "გამარჯობა! მე ვარ Georgia Trips-ის ვირტუალური ასისტენტი. რით შემიძლია დაგეხმაროთ?",
+  en: "Hello! I am the Georgia Trips virtual assistant. How can I help you?",
+  ru: "Здравствуйте! Я виртуальный ассистент Georgia Trips. Чем могу помочь?",
+  tr: "Merhaba! Ben Georgia Trips'in sanal asistanıyım. Size nasıl yardımcı olabilirim?",
+  ar: "مرحبًا! أنا المساعد الافتراضي لشركة Georgia Trips. كيف يمكنني مساعدتك؟",
 };
 
 export function greetingWithIntro(reply: AssistantReply): AssistantReply {

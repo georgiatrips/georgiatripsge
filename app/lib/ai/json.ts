@@ -2,6 +2,7 @@ import { readConfig, type AiConfig } from "./config.ts";
 import { generateWithFallback, AllProvidersFailed, type Attempt } from "./fallback.ts";
 import { createGeminiProvider } from "./providers/gemini.ts";
 import { createGroqProvider } from "./providers/groq.ts";
+import { createClaudeProvider } from "./providers/claude.ts";
 import { route } from "./router.ts";
 import type { ChatTurn, Provider, ProviderName } from "./types.ts";
 
@@ -32,6 +33,7 @@ export function providersFor(config: AiConfig): Provider[] {
   return [
     createGeminiProvider({ apiKey: config.geminiKey, models: config.geminiModels, thinkingLevel: config.geminiThinkingLevel }),
     createGroqProvider({ apiKey: config.groqKey, models: config.groqModels }),
+    createClaudeProvider({ apiKey: config.claudeRole === "off" ? "" : config.claudeKey, models: config.claudeModels, effort: config.claudeEffort }),
   ];
 }
 
@@ -65,14 +67,16 @@ export async function generateJson(req: JsonRequest, baseConfig: AiConfig = read
     defaultProvider: req.prefer && req.prefer !== "auto" ? req.prefer : config.defaultProvider,
     fallbackEnabled: config.fallbackEnabled,
     available,
+    claudeRole: config.claudeRole,
   });
   const models = providers.filter((p) => p.configured).reduce((n, p) => n + p.models.length, 0);
   const { result, attempts } = await generateWithFallback(
     providers,
     decision.order,
     { system: req.system, turns: req.turns, schema: req.schema, maxTokens: req.maxTokens || 1200, timeoutMs: config.timeoutMs },
-    // Every model once if need be: each has a free quota of its own.
-    { maxAttempts: Math.max(config.maxAttempts, models), budgetMs: req.budgetMs || 40000 }
+    // Every free model once if need be: each has a free quota of its own.
+    // Claude (paid) is held back as the reserve unless routed first.
+    { maxAttempts: Math.max(config.maxAttempts, models), budgetMs: req.budgetMs || 40000, reserve: decision.reserve }
   );
   if (!result.json) throw new AllProvidersFailed(attempts);
   return { json: result.json, provider: result.provider, model: result.model, attempts };

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { requireAdmin } from "../../../lib/server/adminAuth";
 import { runSeoHealthCheck, formatSeoReport } from "../../../lib/server/seoHealth";
 
@@ -16,7 +17,9 @@ export const maxDuration = 60;
 
 async function isAuthorized(request) {
   const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get("authorization") === `Bearer ${secret}`) return "cron";
+  const given = Buffer.from(request.headers.get("authorization") || "");
+  const expected = Buffer.from(`Bearer ${secret}`);
+  if (secret && given.length === expected.length && timingSafeEqual(given, expected)) return "cron";
   const admin = await requireAdmin(request);
   return admin.error ? null : "admin";
 }

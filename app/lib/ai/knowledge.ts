@@ -45,24 +45,24 @@ const short = (text: string, max: number) => {
   return t.length > max ? `${t.slice(0, max).replace(/\s+\S*$/, "")}…` : t;
 };
 
+// Facts from the site's own settings. Who the company is and what it offers
+// comes from company.ts, which the prompt always includes.
 function coreChunk(): Chunk {
-  const founded = COMPANY_PROFILE.foundedYear ? ` Operating since ${COMPANY_PROFILE.foundedYear}.` : "";
+  const founded = COMPANY_PROFILE.foundedYear ? `- Operating since ${COMPANY_PROFILE.foundedYear}.` : "";
   return {
     id: "core",
     kind: "core",
     always: true,
     text: [
-      "## Key facts",
-      `- GeorgiaTrips (${SITE_URL}): local tour and transfer company at 27 Kutaisi Street, Batumi, Adjara, Georgia.${founded} The team speaks Georgian, English, Russian, Turkish and Arabic.`,
-      "- Group and private day tours from Batumi across Adjara and West Georgia, multi-day trips around Georgia, private transfers with fixed per-vehicle prices.",
-      "- Pickup from hotels and addresses in Batumi, Gonio, Kvariati, Makhinjauri and Kobuleti.",
-      "- Booking is a free request on the website or WhatsApp; the team confirms by WhatsApp or phone. No prepayment: payment on the day.",
+      "## Key facts from the website",
+      founded,
+      "- Day tours (group and private) start from Batumi across Adjara and West Georgia; multi-day trips around Georgia.",
+      "- Tour pickup from hotels and addresses in Batumi, Gonio, Kvariati, Makhinjauri and Kobuleti.",
       "- Tours (group and private) must be booked at least 8 hours before they start.",
-      "- Prices are in Georgian lari (₾, GEL). Group tours are priced per person; private tours and transfers per vehicle.",
-      `- Vehicles: ${VEHICLE_KEYS.map((k: string) => `${VEHICLE_LABELS[k] || k} (up to ${VEHICLES[k].capacityPax} passengers)`).join(", ")}.`,
-      `- Transfers: fixed price per vehicle, same both ways. Any route in Georgia: calculator at ${en("/transfers")}.`,
+      `- Vehicles, all with a professional driver: ${VEHICLE_KEYS.map((k: string) => `${VEHICLE_LABELS[k] || k} (up to ${VEHICLES[k].capacityPax} passengers)`).join(", ")}.`,
+      `- Transfers: fixed price per vehicle, same both ways. Routes not listed below: calculator at ${en("/transfers")} or ask the team.`,
       `- Contact: WhatsApp / phone ${PHONE_DISPLAY} (${WA_LINK}), email ${EMAIL}.`,
-    ].join("\n"),
+    ].filter(Boolean).join("\n"),
   };
 }
 
@@ -90,7 +90,7 @@ function tourChunks(rawTours: any[], places: any[]): Chunk[] {
     if (v.groupPrice) parts.push(`group ₾${v.groupPrice} per person`);
     const vehiclePrices = getPrivateVehiclePrices(raw);
     const priced = VEHICLE_KEYS.filter((k: string) => vehiclePrices[k] != null);
-    if (priced.length) parts.push(`private: ${priced.map((k: string) => `${VEHICLE_LABELS[k] || k} ₾${vehiclePrices[k]}`).join(", ")}`);
+    if (priced.length) parts.push(`private, price per vehicle: ${priced.map((k: string) => `${VEHICLE_LABELS[k] || k} ₾${vehiclePrices[k]}`).join(", ")}`);
     else if (v.privatePrice) parts.push(`private ₾${v.privatePrice} per group`);
     if (v.nextDeparture?.date) parts.push(`next group date ${v.nextDeparture.date}`);
     const stops = (v.stops || []).slice(0, 8).join(", ");
@@ -136,7 +136,7 @@ function transferChunks(pricing: unknown): Chunk[] {
     return {
       id: `transfer:${route.slug}`,
       kind: "transfer",
-      text: `- Transfer ${locationName(route.from, "en")} → ${locationName(route.to, "en")} (${en(routePagePath(route))}): ${q.km} km, about ${q.duration}; calculator price ${fares}`,
+      text: `- Transfer ${locationName(route.from, "en")} → ${locationName(route.to, "en")} (${en(routePagePath(route))}): ${q.km} km, about ${q.duration}; calculator price per vehicle ${fares}`,
       keywords: `${names} transfer ტრანსფერ трансфер transfer نقل`,
     };
   }).filter((c): c is Chunk => c != null);

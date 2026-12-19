@@ -76,7 +76,7 @@ function buildSchema(only) {
   return { type: "OBJECT", properties, required: ["notes"] };
 }
 
-const SYSTEM = `You prepare tour listings of GeorgiaTrips (georgiatrips.ge, a tour and transfer company in Batumi, Georgia; private tours by car with a driver, group tours by Sprinter) for two marketplaces:
+const SYSTEM = `You prepare tour listings of Georgia Trips (georgiatrips.ge, a tour and transfer company in Batumi, Georgia; private tours by car with a driver, group tours by Sprinter) for two marketplaces:
 - GetYourGuide (GYG): everything in natural, persuasive English that follows GYG guidelines: title like "From Batumi: …", no ALL CAPS, no emojis, no prices or phone numbers in texts, no claims you cannot back up. Full description 500–3000 characters, short description up to 200, 3–5 highlights.
 - Tripster: everything in natural Russian for Russian-speaking travellers, lively but factual, no prices or contacts in texts. The "Идея" explains why the trip is worth it; "Маршрут" goes step by step with approximate times (09:00 …); "Орг. детали" covers what is included, what is paid extra, transport, pick-up.
 Rules:
@@ -219,7 +219,7 @@ const MAP_MODELS = [
   { name: "gemini-3.1-flash-lite", thinkingLevel: "minimal", timeoutMs: 25000 },
 ];
 
-const MAP_SYSTEM = `You fill a tour upload form on a travel marketplace (GetYourGuide supplier portal in English, or Tripster editor in Russian) for GeorgiaTrips, a tour company in Batumi, Georgia (private tours by car with a driver, hotel pick-up).
+const MAP_SYSTEM = `You fill a tour upload form on a travel marketplace (GetYourGuide supplier portal in English, or Tripster editor in Russian) for Georgia Trips, a tour company in Batumi, Georgia (private tours by car with a driver, hotel pick-up).
 You get the empty fields of the current page and the tour's prepared values. For each field you can answer, return its ref and the value:
 - text / textarea / number: the text to type, in the form's language (GetYourGuide: English, Tripster: Russian). Numbers as digits only.
 - radio: exactly one of the given options (copy its text).
@@ -269,7 +269,7 @@ ${clip(JSON.stringify(options), 4000)}`,
 // Gets every message on the page, every field with its value and our tour's
 // values; decides whether a message is a real problem, fixes what it can,
 // and says when only the owner can decide.
-const REVIEW_SYSTEM = `You supervise an assistant that fills a tour listing form for GeorgiaTrips (Batumi, Georgia; private tours by car with a driver, hotel pick-up) on GetYourGuide (supplier portal, English) or Tripster (editor, Russian).
+const REVIEW_SYSTEM = `You supervise an assistant that fills a tour listing form for Georgia Trips (Batumi, Georgia; private tours by car with a driver, hotel pick-up) on GetYourGuide (supplier portal, English) or Tripster (editor, Russian).
 You get: the messages visible on the current page (errors, warnings, notices, help texts), every field with its current value (empty / flagged = marked invalid by the site), and the tour's prepared values.
 Decide:
 - Most notices are guidance ("any obligatory fees must be included in the price…", "we customize the product creation process…", tips, character counters). They are NOT problems: if nothing on the page contradicts them, decision "continue".
@@ -325,7 +325,7 @@ export async function reviewPage({ platform, reason, page, values, options, acti
 // every question GYG asks, section by section, in the form's own order:
 // the model must answer each one (all keys are required in the schema), and
 // if it still leaves one empty, the code writes a safe default from what we
-// know about the listing / GeorgiaTrips. So no question is ever unanswered.
+// know about the listing / Georgia Trips. So no question is ever unanswered.
 
 const LANG_EN = { "Русский": "Russian", English: "English", "ქართული": "Georgian", "Türkçe": "Turkish", "العربية": "Arabic", Deutsch: "German" };
 const VEHICLE_PAX = { sedan: 3, minivan: 7, jeep: 4, sprinter: 18 };
@@ -424,7 +424,7 @@ const GYG_QUESTIONS = [
   { s: "MEETING POINT OR PICKUP", k: "pickupWhen", t: "enum", o: ["At the activity start time", "Before the activity starts"], q: "Pickup timing", d: () => "At the activity start time" },
   { s: "MEETING POINT OR PICKUP", k: "pickupConfirm", t: "enum", o: ["The day before the activity takes place", "Directly after customer selects pickup location"], q: "Final pickup confirmation", d: () => "The day before the activity takes place" },
   { s: "MEETING POINT OR PICKUP", k: "pickupTime", q: "Usual pickup time", g: "E.g. \"Between 08:30 and 09:30\" (from the schedule if given).", d: () => "Between 08:30 and 09:30" },
-  { s: "MEETING POINT OR PICKUP", k: "pickupDesc", q: "Describe your pickup", g: "What to look for and where to wait, max 1000 characters.", d: () => "Wait in your hotel lobby or at the entrance. Your driver will message you on WhatsApp when arriving and will look for you with a GeorgiaTrips sign." },
+  { s: "MEETING POINT OR PICKUP", k: "pickupDesc", q: "Describe your pickup", g: "What to look for and where to wait, max 1000 characters.", d: () => "Wait in your hotel lobby or at the entrance. Your driver will message you on WhatsApp when arriving and will look for you with a Georgia Trips sign." },
   { s: "MEETING POINT OR PICKUP", k: "dropoff", t: "enum", o: ["At the same place you picked them up", "At a different place", "No drop-off service"], q: "Drop-off", d: () => "At the same place you picked them up" },
   { s: "MEETING POINT OR PICKUP", k: "pickupTransport", q: "Pickup/drop-off transport", d: (x) => (x.group ? "Minibus" : "Private car") },
 
@@ -439,9 +439,9 @@ const GYG_QUESTIONS = [
   { s: "AVAILABILITY & PRICING", k: "slotCutoffs", t: "enum", o: YES_NO, q: "Different cut-off per time slot", d: () => "No" },
 ];
 
-const SCRIPT_SYSTEM = `You fill in the full GetYourGuide product form for GeorgiaTrips (georgiatrips.ge, Batumi, Georgia): private tours by car with a local driver, small-group tours by minibus, pick-up from hotels in Batumi, WhatsApp contact.
+const SCRIPT_SYSTEM = `You fill in the full GetYourGuide product form for Georgia Trips (georgiatrips.ge, Batumi, Georgia): private tours by car with a local driver, small-group tours by minibus, pick-up from hotels in Batumi, WhatsApp contact.
 You answer EVERY question of the schema — no empty answers, no "N/A", no "unknown". Write in clear, natural English, no emojis, no markdown, no prices, links or discount talk (only the emergency field and ticket info may contain our phone).
-Use the owner's brief, the website tour and the listing values first. Where they say nothing, give the answer that a typical GeorgiaTrips private car tour from Batumi would have (well-known facts about the places are fine). Never invent numbers you are not given — distances, opening hours, prices; for years of experience and certifications follow the field notes.
+Use the owner's brief, the website tour and the listing values first. Where they say nothing, give the answer that a typical Georgia Trips private car tour from Batumi would have (well-known facts about the places are fine). Never invent numbers you are not given — distances, opening hours, prices; for years of experience and certifications follow the field notes.
 Keep the whole answer set compact: total under 4500 characters.
 "notes" (Georgian, short points) lists every answer you guessed or the owner must check (e.g. years of experience, start times, inclusions).`;
 

@@ -70,34 +70,56 @@ export async function generateWithFallback(
   providers: Provider[],
   order: ProviderName[],
   req: GenerateRequest,
-  { maxAttempts, budgetMs, now = Date.now }: { maxAttempts: number; budgetMs: number; now?: () => number }
+  {
+    maxAttempts,
+    budgetMs,
+    reserve = [],
+    now = Date.now,
+  }: { maxAttempts: number; budgetMs: number; reserve?: ProviderName[]; now?: () => number }
 ): Promise<FallbackResult> {
   const started = now();
   const attempts: Attempt[] = [];
   const byName = new Map(providers.filter((p) => p.configured).map((p) => [p.name, p]));
 
-  for (const name of order) {
+  // One model call; null when it failed (the attempt is recorded).
+  const tryModel = async (name: ProviderName, provider: Provider, model: string): Promise<FallbackResult | "auth" | null> => {
+    const left = budgetMs - (now() - started);
+    const t0 = now();
+    try {
+      const result = await provider.generate(model, { ...req, timeoutMs: Math.min(req.timeoutMs, left) });
+      attempts.push({ provider: name, model, ok: true, latencyMs: now() - t0 });
+      return { result, attempts, fellBack: name !== order[0] };
+    } catch (err) {
+      const e = err instanceof ProviderError ? err : new ProviderError(name, model, "unavailable", (err as Error)?.message || String(err));
+      rest(e, now());
+      attempts.push({ provider: name, model, ok: false, kind: e.kind, status: e.status, latencyMs: now() - t0, message: e.message.slice(0, 300) });
+      // A key the provider refuses fails for its other models too.
+      return e.kind === "auth" ? "auth" : null;
+    }
+  };
+
+  main: for (const name of order) {
+    if (reserve.includes(name)) continue;
     const provider = byName.get(name);
     if (!provider) continue;
     for (const model of provider.models) {
-      if (attempts.length >= maxAttempts) throw new AllProvidersFailed(attempts);
+      if (attempts.length >= maxAttempts) break main;
       if (isResting(name, model, now())) continue;
-      const left = budgetMs - (now() - started);
-      if (left < 2000) throw new AllProvidersFailed(attempts);
-      const t0 = now();
-      try {
-        const result = await provider.generate(model, { ...req, timeoutMs: Math.min(req.timeoutMs, left) });
-        attempts.push({ provider: name, model, ok: true, latencyMs: now() - t0 });
-        return { result, attempts, fellBack: name !== order[0] };
-      } catch (err) {
-        const e =
-          err instanceof ProviderError ? err : new ProviderError(name, model, "unavailable", (err as Error)?.message || String(err));
-        rest(e, now());
-        attempts.push({ provider: name, model, ok: false, kind: e.kind, status: e.status, latencyMs: now() - t0, message: e.message.slice(0, 300) });
-        // A key the provider refuses fails for its other models too.
-        if (e.kind === "auth") break;
-      }
+      if (budgetMs - (now() - started) < 2000) throw new AllProvidersFailed(attempts);
+      const r = await tryModel(name, provider, model);
+      if (r === "auth") break;
+      if (r) return r;
     }
+  }
+  // The reserve (paid Claude): its first available model, once, outside
+  // the attempt limit, if time is left.
+  for (const name of order) {
+    if (!reserve.includes(name)) continue;
+    const provider = byName.get(name);
+    const model = provider?.models.find((m) => !isResting(name, m, now()));
+    if (!provider || !model || budgetMs - (now() - started) < 2000) continue;
+    const r = await tryModel(name, provider, model);
+    if (r && r !== "auth") return r;
   }
   throw new AllProvidersFailed(attempts);
 }
