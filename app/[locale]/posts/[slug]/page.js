@@ -7,7 +7,7 @@ import Footer from "../../../components/Footer";
 import BlogCard from "../../../components/blog/BlogCard";
 import TourGrid from "../../../components/site/TourGrid";
 import { ArrowRightIcon, CalendarIcon, ClockIcon, WhatsAppIcon } from "../../../components/Icons";
-import { getCachedTours, getCachedPlaces } from "../../../lib/server/cachedData";
+import { getCachedToursForRelated, getCachedPlacesForRelated } from "../../../lib/server/cachedData";
 import { toTourViews } from "../../../lib/tourView";
 import { getTranslator } from "../../../lib/i18n/translate";
 import { asLocalizedText } from "../../../lib/toursShared";
@@ -79,8 +79,8 @@ export default async function ArticlePage({ params }) {
   const ui = blogUi(lang);
   const t = getTranslator(lang);
   const [rawTours, places] = await Promise.all([
-    getCachedTours().catch(() => []),
-    getCachedPlaces().catch(() => []),
+    getCachedToursForRelated().catch(() => []),
+    getCachedPlacesForRelated().catch(() => []),
   ]);
 
   const placeById = new Map((places || []).map((place) => [place.id, place]));

@@ -85,8 +85,10 @@ export function checkApiRateLimit(request) {
   return checkRateLimit(request, { max: MAX_API_REQUESTS_PER_WINDOW, namespace: "api" });
 }
 
-// ცნობილი ბოტების სია, რომლებსაც არ ვუშვებთ
-const BLOCKED_BOTS = [
+// ცნობილი ბოტების სია, რომლებსაც არ ვუშვებთ. robots.txt asks them to stay
+// away too (app/robots.js): proxy.js no longer runs on most pages, and a
+// crawler that obeys robots.txt costs no request at all.
+export const BLOCKED_BOTS = [
   "bytespider",       // ByteDance (TikTok) crawler
   "amazonbot",        // Amazon crawler
   "mj12bot",          // Majestic-12

@@ -754,7 +754,7 @@ export default function AdminPage() {
         await adminFetch("/api/admin/revalidate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tag: "tours", changed: [`/tours/${slug}`] }),
+          body: JSON.stringify({ tag: "tours", changed: [`/tours/${slug}`], removed: !isActive }),
         });
       } catch (_) {}
       setMessage({ type: "success", text: editingTourId ? "ტური განახლებულია!" : `ტური შენახულია! ID: ${created.id}` });
@@ -855,7 +855,7 @@ export default function AdminPage() {
         await adminFetch("/api/admin/revalidate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tag: "tours", changed: [tourPath(tour)] }),
+          body: JSON.stringify({ tag: "tours", changed: [tourPath(tour)], removed: !nextActive }),
         });
       } catch (_) {}
       setMessage({
@@ -879,7 +879,7 @@ export default function AdminPage() {
         await adminFetch("/api/admin/revalidate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tag: "tours", changed: deletedTour ? [tourPath(deletedTour)] : [] }),
+          body: JSON.stringify({ tag: "tours", changed: deletedTour ? [tourPath(deletedTour)] : [], removed: true }),
         });
       } catch (_) {}
       await refreshList();

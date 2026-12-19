@@ -1,7 +1,7 @@
 import React, { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { asLocalizedText, extractImageUrl, isMultiDayTour, tourDurationDays } from "../../../lib/toursShared";
-import { getCachedTourBySlugOrId, getCachedTours, getCachedPlaces, getCachedReviews, serializeForClient } from "../../../lib/server/cachedData";
+import { getCachedTourBySlugOrId, getCachedToursForRelated, getCachedPlacesForRelated, getCachedReviews, serializeForClient } from "../../../lib/server/cachedData";
 import { placesLinkedFrom, tourCardPayload } from "../../../lib/server/clientPayload";
 import { getContentSlug, placePath, tourPath } from "../../../lib/slugs";
 import TourDetailClient from "../../../components/tours/TourDetailClient";
@@ -77,7 +77,7 @@ function otherTourCandidates(currentTour, tours) {
 // Pre-render the current tours at build time; tours added later are rendered
 // on first request and then cached like the rest (see [locale]/layout.js).
 export async function generateStaticParams() {
-  const tours = await getCachedTours().catch(() => []);
+  const tours = await getCachedToursForRelated().catch(() => []);
   return (tours || []).filter((t) => t?.id).map((t) => ({ id: getContentSlug(t) }));
 }
 
@@ -116,8 +116,9 @@ export default async function TourDetailPage({ params }) {
 
   const [rawTour, allTours, places, rawReviews] = await Promise.all([
     getCachedTourBySlugOrId(tourId),
-    getCachedTours(),
-    getCachedPlaces(),
+    // Related copies: saving another tour or a place does not rebuild this page.
+    getCachedToursForRelated(),
+    getCachedPlacesForRelated(),
     getCachedReviews(),
   ]);
 

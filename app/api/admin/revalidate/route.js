@@ -3,6 +3,7 @@ import { revalidateTag, revalidatePath } from "next/cache";
 import { requireAdmin } from "../../../lib/server/adminAuth";
 import { submitToIndexNow } from "../../../lib/server/indexNow";
 import { SUPPORTED_LANGUAGES } from "../../../lib/siteConfig";
+import { itemCacheTag } from "../../../lib/cacheTags";
 
 const CORE_TAGS = ["tours", "places", "posts", "hotels", "reviews", "transfers"];
 
@@ -20,7 +21,9 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     // `changed`: locale-free paths of the saved/deleted item, e.g. ["/tours/<slug>"],
     // announced to search engines via IndexNow once the response is sent.
-    const { tag, path, changed } = body;
+    // `removed`: the item was deleted or switched off, so the related-items
+    // blocks of other detail pages must drop their links to it.
+    const { tag, path, changed, removed } = body;
 
     if (path) {
       revalidatePath(path);
@@ -31,7 +34,14 @@ export async function POST(request) {
     if (tags.some((t) => !CORE_TAGS.includes(t))) {
       return NextResponse.json({ success: false, error: "Unknown tag" }, { status: 400 });
     }
+    // The full lists: catalogs, homepage, landing pages (see cachedData.js).
     tags.forEach((t) => revalidateTag(t, EXPIRE_NOW));
+    // Detail pages read tours and places from "-related" copies, so an edit
+    // rebuilds only the saved item's own page. A full refresh (no tag) or a
+    // removal refreshes those copies too, i.e. every detail page.
+    for (const t of tags) {
+      if ((t === "tours" || t === "places") && (!tag || removed)) revalidateTag(`${t}-related`, EXPIRE_NOW);
+    }
     // The sitemap and the proxy's slug index list tours and places, so they must
     // pick up additions and deletions.
     revalidatePath("/sitemap.xml");
@@ -43,6 +53,12 @@ export async function POST(request) {
       .filter((p) => typeof p === "string" && /^\/(tours|places)\/[^/]+$/.test(p))
       .slice(0, 20);
     for (const p of changedPaths) {
+      const [, kind, rawSlug] = p.split("/");
+      let slug = rawSlug;
+      try {
+        slug = decodeURIComponent(rawSlug);
+      } catch (_) {}
+      revalidateTag(itemCacheTag(kind, slug), EXPIRE_NOW);
       for (const locale of SUPPORTED_LANGUAGES) revalidatePath(`/${locale}${p}`);
     }
     if (Array.isArray(changed) && changed.length > 0) {

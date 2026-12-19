@@ -1,3 +1,5 @@
+const CANONICAL_HOST = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.georgiatrips.ge").host;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Performance optimizations
@@ -64,6 +66,22 @@ const nextConfig = {
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache" }],
       },
+      {
+        // Only the production domain may be indexed: preview deployments and
+        // *.vercel.app aliases serve the same content. Set here rather than in
+        // proxy.js, so it costs no function invocation.
+        source: "/:path*",
+        missing: [{ type: "host", value: CANONICAL_HOST }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      ...["search", "date"].map((param) => ({
+        // Catalog URLs carrying a free-text search or a specific date are
+        // internal search results, which Google asks to keep out of its index.
+        // Facets such as ?destination= are left to the pages' canonical tag.
+        source: "/:locale(ka|en|ru|tr|ar)/:path*",
+        has: [{ type: "query", key: param }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      })),
       {
         // Baseline hygiene headers. Referrer-Policy keeps the full URL on
         // same-origin navigations (analytics) while sending only the origin

@@ -4,18 +4,6 @@ import {
   checkRateLimit,
   isStaticAssetRequest,
 } from "./app/lib/security";
-import { SITE_URL } from "./app/lib/siteConfig";
-
-// Only the production domain may be indexed. Preview deployments and the
-// *.vercel.app aliases serve the same content and must not compete with it.
-const CANONICAL_HOST = new URL(SITE_URL).host;
-
-function withIndexingPolicy(request, response) {
-  if (request.headers.get("host") !== CANONICAL_HOST) {
-    response.headers.set("X-Robots-Tag", "noindex, nofollow");
-  }
-  return response;
-}
 
 // "/" has no language of its own: send each visitor to their browser
 // language, falling back to English (the hreflang x-default). A temporary
@@ -102,17 +90,6 @@ async function resolveDetailPath(request, match) {
   // No route matches this path, so app/global-not-found.js answers with a 404.
   url.pathname = `/${locale}/${kind}/${encodeURIComponent(param)}/not-found`;
   return NextResponse.rewrite(url);
-}
-
-// Catalog URLs carrying a free-text search or a specific date are internal
-// search results: an unbounded set of URLs with no content of their own, which
-// Google asks site owners to keep out of the index. Facet parameters such as
-// ?destination= are left to the param-free canonical the pages already emit,
-// so the two signals never contradict each other on the same URL.
-const SEARCH_RESULT_PARAMS = ["search", "date"];
-
-function isSearchResultUrl(nextUrl) {
-  return SEARCH_RESULT_PARAMS.some((param) => nextUrl.searchParams.has(param));
 }
 
 // The locale un-prefixed legacy URLs (indexed pre-migration) redirect to.
@@ -259,7 +236,7 @@ export async function proxy(request) {
     pathname === "/booking" || pathname.startsWith("/booking/") ||
     pathname.startsWith("/pricing-form/")
   ) {
-    return withIndexingPolicy(request, NextResponse.next());
+    return NextResponse.next();
   }
 
   const pathParts = pathname.split("/");
@@ -273,13 +250,9 @@ export async function proxy(request) {
       (request.method === "GET" || request.method === "HEAD") && pathname.match(DETAIL_PATH);
     if (detailMatch) {
       const response = await resolveDetailPath(request, detailMatch);
-      if (response) return withIndexingPolicy(request, response);
+      if (response) return response;
     }
-    const response = NextResponse.next();
-    if (isSearchResultUrl(request.nextUrl)) {
-      response.headers.set("X-Robots-Tag", "noindex, follow");
-    }
-    return withIndexingPolicy(request, response);
+    return NextResponse.next();
   }
 
   if (pathname === "/") {
@@ -296,20 +269,26 @@ export async function proxy(request) {
   return NextResponse.redirect(redirectUrl, 308);
 }
 
+// proxy.js runs as a billed function on every request it matches, so it
+// matches only the requests it has work for (2026-12, Vercel quota):
+//   - "/" (language redirect) and un-prefixed legacy URLs (308 to /ka/...);
+//   - tour and place detail URLs (old-ID redirects, real 404s);
+//   - API routes (bot filter, rate limits), except webhooks (signature-checked)
+//     and cron endpoints (secret-checked).
+// Every other page — catalogs, landing pages, transfers, /admin, /login — is
+// served straight from the CDN cache; its noindex headers are in
+// next.config.mjs. Client navigations and prefetches (RSC requests) never
+// match: they follow links the site rendered itself and are not rate limited.
+// (Next reads this object statically, so the header list is repeated inline.)
+
 export const config = {
-  // Skip static assets, webhooks (signature-checked in their route handlers),
-  // and cron endpoints (secret-checked) so proxy.js Node.js CPU is not billed on them.
-  // Client-side navigations and prefetches (RSC requests) skip it too: they are
-  // never rate limited anyway, follow links the site itself rendered, and a
-  // single catalog page prefetches dozens of cards — each one ran proxy.js as a
-  // function instead of being served straight from the CDN cache.
   matcher: [
+    { source: "/", missing: [{ type: "header", key: "rsc" }, { type: "header", key: "next-router-prefetch" }] },
     {
-      source: "/((?!_next/static|_next/image|favicon.ico|__/|api/whatsapp/webhook|api/messenger/webhook|api/cron/|.*\\..*).*)",
-      missing: [
-        { type: "header", key: "rsc" },
-        { type: "header", key: "next-router-prefetch" },
-      ],
+      source: "/((?!(?:ka|en|ru|tr|ar)(?:/|$)|_next/|_vercel/|__/|api(?:/|$)|admin(?:/|$)|login$|coupons$|booking(?:/|$)|pricing-form/|.*\\..*).+)",
+      missing: [{ type: "header", key: "rsc" }, { type: "header", key: "next-router-prefetch" }],
     },
+    { source: "/:locale(ka|en|ru|tr|ar)/:kind(tours|places)/:slug", missing: [{ type: "header", key: "rsc" }, { type: "header", key: "next-router-prefetch" }] },
+    { source: "/api/((?!whatsapp/webhook|messenger/webhook|cron/).*)" },
   ],
 };
