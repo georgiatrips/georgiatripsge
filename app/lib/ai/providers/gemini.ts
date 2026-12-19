@@ -1,0 +1,96 @@
+import { REPLY_JSON_SCHEMA, parseReply } from "../schema.ts";
+import {
+  ProviderError,
+  failureFromStatus,
+  type FetchLike,
+  type GenerateRequest,
+  type Provider,
+  type ProviderResult,
+} from "../types.ts";
+
+// Google Gemini over REST (the same API inboxAi.js uses), one model per call.
+// Gemini caches a repeated prompt prefix by itself (implicit caching), so the
+// system prompt is always sent first and unchanged between turns; explicit
+// context caching bills storage by the hour and is not worth it for a prompt
+// this size.
+
+const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
+
+export function createGeminiProvider({
+  apiKey,
+  models,
+  thinkingLevel = "minimal",
+  fetchImpl = fetch,
+}: {
+  apiKey: string;
+  models: string[];
+  thinkingLevel?: string;
+  fetchImpl?: FetchLike;
+}): Provider {
+  return {
+    name: "gemini",
+    models,
+    configured: Boolean(apiKey) && models.length > 0,
+    async generate(model: string, req: GenerateRequest): Promise<ProviderResult> {
+      const started = Date.now();
+      const contents = req.turns.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
+      // Gemini wants the conversation to start with the user.
+      while (contents[0]?.role === "model") contents.shift();
+
+      let res: Response;
+      try {
+        res = await fetchImpl(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: req.system }] },
+            contents,
+            generationConfig: {
+              maxOutputTokens: req.maxTokens,
+              temperature: 0.4,
+              thinkingConfig: { thinkingLevel },
+              responseMimeType: "application/json",
+              responseJsonSchema: REPLY_JSON_SCHEMA,
+            },
+          }),
+          signal: AbortSignal.timeout(req.timeoutMs),
+        });
+      } catch (err) {
+        const e = err as Error;
+        const timedOut = e?.name === "TimeoutError" || e?.name === "AbortError";
+        throw new ProviderError("gemini", model, timedOut ? "timeout" : "unavailable", e?.message || "network error");
+      }
+
+      const data = (await res.json().catch(() => ({}))) as any;
+      if (!res.ok) {
+        const retryAfter = Number(res.headers.get("retry-after")) || null;
+        throw new ProviderError("gemini", model, failureFromStatus(res.status), data?.error?.message || res.statusText, {
+          status: res.status,
+          retryAfterSec: retryAfter,
+        });
+      }
+      const candidate = data?.candidates?.[0];
+      // Thought summaries, if any, are not part of the answer.
+      const text = (candidate?.content?.parts || [])
+        .filter((p: any) => !p.thought)
+        .map((p: any) => p.text || "")
+        .join("");
+      const out = parseReply(text);
+      if (!out) {
+        const reason = candidate?.finishReason || data?.promptFeedback?.blockReason || "no JSON";
+        throw new ProviderError("gemini", model, "invalid_output", String(reason));
+      }
+      const usage = data?.usageMetadata || {};
+      return {
+        out,
+        provider: "gemini",
+        model,
+        usage: {
+          inputTokens: Number(usage.promptTokenCount) || 0,
+          outputTokens: (Number(usage.candidatesTokenCount) || 0) + (Number(usage.thoughtsTokenCount) || 0),
+        },
+        latencyMs: Date.now() - started,
+      };
+    },
+  };
+}

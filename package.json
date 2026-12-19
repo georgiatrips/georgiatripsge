@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "google-oauth": "node scripts/google-oauth.js",
-    "photos": "node scripts/find-photos.mjs"
+    "photos": "node scripts/find-photos.mjs",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"app/lib/ai/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",
@@ -19,5 +21,10 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "swr": "^2.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "typescript": "^5.9.3"
   }
 }

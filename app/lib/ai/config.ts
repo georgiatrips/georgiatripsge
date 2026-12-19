@@ -1,0 +1,66 @@
+import type { ProviderName } from "./types.ts";
+
+// All assistant settings come from environment variables (Vercel → Settings →
+// Environment Variables), so models can change without a deploy of new code.
+// Keys are read only on the server and never sent to the browser.
+
+export interface AiConfig {
+  enabled: boolean;
+  geminiKey: string;
+  groqKey: string;
+  // Tried in order; each free-tier model has a quota of its own.
+  geminiModels: string[];
+  groqModels: string[];
+  geminiThinkingLevel: string;
+  // "auto": the router decides; "gemini" / "groq": that one always first.
+  defaultProvider: "auto" | ProviderName;
+  fallbackEnabled: boolean;
+  timeoutMs: number;
+  maxTokens: number;
+  maxAttempts: number;
+  // All attempts of one reply together stop here.
+  budgetMs: number;
+}
+
+// A model ID such as "gemini-3.5-flash-lite" or "openai/gpt-oss-20b". A broken
+// Vercel env import once left values like "KEY=VALUE"; those are ignored.
+const MODEL_ID = /^[a-z0-9][a-z0-9._:/-]*$/i;
+
+const list = (value: string | undefined, fallback: string[]) => {
+  const items = String(value || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => MODEL_ID.test(s));
+  return items.length ? items : fallback;
+};
+
+const int = (value: string | undefined, fallback: number, min: number, max: number) => {
+  const n = Number.parseInt(String(value ?? ""), 10);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+
+export function readConfig(env: Record<string, string | undefined> = process.env): AiConfig {
+  const provider = String(env.AI_DEFAULT_PROVIDER || "auto").toLowerCase();
+  return {
+    enabled: env.AI_ASSISTANT_ENABLED === "1",
+    geminiKey: env.GEMINI_API_KEY || "",
+    groqKey: env.GROQ_API_KEY || "",
+    // GEMINI_MODEL is shared with the inbox assistant (inboxAi.js).
+    // The same three the inbox tries; on the free tier each one has a quota
+    // of its own, and one is often overloaded (503) while another answers.
+    geminiModels: [
+      ...new Set([
+        ...list(env.GEMINI_MODEL, ["gemini-3.5-flash-lite"]),
+        ...list(env.GEMINI_FALLBACK_MODELS, ["gemini-3.5-flash", "gemini-3.1-flash-lite"]),
+      ]),
+    ],
+    groqModels: list(env.GROQ_MODEL, ["openai/gpt-oss-20b"]),
+    geminiThinkingLevel: env.GEMINI_THINKING_LEVEL || "minimal",
+    defaultProvider: provider === "gemini" || provider === "groq" ? provider : "auto",
+    fallbackEnabled: env.AI_FALLBACK_ENABLED !== "0" && env.AI_FALLBACK_ENABLED !== "false",
+    timeoutMs: int(env.AI_TIMEOUT, 15000, 2000, 30000),
+    maxTokens: int(env.AI_MAX_TOKENS, 700, 100, 4000),
+    maxAttempts: int(env.AI_MAX_ATTEMPTS, 3, 1, 6),
+    budgetMs: 25000,
+  };
+}
