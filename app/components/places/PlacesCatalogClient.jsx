@@ -15,7 +15,7 @@ import { SearchIcon } from "../Icons";
 
 function PlaceCard({ place, lang }) {
   return (
-    <Link href={getLocalizedHref(placePath(place), lang)} className="place-card">
+    <Link href={getLocalizedHref(placePath(place), lang)} className="place-card" prefetch={false}>
       <div className="place-card-media">
         <Image
           src={place.img}

@@ -14,7 +14,7 @@ import "../../[locale]/places/places.css";
 
 function SmallPlaceCard({ place, lang }) {
   return (
-    <Link href={getLocalizedHref(placePath(place), lang)} className="place-mini-card">
+    <Link href={getLocalizedHref(placePath(place), lang)} className="place-mini-card" prefetch={false}>
       <div className="place-mini-media">
         <Image src={place.img} alt={asLocalizedText(place.title, lang)} fill sizes="180px" style={{ objectFit: "cover" }} />
       </div>
@@ -128,6 +128,7 @@ export default function PlaceDetailClient({ initialPlace = null, initialAllPlace
                     key={tour.id}
                     href={getLocalizedHref(tourPath(tour), lang)}
                     className="place-mini-card"
+                    prefetch={false}
                   >
                     <div className="place-mini-media">
                       <Image

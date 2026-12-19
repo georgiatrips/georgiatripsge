@@ -65,7 +65,7 @@ export default function TourCard({ tour, lang, t, headingLevel = 3, eager = fals
 
       <div className="gt-tour-card-body">
         <Heading className="gt-h3 gt-tour-card-title">
-          <Link href={tourHref} className="gt-stretched">{tour.title}</Link>
+          <Link href={tourHref} className="gt-stretched" prefetch={false}>{tour.title}</Link>
         </Heading>
 
         <ul className="gt-tour-facts">
@@ -134,6 +134,7 @@ export default function TourCard({ tour, lang, t, headingLevel = 3, eager = fals
           <Link
             href={tourHref}
             className="gt-btn gt-btn--cta gt-btn--sm gt-tour-card-cta"
+            prefetch={false}
             aria-label={interpolate(t("tourCard.bookAria"), { title: tour.title })}
           >
             <span>{t("tourCard.book")}</span>

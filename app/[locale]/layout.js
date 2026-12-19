@@ -10,9 +10,11 @@ export { viewport } from "../lib/baseMetadata";
 // the <html lang> comes straight from the URL without reading request headers
 // or cookies. That keeps these pages statically rendered and CDN-cacheable;
 // cached data is refreshed on demand via /api/admin/revalidate whenever the
-// admin saves something. The daily rebuild is only a safety net: hourly
-// rebuilds of ~950 pages used 4x the Vercel plan's ISR writes (2026-11).
-export const revalidate = 86400;
+// admin saves something, so there is no timed rebuild at all: hourly rebuilds
+// of ~950 pages used 4x the Vercel plan's ISR writes (2026-11), and even daily
+// ones still went over the quota (254K/200K, 2026-12). Every page needs to be
+// rebuilt only after a save (revalidate API) or a new deployment.
+export const revalidate = false;
 import { SOCIAL_PROFILES, EMAIL } from "../lib/shared";
 import { COMPANY_PROFILE } from "../lib/companyProfile";
 

@@ -299,5 +299,17 @@ export async function proxy(request) {
 export const config = {
   // Skip static assets, webhooks (signature-checked in their route handlers),
   // and cron endpoints (secret-checked) so proxy.js Node.js CPU is not billed on them.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|__/|api/whatsapp/webhook|api/messenger/webhook|api/cron/|.*\\..*).*)"],
+  // Client-side navigations and prefetches (RSC requests) skip it too: they are
+  // never rate limited anyway, follow links the site itself rendered, and a
+  // single catalog page prefetches dozens of cards — each one ran proxy.js as a
+  // function instead of being served straight from the CDN cache.
+  matcher: [
+    {
+      source: "/((?!_next/static|_next/image|favicon.ico|__/|api/whatsapp/webhook|api/messenger/webhook|api/cron/|.*\\..*).*)",
+      missing: [
+        { type: "header", key: "rsc" },
+        { type: "header", key: "next-router-prefetch" },
+      ],
+    },
+  ],
 };
