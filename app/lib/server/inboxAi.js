@@ -349,7 +349,7 @@ function similarity(a, b) {
 async function briefWithKnowledge() {
   const [brief, knowledge] = await Promise.all([
     // Every vehicle's price per tour, so an offer uses the right car.
-    buildSiteBrief({ vehiclePrices: true }),
+    buildSiteBrief({ vehiclePrices: true, transferRules: true }),
     publishedKnowledgeText().catch((err) => {
       console.error("[inbox ai] knowledge base not loaded:", err?.message || err);
       return "";

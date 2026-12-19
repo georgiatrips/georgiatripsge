@@ -1,12 +1,13 @@
 import "server-only";
-import { getCachedHotels, getCachedPlaces, getCachedTours, getCachedTransferPricing } from "../server/cachedData";
+import { getCachedHotels, getCachedPlaces, getCachedTours } from "../server/cachedData";
 import { toTourViews } from "../tourView";
 import { placePath, tourPath } from "../slugs";
 import { SITE_URL } from "../siteConfig";
 import { EMAIL, PHONE_DISPLAY, WA_LINK } from "../shared";
 import { COMPANY_PROFILE } from "../companyProfile";
 import { getPrivateVehiclePrices as getPrices, VEHICLE_KEYS, VEHICLES as VEHICLE_SPECS } from "../vehicles";
-import { ROUTE_PAGES, locationName, quoteRoutePage, routePagePath } from "../transfers/routePages";
+import { ROUTE_PAGES, locationName, routePagePath } from "../transfers/routePages";
+import { PRICE_LIST_VERSION, ROUTE_PRICES, routeFaresText, transferRulesText } from "../transfers/priceList";
 import { articleCards, articlePath } from "../blog";
 import { entryText, LANGS, type KnowledgeEntry } from "./knowledgeEntry.ts";
 import { getPublishedEntries } from "./knowledgeStore.ts";
@@ -16,8 +17,9 @@ import type { ChatTurn } from "./types.ts";
 // Knowledge Service: the company's data as retrieval chunks.
 //
 // Sources, all already cached for the site (no extra Firestore reads per chat):
-// tours, places, hotels, the transfer calculator's route prices, blog guides,
-// and the admin knowledge base (published entries only).
+// tours, places, hotels, blog guides and the admin knowledge base (published
+// entries only). Transfer prices come from the owner's price list
+// (transfers/priceList.js), never from the per-km calculator formula.
 
 // The JS modules' objects, typed loosely for indexing by vehicle key.
 const VEHICLES = VEHICLE_SPECS as Record<string, { capacityPax: number }>;
@@ -60,7 +62,7 @@ function coreChunk(): Chunk {
       "- Tour pickup from hotels and addresses in Batumi, Gonio, Kvariati, Makhinjauri and Kobuleti.",
       "- Tours (group and private) must be booked at least 8 hours before they start.",
       `- Vehicles, all with a professional driver: ${VEHICLE_KEYS.map((k: string) => `${VEHICLE_LABELS[k] || k} (up to ${VEHICLES[k].capacityPax} passengers)`).join(", ")}.`,
-      `- Transfers: fixed price per vehicle, same both ways. Routes not listed below: calculator at ${en("/transfers")} or ask the team.`,
+      "- Transfers: fixed price per vehicle from the owner's price list, same both ways, same day and night. A route not listed: a manager sends the price.",
       `- Contact: WhatsApp / phone ${PHONE_DISPLAY} (${WA_LINK}), email ${EMAIL}.`,
     ].filter(Boolean).join("\n"),
   };
@@ -125,21 +127,22 @@ function hotelChunks(hotels: any[]): Chunk[] {
   });
 }
 
-function transferChunks(pricing: unknown): Chunk[] {
-  return ROUTE_PAGES.map((route: any): Chunk | null => {
-    const q = quoteRoutePage(route, pricing, "en") as { km: number; duration: string; fares: Record<string, number | null> } | null;
-    if (!q) return null;
-    const fares = VEHICLE_KEYS.filter((k: string) => q.fares[k] != null)
-      .map((k: string) => `${VEHICLE_LABELS[k] || k} ₾${q.fares[k]}`)
-      .join(", ");
+// The owner's price list: one chunk per route, plus the rules (always shown,
+// so waiting, luggage and cancellation answers have a source).
+function transferChunks(): Chunk[] {
+  const rules: Chunk = { id: "transfer:rules", kind: "transfer", always: true, text: transferRulesText() };
+  const routes = ROUTE_PAGES.map((route: any): Chunk | null => {
+    const prices = (ROUTE_PRICES as Record<string, any>)[route.slug];
+    if (!prices) return null;
     const names = LANGS.flatMap((l) => [locationName(route.from, l), locationName(route.to, l)]).join(" ");
     return {
       id: `transfer:${route.slug}`,
       kind: "transfer",
-      text: `- Transfer ${locationName(route.from, "en")} → ${locationName(route.to, "en")} (${en(routePagePath(route))}): ${q.km} km, about ${q.duration}; calculator price per vehicle ${fares}`,
+      text: `- Transfer ${locationName(route.from, "en")} ↔ ${locationName(route.to, "en")} (${en(routePagePath(route))}), price per vehicle, one way: ${routeFaresText(prices)}${prices.note ? `. ${prices.note}` : ""}`,
       keywords: `${names} transfer ტრანსფერ трансфер transfer نقل`,
     };
   }).filter((c): c is Chunk => c != null);
+  return [rules, ...routes];
 }
 
 function articleChunks(): Chunk[] {
@@ -166,11 +169,10 @@ let cached: { key: string; index: Index; at: number } | null = null;
 const INDEX_TTL_MS = 10 * 60 * 1000;
 
 export async function getKnowledgeIndex(): Promise<Index> {
-  const [rawTours, places, hotels, pricing, entries] = await Promise.all([
+  const [rawTours, places, hotels, entries] = await Promise.all([
     getCachedTours().catch(() => []),
     getCachedPlaces().catch(() => []),
     getCachedHotels().catch(() => []),
-    getCachedTransferPricing(),
     getPublishedEntries().catch((err: Error) => {
       console.error("[ai] knowledge base not loaded:", err?.message || err);
       return [] as KnowledgeEntry[];
@@ -180,7 +182,7 @@ export async function getKnowledgeIndex(): Promise<Index> {
     (rawTours || []).length,
     (places || []).length,
     (hotels || []).length,
-    JSON.stringify(pricing).length,
+    PRICE_LIST_VERSION,
     entries.map((e) => `${e.id}:${e.version}:${e.pinned}`).join(","),
   ].join("|");
   if (cached && cached.key === key && Date.now() - cached.at < INDEX_TTL_MS) return cached.index;
@@ -189,7 +191,7 @@ export async function getKnowledgeIndex(): Promise<Index> {
     coreChunk(),
     ...knowledgeChunks(entries),
     ...tourChunks(rawTours || [], places || []),
-    ...transferChunks(pricing),
+    ...transferChunks(),
     ...hotelChunks(hotels || []),
     ...placeChunks(places || []),
     ...articleChunks(),

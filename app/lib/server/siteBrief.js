@@ -1,11 +1,12 @@
-import { getCachedTours, getCachedPlaces, getCachedTransferPricing } from "./cachedData";
+import { getCachedTours, getCachedPlaces } from "./cachedData";
 import { toTourViews } from "../tourView";
 import { tourPath } from "../slugs";
 import { SITE_URL } from "../siteConfig";
 import { EMAIL, PHONE_DISPLAY, SOCIAL_PROFILES, WA_LINK } from "../shared";
 import { COMPANY_PROFILE } from "../companyProfile";
 import { getPrivateVehiclePrices, VEHICLE_KEYS, VEHICLES } from "../vehicles";
-import { ROUTE_PAGES, locationName, quoteRoutePage, routePagePath } from "../transfers/routePages";
+import { ROUTE_PAGES, locationName, routePagePath } from "../transfers/routePages";
+import { ROUTE_PRICES, routeFaresText, transferRulesText } from "../transfers/priceList";
 import { articleCards, articlePath } from "../blog";
 
 // Plain-text brief of the company: tours, prices, transfer routes, guides.
@@ -38,11 +39,10 @@ function tourLine(view, raw, vehiclePrices = false) {
   return `- [${view.title}](${en(tourPath(view))}): ${parts.join("; ")}${stops ? `. Stops: ${stops}` : ""}`;
 }
 
-export async function buildSiteBrief({ vehiclePrices = false } = {}) {
-  const [rawTours, places, pricing] = await Promise.all([
+export async function buildSiteBrief({ vehiclePrices = false, transferRules = false } = {}) {
+  const [rawTours, places] = await Promise.all([
     getCachedTours().catch(() => []),
     getCachedPlaces().catch(() => []),
-    getCachedTransferPricing(),
   ]);
   const rawById = new Map((rawTours || []).map((t) => [t.id, t]));
   const views = toTourViews(rawTours, "en", places);
@@ -77,15 +77,13 @@ export async function buildSiteBrief({ vehiclePrices = false } = {}) {
   lines.push(
     "## Private transfers (fixed price per vehicle, same price in both directions)",
     ...ROUTE_PAGES.map((route) => {
-      const q = quoteRoutePage(route, pricing, "en");
-      if (!q) return null;
-      const fares = VEHICLE_KEYS.filter((key) => q.fares[key] != null)
-        .map((key) => `${getVehicleLabel(key)} ₾${q.fares[key]}`)
-        .join(", ");
-      return `- [${locationName(route.from, "en")} → ${locationName(route.to, "en")}](${en(routePagePath(route))}): ${q.km} km, about ${q.duration}; ${fares}`;
+      const prices = ROUTE_PRICES[route.slug];
+      if (!prices) return null;
+      return `- [${locationName(route.from, "en")} → ${locationName(route.to, "en")}](${en(routePagePath(route))}): ${routeFaresText(prices)}${prices.note ? `. ${prices.note}` : ""}`;
     }).filter(Boolean),
-    `- Any other route in Georgia: price calculator at ${en("/transfers")}`,
+    "- Any other route in Georgia: the team sends the price on request.",
     "",
+    ...(transferRules ? [transferRulesText(), ""] : []),
     "## Guides",
     `- [Tours from Batumi](${en("/tours-from-batumi")}): day trips with hotel pickup`,
     `- [Private tours from Batumi](${en("/private-tours-batumi")}): own car and driver-guide, price per vehicle`,

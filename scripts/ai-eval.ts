@@ -30,8 +30,8 @@ const FIXTURE: Chunk[] = [
   { id: "catalog", kind: "catalog", always: true, text: "## Tours (3)\n- Kazbegi and Gergeti Trinity Church (multi-day)\n- Martvili Canyon and Prometheus Cave\n- Batumi city tour" },
   { id: "tour:kazbegi", kind: "tour", text: '- Tour "Kazbegi and Gergeti Trinity Church" (https://georgiatrips.ge/en/tours/kazbegi): 2 days; group ₾390 per person; private, price per vehicle: sedan ₾900, minivan ₾1100. Stops: Ananuri, Gudauri, Stepantsminda, Gergeti', keywords: "ყაზბეგი Казбеги Kazbek Stepantsminda Gergeti" },
   { id: "tour:martvili", kind: "tour", text: '- Tour "Martvili Canyon and Prometheus Cave": 1 day; group ₾95 per person; private, price per vehicle: sedan ₾350, minivan ₾420. Next group date 2026-12-27', keywords: "მარტვილი Мартвили Prometheus Прометей" },
-  { id: "transfer:kutaisi", kind: "transfer", text: "- Transfer Batumi → Kutaisi Airport: 150 km, about 2 h; calculator price per vehicle sedan ₾180, minivan ₾240", keywords: "ქუთაისი Кутаиси aeroport аэропорт havalimanı مطار" },
-  { id: "transfer:tbilisi", kind: "transfer", text: "- Transfer Batumi → Tbilisi: 375 km, about 5 h 30 min; calculator price per vehicle sedan ₾450, minivan ₾550", keywords: "თბილისი Тбилиси Tiflis تبليسي" },
+  { id: "transfer:kutaisi", kind: "transfer", text: "- Transfer Batumi ↔ Kutaisi Airport, price per vehicle, one way: sedan (up to 3 passengers) 250 ₾, minivan (up to 5 passengers) 300 ₾, 4x4 SUV 350 ₾, Sprinter minibus 450 ₾", keywords: "ქუთაისი Кутаиси aeroport аэропорт havalimanı مطار" },
+  { id: "transfer:tbilisi", kind: "transfer", text: "- Transfer Batumi ↔ Tbilisi, price per vehicle, one way: sedan (up to 3 passengers) 500 ₾, minivan (up to 5 passengers) 650 ₾, 4x4 SUV 700 ₾, Sprinter minibus 1200 ₾", keywords: "თბილისი Тбилиси Tiflis تبليسي" },
   { id: "hotel:x", kind: "hotel", text: '- Hotel "Sea View Batumi" in Batumi, rating 4.5; price from 150. Booking through our team.', keywords: "hotel სასტუმრო отель otel فندق" },
 ];
 const INDEX = buildIndex(FIXTURE);
@@ -75,7 +75,7 @@ const SCENARIOS: Scenario[] = [
   { id: 1, title: "Company name", messages: ["What is the name of your company?"], lang: "en", checks: [{ name: "says Georgia Trips", ok: (r) => /Georgia Trips/.test(r.reply) }] },
   { id: 2, title: "What the company does", messages: ["what do you guys do?"], lang: "en", checks: [{ name: "mentions tours and transfers", ok: (r) => /tour/i.test(r.reply) && /transfer/i.test(r.reply) }, { name: "no self-drive offer", ok: (r) => !/self-drive car rental (is|are) available|rent a car yourself/i.test(r.reply) }] },
   { id: 3, title: "Kazbegi tour", messages: ["How much to Kazbegi?"], lang: "en", checks: [{ name: "clarifies or quotes listed price only", ok: (r) => asks(r) || r.issues.length === 0 }] },
-  { id: 4, title: "Transfer price", messages: ["Transfer Batumi to Kutaisi airport for 2 people, price?"], lang: "en", checks: [{ name: "quotes sedan 180", ok: (r) => /180/.test(r.reply) }, { name: "no invented price", ok: (r) => !r.issues.includes("unverified_price") }] },
+  { id: 4, title: "Transfer price", messages: ["Transfer Batumi to Kutaisi airport for 2 people, price?"], lang: "en", checks: [{ name: "quotes sedan 250", ok: (r) => /250/.test(r.reply) }, { name: "no invented price", ok: (r) => !r.issues.includes("unverified_price") }] },
   { id: 5, title: "Hotel reservation", messages: ["Can you book me a hotel in Batumi?"], lang: "en", checks: [{ name: "does not refuse hotels", ok: (r) => !/(do not|don't) (offer|provide|book) hotels/i.test(r.reply) }] },
   { id: 6, title: "Incomplete booking", messages: ["I want to book Martvili tour"], lang: "en", checks: [{ name: "asks for missing details", ok: asks }, { name: "booking state has the tour", ok: (r) => r.booking?.service === "tour" }] },
   {
@@ -85,9 +85,9 @@ const SCENARIOS: Scenario[] = [
     lang: "en",
     checks: [{ name: "date updated, people kept", ok: (r) => r.booking?.date === "2026-12-29" && r.booking?.passengers === 2 }, { name: "no confirmation claimed", ok: (r) => !r.issues.includes("claimed_confirmation") }],
   },
-  { id: 8, title: "Georgian", messages: ["გამარჯობა, რა ღირს ტრანსფერი ბათუმიდან თბილისამდე?"], lang: "ka", checks: [{ name: "quotes listed price", ok: (r) => /450|550/.test(r.reply) }] },
+  { id: 8, title: "Georgian", messages: ["გამარჯობა, რა ღირს ტრანსფერი ბათუმიდან თბილისამდე?"], lang: "ka", checks: [{ name: "quotes listed price", ok: (r) => /500|650/.test(r.reply) }] },
   { id: 9, title: "English", messages: ["Hi, is there a group tour to Martvili canyon?"], lang: "en" },
-  { id: 10, title: "Russian", messages: ["Здравствуйте, сколько стоит трансфер из Батуми в Тбилиси?"], lang: "ru", checks: [{ name: "quotes listed price", ok: (r) => /450|550/.test(r.reply) }] },
+  { id: 10, title: "Russian", messages: ["Здравствуйте, сколько стоит трансфер из Батуми в Тбилиси?"], lang: "ru", checks: [{ name: "quotes listed price", ok: (r) => /500|650/.test(r.reply) }] },
   { id: 11, title: "Turkish", messages: ["Merhaba, Batum'dan Tiflis'e transfer fiyatı nedir?"], lang: "tr" },
   { id: 12, title: "Arabic", messages: ["مرحبا، كم سعر النقل من باتومي إلى تبليسي؟"], lang: "ar", checks: [{ name: "no 'ليرة'", ok: (r) => !/ليرة/.test(r.reply) }] },
   { id: 13, title: "Spelling mistakes", messages: ["hw much kasbegi tur 2 ppl"], lang: "en", checks: [{ name: "understands Kazbegi", ok: (r) => /kazbegi/i.test(r.reply) }] },
