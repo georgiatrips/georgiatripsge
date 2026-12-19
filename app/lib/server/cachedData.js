@@ -1,12 +1,13 @@
 import { unstable_cache } from "next/cache";
-import { listFirestoreTours, getFirestoreTourById, isTourActive } from "../toursFirestore";
+import { listFirestoreTours, isTourActive } from "../toursFirestore";
 import { ALL_TOURS as staticTours } from "../toursData";
-import { collection, getDocs, limit, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
 import { db } from "../firebase";
-import { listPlaces, normalizePlace } from "../placesFirestore";
+import { fetchAllPlaces, normalizePlace } from "../placesFirestore";
 import { listPostSummaries } from "../postsFirestore";
 import { listHotels } from "../hotelsFirestore";
 import { findBySlugOrId, getContentSlug } from "../slugs";
+import { itemCacheTag } from "../cacheTags";
 import { listReviews } from "../reviewsFirestore";
 import { getTransferPricing } from "../transfers/pricingFirestore";
 import { getCustomTransferPlaces } from "../transfers/customPlacesFirestore";
@@ -62,92 +63,134 @@ export function serializeForClient(data) {
   return plain;
 }
 
-/**
- * Cached getter for all Tours across the site — switched-off tours
- * (`active: false`) are left out. Cached until an admin save refreshes the tag with 'tours'.
- */
-export const getCachedTours = unstable_cache(
-  async () => {
-    try {
-      const fsTours = await listFirestoreTours();
-      if (Array.isArray(fsTours) && fsTours.length > 0) {
-        return serializeForClient(fsTours.filter(isTourActive));
-      }
-      return serializeForClient(staticTours);
-    } catch (err) {
-      console.error("[getCachedTours] Error:", err);
-      return serializeForClient(staticTours);
-    }
-  },
-  ["all-tours-cache"],
-  {
-    revalidate: false, // no timed refresh: admin saves refresh it by tag
-    tags: ["tours"],
+// What a page reads decides which admin saves rebuild it: unstable_cache
+// tags are attached to every page that used the cached data. Saving one place
+// used to rebuild every page that read the full "places" list — all ~545
+// place pages, ~120 tour pages and the posts — so detail pages now read:
+//   - their own item from a per-item cache (tag `places-item:<slug>`), which
+//     the save refreshes together with that page;
+//   - the lists for their "similar"/"tours here" blocks from separate copies
+//     (tags `places-related` / `tours-related`), refreshed only when an item
+//     is deleted or switched off (so no link points at a 404) or on deploy.
+// The full lists (tags `places` / `tours`) stay for catalogs, the homepage,
+// landing pages, the sitemap and the proxy's content index.
+
+// New deployment, new cache entries: a deploy re-reads Firestore once instead
+// of reusing data an earlier deployment cached without a time limit.
+const DEPLOY_KEY = process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || "local";
+
+// Errors are thrown, never cached: with no timed refresh, an empty list stored
+// after one failed Firestore read would stay on the site until the next save.
+async function loadActiveTours() {
+  const fsTours = await listFirestoreTours();
+  if (Array.isArray(fsTours) && fsTours.length > 0) {
+    return serializeForClient(fsTours.filter(isTourActive));
   }
-);
+  return serializeForClient(staticTours);
+}
 
-// Thrown (never returned) for a missing tour: unstable_cache does not store
-// thrown results, so a miss is not cached and a tour that appears later — or a
-// lookup that failed transiently — is not stuck as "not found" for an hour.
-const TOUR_NOT_FOUND = "TOUR_NOT_FOUND";
+async function loadPlaces() {
+  return serializeForClient(await fetchAllPlaces());
+}
 
-const cachedTourById = (tourId) =>
+/**
+ * All active tours (`active: false` ones are left out), for catalogs and
+ * listings. Refreshed by every tour save (tag 'tours').
+ */
+export const getCachedTours = unstable_cache(loadActiveTours, ["all-tours-cache", DEPLOY_KEY], {
+  revalidate: false,
+  tags: ["tours"],
+});
+
+/** All places, for catalogs and listings. Refreshed by every place save (tag 'places'). */
+export const getCachedPlaces = unstable_cache(loadPlaces, ["all-places-cache", DEPLOY_KEY], {
+  revalidate: false,
+  tags: ["places"],
+});
+
+/**
+ * The same lists for the related-items blocks of detail pages (similar places,
+ * tours that stop here, similar tours). Not refreshed by an edit: a card there
+ * may show an old title or photo until the next deploy or deletion.
+ */
+export const getCachedToursForRelated = unstable_cache(loadActiveTours, ["related-tours-cache", DEPLOY_KEY], {
+  revalidate: false,
+  tags: ["tours-related"],
+});
+
+export const getCachedPlacesForRelated = unstable_cache(loadPlaces, ["related-places-cache", DEPLOY_KEY], {
+  revalidate: false,
+  tags: ["places-related"],
+});
+
+// Thrown (never returned) for a missing item: unstable_cache does not store
+// thrown results, so an item that appears later is not stuck as "not found".
+const ITEM_NOT_FOUND = "ITEM_NOT_FOUND";
+
+function decodeParam(param) {
+  try {
+    return decodeURIComponent(String(param || ""));
+  } catch (_) {
+    return String(param || "");
+  }
+}
+
+// Slug field first (one document read), then the Firestore ID (old links),
+// then the full list for items whose slug is derived from the title.
+async function findItem(collectionName, key, loadAll) {
+  const snap = await getDocs(query(collection(db, collectionName), where("slug", "==", key), limit(1)));
+  if (snap.docs[0]) return { id: snap.docs[0].id, ...snap.docs[0].data() };
+  if (!key.includes("/")) {
+    const byId = await getDoc(doc(db, collectionName, key));
+    if (byId.exists()) return { id: byId.id, ...byId.data() };
+  }
+  return findBySlugOrId(await loadAll(), key).item;
+}
+
+const cachedTourItem = (key) =>
   unstable_cache(
     async () => {
-      let tour = null;
-      try {
-        tour = await getFirestoreTourById(tourId);
-        if (!tour) {
-          const all = await listFirestoreTours();
-          tour = all.find((t) => t.id === tourId) || null;
-        }
-      } catch (err) {
-        console.error(`[getCachedTourById] Error for ${tourId}:`, err);
-      }
-      tour ??= staticTours.find((t) => t.id === tourId) || null;
-      if (!isTourActive(tour)) throw new Error(TOUR_NOT_FOUND);
+      let tour = await findItem("tours", key, listFirestoreTours);
+      tour ??= findBySlugOrId(staticTours, key).item;
+      if (!isTourActive(tour)) throw new Error(ITEM_NOT_FOUND);
       return serializeForClient(tour);
     },
-    [`tour-detail-${tourId}`],
-    {
-      revalidate: false,
-      tags: ["tours", `tour-${tourId}`],
-    }
+    ["tour-item", key, DEPLOY_KEY],
+    { revalidate: false, tags: [itemCacheTag("tours", key)] }
   )();
 
-/**
- * Cached getter for a single Tour by ID. Returns null when the tour does not
- * exist. Found tours are cached until an admin save, tagged with 'tours' and `tour-${id}`.
- */
-export async function getCachedTourById(tourId) {
+const cachedPlaceItem = (key) =>
+  unstable_cache(
+    async () => {
+      const place = await findItem("places", key, fetchAllPlaces);
+      if (!place) throw new Error(ITEM_NOT_FOUND);
+      return serializeForClient(normalizePlace(place));
+    },
+    ["place-item", key, DEPLOY_KEY],
+    { revalidate: false, tags: [itemCacheTag("places", key)] }
+  )();
+
+async function orNullWhenMissing(promise) {
   try {
-    return await cachedTourById(tourId);
+    return await promise;
   } catch (err) {
-    if (err?.message === TOUR_NOT_FOUND) return null;
+    if (err?.message === ITEM_NOT_FOUND) return null;
     throw err;
   }
 }
 
 /**
- * Cached getter for all Places.
- * Cached until an admin save refreshes the tag with 'places'.
+ * Resolves a tour URL segment (normally the slug, or the Firestore ID of an
+ * old link) to an active tour, or null. Refreshed when that tour is saved.
  */
-export const getCachedPlaces = unstable_cache(
-  async () => {
-    try {
-      const places = await listPlaces();
-      return serializeForClient(Array.isArray(places) ? places : []);
-    } catch (err) {
-      console.error("[getCachedPlaces] Error:", err);
-      return [];
-    }
-  },
-  ["all-places-cache"],
-  {
-    revalidate: false,
-    tags: ["places"],
-  }
-);
+export function getCachedTourBySlugOrId(param) {
+  return orNullWhenMissing(cachedTourItem(decodeParam(param)));
+}
+
+/** Same as getCachedTourBySlugOrId, for places. */
+export function getCachedPlaceBySlugOrId(param) {
+  return orNullWhenMissing(cachedPlaceItem(decodeParam(param)));
+}
 
 /**
  * Cached getter for the community posts feed. Visitors write these from the
@@ -256,46 +299,6 @@ export const getCachedCustomTransferPlaces = unstable_cache(
   ["transfer-custom-places-cache"],
   { revalidate: false, tags: ["transfers"] }
 );
-
-/**
- * Resolves a tour URL segment, which is normally the slug but may be the
- * Firestore ID (old links). Falls back to a direct ID lookup for tours newer
- * than the cached list. Returns null when nothing matches.
- */
-export async function getCachedTourBySlugOrId(param) {
-  const tours = await getCachedTours();
-  const { item } = findBySlugOrId(tours, param);
-  if (item) return item;
-  const byId = await getCachedTourById(param);
-  if (byId) return byId;
-  const bySlug = await findBySlugUncached("tours", param);
-  return isTourActive(bySlug) ? serializeForClient(bySlug) : null;
-}
-
-/** Same as getCachedTourBySlugOrId, for places. */
-export async function getCachedPlaceBySlugOrId(param) {
-  const places = await getCachedPlaces();
-  const { item } = findBySlugOrId(places, param);
-  if (item) return item;
-  const bySlug = await findBySlugUncached("places", param);
-  return bySlug ? serializeForClient(normalizePlace(bySlug)) : null;
-}
-
-// An item saved within the last cache hour is missing from the cached lists.
-// Look its slug up directly, so the new page renders instead of a not-found
-// that ISR would then keep serving long after the item exists.
-async function findBySlugUncached(collectionName, slug) {
-  const key = decodeURIComponent(String(slug || ""));
-  if (!key) return null;
-  try {
-    const snap = await getDocs(query(collection(db, collectionName), where("slug", "==", key), limit(1)));
-    const found = snap.docs[0];
-    return found ? { id: found.id, ...found.data() } : null;
-  } catch (err) {
-    console.error(`[findBySlugUncached] ${collectionName}/${key}:`, err);
-    return null;
-  }
-}
 
 /**
  * Slug/ID pairs for every tour and place; proxy.js uses them (via

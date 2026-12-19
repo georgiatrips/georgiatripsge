@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getCachedPlaces, getCachedPlaceBySlugOrId, getCachedTours } from "../../../lib/server/cachedData";
+import { getCachedPlaceBySlugOrId, getCachedPlacesForRelated, getCachedToursForRelated } from "../../../lib/server/cachedData";
 import { placeCardPayload } from "../../../lib/server/clientPayload";
 import { getContentSlug, placePath } from "../../../lib/slugs";
 import { asLocalizedText } from "../../../lib/toursFirestore";
@@ -39,7 +39,7 @@ function toursStoppingAt(place, tours) {
 
 // Pre-render the current places at build time; new ones render on first request.
 export async function generateStaticParams() {
-  const places = await getCachedPlaces().catch(() => []);
+  const places = await getCachedPlacesForRelated().catch(() => []);
   return (places || []).filter((p) => p?.id).map((p) => ({ id: getContentSlug(p) }));
 }
 
@@ -68,7 +68,8 @@ export default async function PlaceDetailPage({ params }) {
   const { locale, id: placeId } = await params;
   const lang = getRequestLocale(locale);
 
-  const [places, tours] = await Promise.all([getCachedPlaces(), getCachedTours()]);
+  // Related copies: saving another place or a tour does not rebuild this page.
+  const [places, tours] = await Promise.all([getCachedPlacesForRelated(), getCachedToursForRelated()]);
   const place = await getCachedPlaceBySlugOrId(placeId);
   if (!place) notFound();
   const pageUrl = `${SITE_URL}/${lang}${placePath(place)}`;

@@ -120,7 +120,7 @@ export default function PlaceManager({ onPlacesCountChange }) {
       await adminFetch("/api/admin/revalidate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tag: "places", changed: deletedPlace ? [placePath(deletedPlace)] : [] }),
+        body: JSON.stringify({ tag: "places", changed: deletedPlace ? [placePath(deletedPlace)] : [], removed: true }),
       });
     } catch (_) {}
     if (editingId === id) {

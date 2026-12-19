@@ -8,15 +8,21 @@ let cachedPlaces = null;
 let cachedPlacesTime = 0;
 const PLACES_CACHE_TTL = 5 * 60 * 1000;
 
+// Reads every place, newest popular first. Throws when Firestore fails, so a
+// server cache never stores an empty list in place of the real one.
+export async function fetchAllPlaces() {
+  const snapshot = await getDocs(collection(db, COLLECTION));
+  return snapshot.docs
+    .map((item) => normalizePlace({ id: item.id, ...item.data() }))
+    .sort((a, b) => Number(b.isPopular) - Number(a.isPopular) || (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+}
+
 export async function listPlaces(forceRefresh = false) {
   if (!forceRefresh && cachedPlaces && Date.now() - cachedPlacesTime < PLACES_CACHE_TTL) {
     return cachedPlaces;
   }
   try {
-    const snapshot = await getDocs(collection(db, COLLECTION));
-    const list = snapshot.docs
-      .map((item) => normalizePlace({ id: item.id, ...item.data() }))
-      .sort((a, b) => Number(b.isPopular) - Number(a.isPopular) || (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    const list = await fetchAllPlaces();
     cachedPlaces = list;
     cachedPlacesTime = Date.now();
     return list;
