@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { BarChartIcon, BedIcon, CameraIcon, CarIcon, ClipboardIcon, GlobeIcon, LocationIcon, MailIcon, MessageIcon, MessengerIcon, MountainIcon, TicketIcon } from "../components/Icons";
+import { BarChartIcon, BedIcon, CameraIcon, CarIcon, ClipboardIcon, GlobeIcon, LocationIcon, MailIcon, MessageIcon, MessengerIcon, MountainIcon, SparklesIcon, TicketIcon } from "../components/Icons";
 import DatePicker from "../components/DatePicker";
 import { GEORGIA_REGIONS } from "../lib/placesMeta";
 import { listPlaces } from "../lib/placesFirestore";
@@ -25,6 +25,7 @@ import MarketplaceManager from "./MarketplaceManager";
 import PhotoSearchManager from "./PhotoSearchManager";
 import MailManager from "./MailManager";
 import PricingQuestionnaireManager from "./PricingQuestionnaireManager";
+import AssistantManager from "./AssistantManager";
 import { collection, getCountFromServer, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { WA_CONNECT_STATE } from "../lib/whatsappConfig";
@@ -962,6 +963,7 @@ export default function AdminPage() {
         { key: "bookings", label: "ჯავშნები", Icon: ClipboardIcon, badge: pendingBookingsCount > 0 ? { text: String(pendingBookingsCount), tone: "warn" } : null },
         { key: "inbox", label: "შეტყობინებები", Icon: MessengerIcon, badge: unreadChatsCount > 0 ? { text: String(unreadChatsCount), tone: "warn" } : null },
         { key: "mail", label: "მეილები", Icon: MailIcon },
+        { key: "assistant", label: "AI ასისტენტი", Icon: SparklesIcon },
         { key: "coupons", label: "კუპონები", Icon: TicketIcon },
         { key: "transfers", label: "ტრანსფერის ფასები", Icon: CarIcon },
         { key: "pricingForm", label: "ფასების კითხვარი", Icon: ClipboardIcon },
@@ -986,6 +988,7 @@ export default function AdminPage() {
     analytics: ["ანალიტიკა", "ვინ არის საიტზე, საიდან მოვიდა და რას აკეთებს."],
     bookings: ["ჯავშნები", "ახალი მოთხოვნები, დადასტურება და სტატუსები."],
     inbox: ["შეტყობინებები", "WhatsApp, Messenger და Instagram ერთად — ყოველ ჩატს აწერია, საიდან მოგვწერეს."],
+    assistant: ["AI ასისტენტი", "ცოდნის ბაზა, რომლითაც AI პასუხობს (მონახაზი → გამოქვეყნებული → არქივი), და სატესტო ჩატი: რომელმა მოდელმა უპასუხა და რა მონაცემები გამოიყენა."],
     mail: ["მეილები", "Gmail-ის შემოსული წერილები ქართულად შეჯამებული: რა არის, რას გვთხოვენ, რატომ არის მნიშვნელოვანი და რა გავაკეთოთ — მნიშვნელოვანი ზემოთ."],
     coupons: ["კუპონები", "ფასდაკლების კოდები და IP შეზღუდვები."],
     transfers: ["ტრანსფერის ფასები", "ფასები მანძილისა და ავტომობილის მიხედვით."],
@@ -2356,6 +2359,9 @@ export default function AdminPage() {
 
           {/* TAB: TRANSFER PRICING QUESTIONNAIRE (/pricing-form/<token>) */}
           {activeTab === "pricingForm" && <PricingQuestionnaireManager />}
+
+          {/* TAB: AI ASSISTANT (knowledge base + test chat) */}
+          {activeTab === "assistant" && <AssistantManager />}
 
           {activeTab === "photoSearch" && (
             <PhotoSearchManager />

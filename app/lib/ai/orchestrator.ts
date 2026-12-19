@@ -1,5 +1,4 @@
 import "server-only";
-import { buildSiteBrief } from "../server/siteBrief";
 import { SITE_URL } from "../siteConfig";
 import { WA_LINK } from "../shared";
 import { readConfig, type AiConfig } from "./config.ts";
@@ -7,6 +6,7 @@ import { generateWithFallback, AllProvidersFailed, type Attempt } from "./fallba
 import { buildSystemPrompt } from "./prompt.ts";
 import { createGeminiProvider } from "./providers/gemini.ts";
 import { createGroqProvider } from "./providers/groq.ts";
+import { knowledgeFor } from "./knowledge.ts";
 import { route } from "./router.ts";
 import { loadTurns, recordEvent, saveTurns } from "./store.ts";
 import type { AssistantReply, ChatTurn, Provider, ProviderName } from "./types.ts";
@@ -17,9 +17,10 @@ import { operatorMessage, validateReply, type ValidationIssue } from "./validato
 //   context (Neon) → knowledge → router → provider with fallback →
 //   validator → save turns and the analytics event
 //
-// Knowledge is the company brief the inbox and /llms.txt already use (cached
-// tours, places and the transfer calculator's route prices); phase 3
-// replaces it with the admin knowledge base.
+// Knowledge comes from knowledge.ts: the chunks of company data (tours,
+// places, hotels, transfer prices, published knowledge-base entries) that
+// match the conversation. The validator checks the reply against exactly
+// that text, so a price the model was not shown is never let through.
 
 export const MAX_MESSAGE_CHARS = 1000;
 // Turns sent to the model: enough for a booking dialogue, few tokens.
@@ -48,6 +49,8 @@ export interface AnswerOutput {
     fellBack: boolean;
     issues: ValidationIssue[];
     attempts: Attempt[];
+    // Which knowledge chunks the model was given (score -1: always included).
+    knowledge: { id: string; kind: string; score: number }[];
     latencyMs: number;
     inputTokens: number;
     outputTokens: number;
@@ -77,20 +80,19 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
   const message = clip(input.message.trim(), MAX_MESSAGE_CHARS);
   const channel = input.channel || "web";
 
-  const [history, knowledge] = await Promise.all([
-    loadTurns(input.sessionId).catch((err) => {
-      console.error("[ai] context not loaded:", err?.message || err);
-      return [] as ChatTurn[];
-    }),
-    buildSiteBrief().catch((err: Error) => {
-      console.error("[ai] knowledge not loaded:", err?.message || err);
-      return "";
-    }),
-  ]);
+  const history = await loadTurns(input.sessionId).catch((err) => {
+    console.error("[ai] context not loaded:", err?.message || err);
+    return [] as ChatTurn[];
+  });
   const turns: ChatTurn[] = [
     ...history.slice(-CONTEXT_TURNS).map((t) => ({ role: t.role, text: clip(String(t.text || ""), TURN_CHARS) })),
     { role: "user", text: message },
   ];
+  const retrieved = await knowledgeFor(turns).catch((err: Error) => {
+    console.error("[ai] knowledge not loaded:", err?.message || err);
+    return { text: "", chunks: [] as { id: string; kind: string; score: number }[] };
+  });
+  const knowledge = retrieved.text;
 
   const providers = providersFor(config);
   const decision = route(turns, {
@@ -124,6 +126,7 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
         fellBack,
         issues: checked.issues,
         attempts,
+        knowledge: retrieved.chunks,
         latencyMs: Date.now() - started,
         inputTokens: result.usage.inputTokens,
         outputTokens: result.usage.outputTokens,
@@ -147,12 +150,18 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
         fellBack: false,
         issues: [],
         attempts,
+        knowledge: retrieved.chunks,
         latencyMs: Date.now() - started,
         inputTokens: 0,
         outputTokens: 0,
       },
     };
   }
+
+  console.info(
+    `[ai] ${out.meta.provider || "none"}/${out.meta.model || "-"} ${out.meta.complexity} in=${out.meta.inputTokens} out=${out.meta.outputTokens}` +
+      ` ${out.meta.latencyMs}ms chunks=${out.meta.knowledge.map((k) => k.id).join(",")}${out.meta.issues.length ? ` issues=${out.meta.issues}` : ""}`
+  );
 
   // Saving never blocks or breaks the reply.
   const answered = out.meta.provider != null;
