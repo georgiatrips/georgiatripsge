@@ -48,7 +48,9 @@ export function createGeminiProvider({
             generationConfig: {
               maxOutputTokens: req.maxTokens,
               temperature: 0.4,
-              thinkingConfig: { thinkingLevel },
+              // Flash-Lite answers well with minimal thinking; the full
+              // Flash models write better with a little ("low").
+              thinkingConfig: { thinkingLevel: thinkingLevel === "minimal" && !/lite/i.test(model) ? "low" : thinkingLevel },
               responseMimeType: "application/json",
               responseJsonSchema: req.schema || REPLY_JSON_SCHEMA,
             },

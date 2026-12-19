@@ -131,3 +131,60 @@ export class ReplyCache {
     this.items.clear();
   }
 }
+
+// ── Fixed texts for the inbox (WhatsApp, Messenger, Instagram) ───────
+
+// The first greeting of a chat introduces the assistant.
+const INTRO: Record<string, string> = {
+  ka: "გამარჯობა! მე ვარ GeorgiaTrips-ის ვირტუალური ასისტენტი. რით შემიძლია დაგეხმაროთ?",
+  en: "Hello! I am the GeorgiaTrips virtual assistant. How can I help you?",
+  ru: "Здравствуйте! Я виртуальный ассистент GeorgiaTrips. Чем могу помочь?",
+  tr: "Merhaba! Ben GeorgiaTrips'in sanal asistanıyım. Size nasıl yardımcı olabilirim?",
+  ar: "مرحبًا! أنا المساعد الافتراضي لشركة GeorgiaTrips. كيف يمكنني مساعدتك؟",
+};
+
+export function greetingWithIntro(reply: AssistantReply): AssistantReply {
+  return reply.intent === "greeting" && INTRO[reply.language] ? { ...reply, reply: INTRO[reply.language] } : reply;
+}
+
+// A ready request went to the manager: what the customer is told.
+const RECEIVED: Record<string, [string, string]> = {
+  // [with a price offer (sent within about 15 minutes), without one]
+  ka: [
+    "გმადლობთ! თქვენი მოთხოვნა მივიღეთ. ფასს დაახლოებით 15 წუთში გამოგიგზავნით.",
+    "გმადლობთ! თქვენი მოთხოვნა მივიღეთ და მენეჯერი უკვე ამზადებს შეთავაზებას. მალე მოგწერთ.",
+  ],
+  en: [
+    "Thank you! We have received your request. We will send you the price within about 15 minutes.",
+    "Thank you! We have received your request, and our manager is already preparing an offer. We will write to you soon.",
+  ],
+  ru: [
+    "Спасибо! Мы получили Ваш запрос. Цену пришлём примерно в течение 15 минут.",
+    "Спасибо! Мы получили Ваш запрос, менеджер уже готовит предложение. Скоро Вам напишем.",
+  ],
+  tr: [
+    "Teşekkürler! Talebinizi aldık. Fiyatı yaklaşık 15 dakika içinde göndereceğiz.",
+    "Teşekkürler! Talebinizi aldık, yöneticimiz teklifinizi hazırlıyor. Kısa süre içinde size yazacağız.",
+  ],
+  ar: [
+    "شكرًا لكم! استلمنا طلبكم، وسنرسل لكم السعر خلال 15 دقيقة تقريبًا.",
+    "شكرًا لكم! استلمنا طلبكم، ويقوم مديرنا الآن بإعداد العرض. سنكتب لكم قريبًا.",
+  ],
+};
+
+export function requestReceivedText(language: string, withOffer: boolean): string | null {
+  const texts = RECEIVED[languageCode(language)];
+  return texts ? texts[withOffer ? 0 : 1] : null;
+}
+
+// The inbox model names the language ("English", "ქართული"); the website one
+// gives the ISO code. Either way: ka, en, ru, tr, ar, or "" for others.
+export function languageCode(language: string): string {
+  const l = String(language || "").trim().toLowerCase();
+  if (/^(ka|geo|georgian|ქართ)/.test(l)) return "ka";
+  if (/^(en|english)/.test(l)) return "en";
+  if (/^(ru|russian|рус)/.test(l)) return "ru";
+  if (/^(tr|turkish|türk)/.test(l)) return "tr";
+  if (/^(ar|arabic|عرب)/.test(l)) return "ar";
+  return "";
+}

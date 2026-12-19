@@ -4,9 +4,10 @@ import { WA_LINK } from "../shared";
 import { readConfig, type AiConfig } from "./config.ts";
 import { generateWithFallback, AllProvidersFailed, type Attempt } from "./fallback.ts";
 import { buildSystemPrompt } from "./prompt.ts";
-import { providersFor } from "./json.ts";
+import { configFor, providersFor } from "./json.ts";
 import { knowledgeFor } from "./knowledge.ts";
 import { cacheable, quickReply, ReplyCache } from "./quick.ts";
+import { mixedScript, polish } from "./polish.ts";
 import { route } from "./router.ts";
 import { loadTurns, recordEvent, saveTurns } from "./store.ts";
 import type { AssistantReply, ChatTurn, Provider, ProviderName } from "./types.ts";
@@ -124,7 +125,7 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
   const cached = cacheKey ? replyCache.get(cacheKey) : null;
   if (cached) out = fromReply(cached, { ...blankMeta("cache"), knowledge: retrieved.chunks });
 
-  const providers = providersFor(config);
+  const providers = providersFor(configFor(turns, config));
   const decision = route(turns, {
     defaultProvider: config.defaultProvider,
     fallbackEnabled: config.fallbackEnabled,
@@ -141,6 +142,8 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
     );
     const checked = validateReply(result.out, [knowledge]);
     if (!checked.ok) console.warn("[ai] reply replaced:", checked.issues.join(", "), checked.unverifiedAmounts);
+    checked.reply.reply = polish(checked.reply.reply);
+    if (mixedScript(checked.reply.reply)) console.warn("[ai] mixed scripts in reply:", checked.reply.reply.slice(0, 200));
     if (cacheKey && checked.ok && checked.reply.intent !== "booking") replyCache.set(cacheKey, checked.reply);
     out = {
       reply: checked.reply.reply,

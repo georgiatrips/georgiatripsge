@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { adminFetch } from "../lib/apiClient";
 import AiChannelSettings from "./AiChannelSettings";
+import AiExamples from "./AiExamples";
 
 // Admin "AI ასისტენტი": the knowledge base the assistant answers from
 // (app/lib/ai/knowledgeStore.ts) and a test chat that shows which model
@@ -282,6 +283,7 @@ export default function AssistantManager() {
     <div className="pqm aim">
       <AiChannelSettings />
       <TestChat />
+      <AiExamples />
       <KnowledgeBase />
     </div>
   );
