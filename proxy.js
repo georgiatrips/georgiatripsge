@@ -125,6 +125,8 @@ const API_LIMITS = {
   "/api/admin/tour-planner": { max: 15, windowMs: 60 * 60 * 1000, methods: ["POST"] },
   // Pricing questionnaire: one request per saved answer.
   "/api/pricing-form": { max: 240, methods: ["POST"] },
+  // AI assistant chat: every message is a model call on a free-tier quota.
+  "/api/assistant/chat": { max: 10, methods: ["POST"] },
   // Admin photo search: each search calls five photo sites.
   "/api/admin/photo-search": { max: 30, methods: ["GET"] },
 };

@@ -1,0 +1,112 @@
+// Shared types of the central AI assistant (docs/ai-agent).
+//
+// Everything in app/lib/ai that has no I/O of its own (router, fallback,
+// providers with an injected fetch, validator) imports only from this folder,
+// so `npm test` runs it with Node's built-in TypeScript support.
+
+export type ProviderName = "gemini" | "groq";
+
+export interface ChatTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+// What the assistant answers, from any provider. The same JSON schema is
+// sent to both (see schema.ts), so the rest of the code never sees which
+// model wrote it.
+export const INTENTS = [
+  "greeting",
+  "tour_info",
+  "place_info",
+  "hotel_info",
+  "transfer_price",
+  "trip_planning",
+  "booking",
+  "company_info",
+  "out_of_scope",
+  "other",
+] as const;
+export type Intent = (typeof INTENTS)[number];
+
+export interface AssistantReply {
+  // ISO 639-1 code of the customer's latest message: ka, en, ru, tr, ar...
+  language: string;
+  reply: string;
+  intent: Intent;
+  // The customer needs a person: a booking to confirm, a complaint, a
+  // question the sources do not answer, or a price the assistant may not give.
+  needsOperator: boolean;
+}
+
+export interface GenerateRequest {
+  system: string;
+  turns: ChatTurn[];
+  maxTokens: number;
+  timeoutMs: number;
+}
+
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface ProviderResult {
+  out: AssistantReply;
+  provider: ProviderName;
+  model: string;
+  usage: Usage;
+  latencyMs: number;
+}
+
+export interface Provider {
+  name: ProviderName;
+  models: string[];
+  configured: boolean;
+  generate(model: string, req: GenerateRequest): Promise<ProviderResult>;
+}
+
+// Why a call failed. Only technical failures exist here: "the sources do
+// not say" is an answer (needsOperator), never a reason to try the other
+// provider.
+export type FailureKind =
+  | "not_configured"
+  | "timeout"
+  | "rate_limit"
+  | "unavailable" // 5xx, network
+  | "auth" // 401/403: a wrong key; the other provider may still work
+  | "bad_request" // 400: this model refused the request
+  | "invalid_output"; // not the JSON we asked for
+
+export class ProviderError extends Error {
+  provider: ProviderName;
+  model: string;
+  kind: FailureKind;
+  status: number | null;
+  // Seconds the provider asked us to wait (429 Retry-After), if any.
+  retryAfterSec: number | null;
+
+  constructor(
+    provider: ProviderName,
+    model: string,
+    kind: FailureKind,
+    message: string,
+    { status = null, retryAfterSec = null }: { status?: number | null; retryAfterSec?: number | null } = {}
+  ) {
+    super(`${provider}/${model} ${kind}${status ? ` ${status}` : ""}: ${message}`);
+    this.provider = provider;
+    this.model = model;
+    this.kind = kind;
+    this.status = status;
+    this.retryAfterSec = retryAfterSec;
+  }
+}
+
+export function failureFromStatus(status: number): FailureKind {
+  if (status === 429) return "rate_limit";
+  if (status === 401 || status === 403) return "auth";
+  if (status === 408 || status === 504) return "timeout";
+  if (status >= 500) return "unavailable";
+  return "bad_request";
+}
+
+export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;

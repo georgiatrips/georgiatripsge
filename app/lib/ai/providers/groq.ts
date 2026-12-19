@@ -1,0 +1,88 @@
+import { REPLY_JSON_SCHEMA, parseReply } from "../schema.ts";
+import {
+  ProviderError,
+  failureFromStatus,
+  type FetchLike,
+  type GenerateRequest,
+  type Provider,
+  type ProviderResult,
+} from "../types.ts";
+
+// Groq's OpenAI-compatible chat completions API.
+// Models with constrained decoding (strict json_schema) get the schema
+// itself; the others get JSON object mode with the schema in the prompt
+// (console.groq.com/docs/structured-outputs, December 2026).
+
+const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+const STRICT_SCHEMA_MODELS = /^(openai\/gpt-oss|qwen\/)/;
+// gpt-oss reasons before answering; "low" keeps it fast and cheap.
+const REASONING_MODELS = /^openai\/gpt-oss/;
+
+export function createGroqProvider({
+  apiKey,
+  models,
+  fetchImpl = fetch,
+}: {
+  apiKey: string;
+  models: string[];
+  fetchImpl?: FetchLike;
+}): Provider {
+  return {
+    name: "groq",
+    models,
+    configured: Boolean(apiKey) && models.length > 0,
+    async generate(model: string, req: GenerateRequest): Promise<ProviderResult> {
+      const started = Date.now();
+      const strict = STRICT_SCHEMA_MODELS.test(model);
+      const system = strict
+        ? req.system
+        : `${req.system}\n\nAnswer with one JSON object only, matching this JSON schema:\n${JSON.stringify(REPLY_JSON_SCHEMA)}`;
+      const body: Record<string, unknown> = {
+        model,
+        messages: [{ role: "system", content: system }, ...req.turns.map((t) => ({ role: t.role, content: t.text }))],
+        max_completion_tokens: req.maxTokens,
+        temperature: 0.4,
+        response_format: strict
+          ? { type: "json_schema", json_schema: { name: "assistant_reply", strict: true, schema: REPLY_JSON_SCHEMA } }
+          : { type: "json_object" },
+      };
+      if (REASONING_MODELS.test(model)) body.reasoning_effort = "low";
+
+      let res: Response;
+      try {
+        res = await fetchImpl(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(req.timeoutMs),
+        });
+      } catch (err) {
+        const e = err as Error;
+        const timedOut = e?.name === "TimeoutError" || e?.name === "AbortError";
+        throw new ProviderError("groq", model, timedOut ? "timeout" : "unavailable", e?.message || "network error");
+      }
+
+      const data = (await res.json().catch(() => ({}))) as any;
+      if (!res.ok) {
+        const retryAfter = Number(res.headers.get("retry-after")) || null;
+        throw new ProviderError("groq", model, failureFromStatus(res.status), data?.error?.message || res.statusText, {
+          status: res.status,
+          retryAfterSec: retryAfter,
+        });
+      }
+      const choice = data?.choices?.[0];
+      const out = parseReply(String(choice?.message?.content || ""));
+      if (!out) throw new ProviderError("groq", model, "invalid_output", String(choice?.finish_reason || "no JSON"));
+      return {
+        out,
+        provider: "groq",
+        model,
+        usage: {
+          inputTokens: Number(data?.usage?.prompt_tokens) || 0,
+          outputTokens: Number(data?.usage?.completion_tokens) || 0,
+        },
+        latencyMs: Date.now() - started,
+      };
+    },
+  };
+}
