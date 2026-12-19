@@ -7,8 +7,9 @@ import { sendEmail } from "../../../lib/server/gmailApi";
 //   GET                                stored summaries, important first
 //   POST { action: "sync" }            read the inbox's new mails, then the list
 //   POST { action: "done", id, done }  mark a mail as handled (or not)
-//   POST { action: "connect" }         Google's consent page to connect Gmail → { url }
-//   POST { action: "disconnect" }      forget and revoke the Gmail access
+//   POST { action: "connect", key }    Google's consent page to connect Gmail → { url }
+//                                      (key: a mailbox to connect again, "new" for another one)
+//   POST { action: "disconnect", key } forget and revoke that mailbox's access
 //   POST { action: "send", to, text, fromAiDraft }  the admin's reply in an e-mail chat of the inbox
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -53,10 +54,10 @@ export async function POST(request) {
       return NextResponse.json({ ok: true });
     }
     if (payload.action === "connect") {
-      return NextResponse.json({ url: await connectUrl(new URL(request.url).origin) });
+      return NextResponse.json({ url: await connectUrl(new URL(request.url).origin, typeof payload.key === "string" ? payload.key : undefined) });
     }
     if (payload.action === "disconnect") {
-      await disconnectMail();
+      await disconnectMail(typeof payload.key === "string" && payload.key ? payload.key : undefined);
       return NextResponse.json(await mailOverview());
     }
     return NextResponse.json({ error: "unknown_action" }, { status: 400 });

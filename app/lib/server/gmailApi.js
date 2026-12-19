@@ -1,8 +1,11 @@
 // Gmail API access shared by the mail reader (mailReader.js) and the inbox
 // assistant (inboxAi.js), which answers customers' e-mails in their thread.
 //
-// The refresh token is kept in Neon (inbox_config "mail"); GMAIL_REFRESH_TOKEN
-// in the environment wins. It never leaves the server.
+// Several Gmail mailboxes can be connected. Each has its own entry in Neon
+// (inbox_config): "mail" for the first one, "mail:<address>" for each one
+// added later (listed in "mail_accounts"). The entry keeps the refresh token,
+// the address, the Gmail push state and the sync state. GMAIL_REFRESH_TOKEN
+// in the environment wins for the first one. Tokens never leave the server.
 
 import { getConfig, getConversation, saveMessages, setConfig } from "./inboxStore";
 
@@ -14,7 +17,25 @@ const MAX_TEXT = 8000;
 // Google refresh tokens start with "1//"; anything else in the environment
 // (a placeholder such as "KEY=VALUE" left by a copied .env) is ignored.
 export const envToken = () => (/^1\/\//.test(process.env.GMAIL_REFRESH_TOKEN || "") ? process.env.GMAIL_REFRESH_TOKEN : "");
-export const storedToken = async () => envToken() || (await getConfig("mail"))?.refreshToken || "";
+export const PRIMARY = "mail";
+export const storedToken = async (key = PRIMARY) => (key === PRIMARY && envToken()) || (await getConfig(key))?.refreshToken || "";
+
+// Config keys of all mailboxes, the first one first.
+export async function accountKeys() {
+  const extra = (await getConfig("mail_accounts"))?.keys || [];
+  return [PRIMARY, ...extra.filter((k) => k && k !== PRIMARY)];
+}
+
+// The mailbox an address belongs to (the first one when unknown).
+export async function keyForAddress(address) {
+  const wanted = String(address || "").trim().toLowerCase();
+  if (wanted) {
+    for (const key of await accountKeys()) {
+      if (String((await getConfig(key))?.email || "").toLowerCase() === wanted) return key;
+    }
+  }
+  return PRIMARY;
+}
 
 export async function tokenRequest(params) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
@@ -26,18 +47,19 @@ export async function tokenRequest(params) {
   return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
 }
 
-// One access token per hour is enough; kept per function instance.
-let cached = { token: "", until: 0 };
-export async function accessToken() {
-  if (cached.token && Date.now() < cached.until) return cached.token;
-  const { ok, status, data } = await tokenRequest({ refresh_token: await storedToken(), grant_type: "refresh_token" });
+// One access token per hour and mailbox is enough; kept per function instance.
+const cached = new Map();
+export async function accessToken(key = PRIMARY) {
+  const hit = cached.get(key);
+  if (hit && Date.now() < hit.until) return hit.token;
+  const { ok, status, data } = await tokenRequest({ refresh_token: await storedToken(key), grant_type: "refresh_token" });
   if (!ok || !data.access_token) {
     // invalid_grant: the token was revoked or expired (an OAuth app left in
     // "Testing" loses its tokens after 7 days, and a token of another OAuth
     // client never works). A dead token kept in Neon is forgotten, so the
     // panel offers "Gmail-ის დაკავშირება" again.
-    if ((data.error === "invalid_grant" || data.error === "unauthorized_client") && !envToken()) {
-      await setConfig("mail", { refreshToken: "", canSend: false }).catch(() => {});
+    if ((data.error === "invalid_grant" || data.error === "unauthorized_client") && !(key === PRIMARY && envToken())) {
+      await setConfig(key, { refreshToken: "", canSend: false }).catch(() => {});
     }
     throw new Error(
       data.error === "invalid_grant"
@@ -45,12 +67,13 @@ export async function accessToken() {
         : `Gmail-ის ავტორიზაცია ვერ მოხერხდა: ${data.error || status} ${data.error_description || ""}`.trim()
     );
   }
-  cached = { token: data.access_token, until: Date.now() + (Number(data.expires_in) || 3600) * 1000 - 5 * 60 * 1000 };
+  cached.set(key, { token: data.access_token, until: Date.now() + (Number(data.expires_in) || 3600) * 1000 - 5 * 60 * 1000 });
   return data.access_token;
 }
 
-export function forgetAccessToken() {
-  cached = { token: "", until: 0 };
+export function forgetAccessToken(key) {
+  if (key) cached.delete(key);
+  else cached.clear();
 }
 
 export async function gmail(token, path, { method = "GET", body } = {}) {
@@ -98,7 +121,9 @@ export async function sendEmail({ to, text, source = "site" }) {
   const conversation = await getConversation("email", address);
   if (!conversation) throw Object.assign(new Error("ეს მეილის ჩატი აღარ არის."), { status: 404 });
   const meta = conversation.emailMeta || {};
-  const account = (await getConfig("mail"))?.email || "";
+  // Answered from the mailbox the customer last wrote to.
+  const key = await keyForAddress(meta.account);
+  const account = (await getConfig(key))?.email || "";
 
   const references = [meta.references, meta.messageId].filter(Boolean).join(" ").split(/\s+/).slice(-10).join(" ");
   const headers = [
@@ -113,7 +138,7 @@ export async function sendEmail({ to, text, source = "site" }) {
   ].filter(Boolean);
   const raw = `${headers.join("\r\n")}\r\n\r\n${wrap76(Buffer.from(body.replace(/\r?\n/g, "\r\n"), "utf8").toString("base64"))}`;
 
-  const token = await accessToken();
+  const token = await accessToken(key);
   const sent = await gmail(token, "/messages/send", {
     method: "POST",
     body: { raw: Buffer.from(raw, "utf8").toString("base64url"), ...(meta.threadId ? { threadId: meta.threadId } : {}) },

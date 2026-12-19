@@ -1652,6 +1652,7 @@
 /* Mail reader (MailManager.js) */
 .mlr { display: grid; gap: 0.9rem; }
 .mlr-bar { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
+.mlr-accounts { display: grid; gap: 0.6rem; justify-items: start; }
 .mlr-setup { border: 1px solid var(--gt-line); border-radius: 12px; background: var(--gt-stone); padding: 1rem 1.2rem; font-size: 0.9rem; }
 .mlr-setup h3 { margin: 0 0 0.5rem; font-size: 1rem; }
 .mlr-setup ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }

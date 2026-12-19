@@ -31,7 +31,7 @@ const KIND_LABELS = { booking: "📅 ჯავშანი", review: "⭐ შე
 const when = (ms) =>
   new Date(ms).toLocaleString("ka-GE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
-function MailCard({ mail, account, onDone }) {
+function MailCard({ mail, account, several, onDone }) {
   const level = LEVELS[mail.importance] || LEVELS[1];
   const link = `https://mail.google.com/mail/?authuser=${encodeURIComponent(account)}#all/${mail.threadId || mail.id}`;
   return (
@@ -44,6 +44,7 @@ function MailCard({ mail, account, onDone }) {
             : KIND_LABELS[mail.kind] || CATEGORY_LABELS[mail.category] || CATEGORY_LABELS.other}
         </span>
         {mail.folder && mail.folder !== "Inbox" && <span className="mlr-cat">{mail.folder === "Spam" ? "სპამიდან" : "რეკლამებიდან"}</span>}
+        {several && mail.account && <span className="mlr-cat">📮 {mail.account}</span>}
         {mail.deadline && <span className="mlr-deadline">⏰ {mail.deadline}</span>}
         <time className="mlr-time">{when(mail.receivedAt)}</time>
       </header>
@@ -149,31 +150,32 @@ export default function MailManager() {
     if (params.get("mail") === "error") setError(`Gmail ვერ დაკავშირდა: ${params.get("reason") || ""}`);
   }, []);
 
-  const post = async (action) => {
+  const post = async (action, extra = {}) => {
     const res = await adminFetch("/api/admin/mail", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, ...extra }),
     });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     return body;
   };
 
-  const connect = async () => {
+  // `key`: the mailbox to connect again; "new" adds another Gmail.
+  const connect = async (key) => {
     setError("");
     try {
-      window.location.href = (await post("connect")).url;
+      window.location.href = (await post("connect", typeof key === "string" ? { key } : {})).url;
     } catch (err) {
       setError(err.message);
     }
   };
 
-  const disconnect = async () => {
-    if (!confirm("გავთიშოთ Gmail? საიტი მეილებს ვეღარ წაიკითხავს, სანამ თავიდან არ დააკავშირებთ.")) return;
+  const disconnect = async (account) => {
+    if (!confirm(`გავთიშოთ ${account?.email || "Gmail"}? საიტი მის მეილებს ვეღარ წაიკითხავს, სანამ თავიდან არ დააკავშირებთ.`)) return;
     setError("");
     try {
-      setData(await post("disconnect"));
+      setData(await post("disconnect", account?.key ? { key: account.key } : {}));
     } catch (err) {
       setError(err.message);
     }
@@ -207,7 +209,9 @@ export default function MailManager() {
 
   const ready = data?.ready;
   const connected = ready?.gmail && ready?.gemini;
-  const list = (mails) => mails.map((m) => <MailCard key={m.id} mail={m} account={data.email} onDone={markDone} />);
+  // Older server answers have no list: the one mailbox.
+  const accounts = data?.accounts || (data?.email ? [{ key: "mail", connected: true, email: data.email, canDisconnect: data.canDisconnect, canSend: ready?.send !== false, lastSyncAt: data.lastSyncAt, push: data.push }] : []);
+  const list = (mails) => mails.map((m) => <MailCard key={m.id} mail={m} account={m.account || data.email} several={accounts.filter((a) => a.connected).length > 1} onDone={markDone} />);
 
   return (
     <div className="mlr">
@@ -246,7 +250,7 @@ export default function MailManager() {
             )}
           </ol>
           {!ready.gmail && (
-            <button type="button" className="admin-btn-primary" onClick={connect} disabled={!ready.client}>
+            <button type="button" className="admin-btn-primary" onClick={() => connect()} disabled={!ready.client}>
               Gmail-ის დაკავშირება
             </button>
           )}
@@ -257,31 +261,46 @@ export default function MailManager() {
         <button type="button" className="admin-btn-primary" onClick={sync} disabled={syncing || !connected}>
           {syncing ? "ვკითხულობ მეილებს… (10–40 წამი)" : "🔄 ახალი მეილების შემოწმება"}
         </button>
-        <span className="phs-muted">
-          {data?.email && `${data.email} · `}
-          {data?.lastSyncAt ? `ბოლოს შემოწმდა: ${when(data.lastSyncAt)}` : "ჯერ არ შემოწმებულა"}
-          {connected && (data?.push ? " · ⚡ ახალი მეილი წამებში იკითხება" : " · ახალი მეილები მოწმდება ყოველ 20 წუთში")}
-        </span>
-        {connected && (
-          <button type="button" className="admin-btn-ghost" onClick={connect}>
-            Gmail-ის თავიდან დაკავშირება
-          </button>
-        )}
-        {data?.canDisconnect && (
-          <button type="button" className="admin-btn-ghost" onClick={disconnect}>
-            Gmail-ის გათიშვა
-          </button>
-        )}
       </div>
-      {connected && ready.send === false && (
-        <div className="phs-error">
-          კლიენტების მეილებზე პასუხისთვის Gmail-ს გაგზავნის უფლება სჭირდება: დააჭირეთ „Gmail-ის თავიდან დაკავშირებას“ და
-          Google-ის გვერდზე მონიშნეთ ორივე უფლება (წაკითხვა და გაგზავნა).{" "}
-          <button type="button" className="admin-btn-primary" onClick={connect}>
-            Gmail-ის თავიდან დაკავშირება
+      {connected && (
+        <div className="mlr-accounts">
+          {accounts.map((a) => (
+            <div key={a.key} className="mlr-bar">
+              <span className="phs-muted">
+                <b>{a.email || "Gmail"}</b> ·{" "}
+                {a.lastSyncAt ? `ბოლოს შემოწმდა: ${when(a.lastSyncAt)}` : "ჯერ არ შემოწმებულა"}
+                {a.connected
+                  ? a.push
+                    ? " · ⚡ ახალი მეილი წამებში იკითხება"
+                    : " · ახალი მეილები მოწმდება ყოველ 20 წუთში"
+                  : " · არ არის დაკავშირებული"}
+              </span>
+              <button type="button" className="admin-btn-ghost" onClick={() => connect(a.key)}>
+                {a.connected ? "თავიდან დაკავშირება" : "დაკავშირება"}
+              </button>
+              {a.canDisconnect && (
+                <button type="button" className="admin-btn-ghost" onClick={() => disconnect(a)}>
+                  გათიშვა
+                </button>
+              )}
+            </div>
+          ))}
+          <button type="button" className="admin-btn-primary" onClick={() => connect("new")}>
+            ➕ კიდევ ერთი Gmail-ის დამატება
           </button>
         </div>
       )}
+      {accounts
+        .filter((a) => a.connected && !a.canSend)
+        .map((a) => (
+          <div key={a.key} className="phs-error">
+            {a.email || "Gmail"}: კლიენტების მეილებზე პასუხისთვის Gmail-ს გაგზავნის უფლება სჭირდება — დააჭირეთ „თავიდან
+            დაკავშირებას“ და Google-ის გვერდზე მონიშნეთ ორივე უფლება (წაკითხვა და გაგზავნა).{" "}
+            <button type="button" className="admin-btn-primary" onClick={() => connect(a.key)}>
+              თავიდან დაკავშირება
+            </button>
+          </div>
+        ))}
       {note && <p className="phs-hint">{note}</p>}
       {(error || data?.lastError) && <div className="phs-error">{error || data.lastError}</div>}
 

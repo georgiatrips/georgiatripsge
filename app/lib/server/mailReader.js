@@ -32,6 +32,12 @@
 // within seconds and Vercel runs only when mail comes in. The watch lasts 7
 // days and is renewed by syncMail. The 20-minute cron (manager-window) still
 // syncs too, in case a notification is lost.
+//
+// Several mailboxes: each one connected from the panel is read the same way
+// (its own token, push watch and starting point, see gmailApi.js); a mail's
+// summary and a customer's chat remember the mailbox ("account"), and the
+// reply goes out from it. A mailbox added later is read from the moment it
+// was connected: its older mail is left alone.
 
 import { answerNewMessages, generate } from "./inboxAi";
 import { aiReady } from "../ai/json.ts";
@@ -50,7 +56,19 @@ import {
   setMailDone,
   clearMailDigests,
 } from "./inboxStore";
-import { READ_SCOPE, SEND_SCOPE, accessToken, envToken, forgetAccessToken, gmail, storedToken, tokenRequest } from "./gmailApi";
+import {
+  PRIMARY,
+  READ_SCOPE,
+  SEND_SCOPE,
+  accessToken,
+  accountKeys,
+  envToken,
+  forgetAccessToken,
+  gmail,
+  keyForAddress,
+  storedToken,
+  tokenRequest,
+} from "./gmailApi";
 
 // Ads and social notifications are left out by Gmail's own tabs.
 const QUERY = "in:inbox newer_than:14d -category:promotions -category:social";
@@ -79,13 +97,15 @@ const DAY = 24 * 60 * 60 * 1000;
 // A push comes for any change (a mail read, labelled or archived too); only
 // an added mail is worth a sync. Gmail's history since the last look says
 // so in one cheap call. Unsure (no earlier point, history too old): true.
-export async function newMailSince(pushHistoryId) {
-  const config = (await getConfig("mail")) || {};
+// `emailAddress`: the mailbox the push is about.
+export async function newMailSince(pushHistoryId, emailAddress) {
+  const key = await keyForAddress(emailAddress);
+  const config = (await getConfig(key)) || {};
   const last = config.historyId;
-  const remember = (id) => (id ? setConfig("mail", { historyId: String(id) }).catch(() => {}) : null);
+  const remember = (id) => (id ? setConfig(key, { historyId: String(id) }).catch(() => {}) : null);
   if (!last) return true;
   try {
-    const token = await accessToken();
+    const token = await accessToken(key);
     const res = await gmail(token, `/history?startHistoryId=${encodeURIComponent(last)}&historyTypes=messageAdded&maxResults=100`);
     const added = (res.history || []).some((h) =>
       (h.messagesAdded || []).some(({ message }) => !(message?.labelIds || []).some((l) => l === "SENT" || l === "DRAFT"))
@@ -99,8 +119,8 @@ export async function newMailSince(pushHistoryId) {
 
 // Asks Gmail to notify Pub/Sub of new mail; renewed a day before it ends.
 // A failure (topic not set up yet) is retried at most once an hour.
-async function ensureWatch(token) {
-  const config = (await getConfig("mail")) || {};
+async function ensureWatch(token, key) {
+  const config = (await getConfig(key)) || {};
   if (Number(config.watchExpiration) - Date.now() > DAY) return;
   if (Date.now() - Number(config.watchTriedAt || 0) < 60 * 60 * 1000 && config.watchError) return;
   try {
@@ -108,9 +128,9 @@ async function ensureWatch(token) {
       method: "POST",
       body: { topicName: PUSH_TOPIC, labelIds: ["INBOX", "SPAM"], labelFilterBehavior: "INCLUDE" },
     });
-    await setConfig("mail", { watchExpiration: Number(res.expiration) || 0, watchTriedAt: Date.now(), watchError: "" });
+    await setConfig(key, { watchExpiration: Number(res.expiration) || 0, watchTriedAt: Date.now(), watchError: "" });
   } catch (err) {
-    await setConfig("mail", { watchTriedAt: Date.now(), watchError: String(err?.message || err).slice(0, 300) });
+    await setConfig(key, { watchTriedAt: Date.now(), watchError: String(err?.message || err).slice(0, 300) });
     console.error("[mail] Gmail watch:", err?.message || err);
   }
 }
@@ -118,13 +138,16 @@ const STATE_MS = 10 * 60 * 1000;
 
 export async function mailReady() {
   const client = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-  const config = await getConfig("mail");
+  const connected = [];
+  for (const key of await accountKeys()) {
+    if (await storedToken(key)) connected.push({ key, config: (await getConfig(key)) || {} });
+  }
   return {
     client,
-    gmail: client && Boolean(await storedToken()),
+    gmail: client && connected.length > 0,
     // Replies to customers need gmail.send (connected after it was added).
     // A token from the environment: its scopes are not known, so assumed.
-    send: Boolean(envToken()) || config?.canSend === true,
+    send: connected.every(({ key, config }) => (key === PRIMARY && Boolean(envToken())) || config.canSend === true),
     // Any free model (Gemini or Groq) can summarize; see app/lib/ai/json.ts.
     gemini: aiReady(),
   };
@@ -137,12 +160,13 @@ export const callbackUrl = (origin) => `${origin}/api/admin/mail/callback`;
 // Google's consent page for read-only Gmail access. The one-time `state`
 // proves in the callback that an admin started this (the callback is a
 // plain browser redirect and carries no admin token).
-export async function connectUrl(origin) {
+// `key`: the mailbox to connect again, or "new" to add another one.
+export async function connectUrl(origin, key = PRIMARY) {
   if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
     throw new Error("GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET არ არის Vercel-ში.");
   }
   const state = crypto.randomUUID() + crypto.randomUUID();
-  await setConfig("mail_oauth", { state, origin, at: Date.now() }, { replace: true });
+  await setConfig("mail_oauth", { state, origin, key: String(key || PRIMARY), at: Date.now() }, { replace: true });
   return (
     "https://accounts.google.com/o/oauth2/v2/auth?" +
     new URLSearchParams({
@@ -151,7 +175,8 @@ export async function connectUrl(origin) {
       response_type: "code",
       scope: SCOPE,
       access_type: "offline",
-      prompt: "consent",
+      // "select_account": the admin picks which Gmail (another one to add).
+      prompt: "consent select_account",
       state,
     })
   );
@@ -167,16 +192,56 @@ export async function finishConnect({ code, state }) {
   if (!data.refresh_token) throw new Error(`Google-მა წვდომა არ მოგვცა: ${data.error_description || data.error || "refresh token არ მოვიდა"}`);
   const scope = String(data.scope || "");
   if (!scope.includes(READ_SCOPE)) throw new Error("Gmail-ის წაკითხვის უფლება არ მოინიშნა — თავიდან სცადეთ და მონიშნეთ.");
-  forgetAccessToken();
-  await setConfig("mail", { refreshToken: data.refresh_token, canSend: scope.includes(SEND_SCOPE), connectedAt: Date.now(), lastError: "" });
+  // Which mailbox it is: the one with this address if already connected,
+  // else the one asked for, or a new entry ("new"; the first one when empty).
+  const profile = await gmail(data.access_token, "/profile").catch(() => ({}));
+  const email = String(profile.emailAddress || "").toLowerCase();
+  const keys = await accountKeys();
+  let key = "";
+  for (const k of keys) {
+    if (email && String((await getConfig(k))?.email || "").toLowerCase() === email) key = k;
+  }
+  let added = false;
+  if (!key && pending.key !== "new" && keys.includes(pending.key)) key = pending.key;
+  if (!key) {
+    const first = (await getConfig(PRIMARY)) || {};
+    if (!first.refreshToken && !envToken()) key = PRIMARY;
+    else {
+      if (!email) throw new Error("Gmail-ის მისამართი ვერ გავიგე — თავიდან სცადეთ.");
+      key = `mail:${email}`;
+      added = true;
+    }
+  }
+  forgetAccessToken(key);
+  await setConfig(key, {
+    refreshToken: data.refresh_token,
+    canSend: scope.includes(SEND_SCOPE),
+    connectedAt: Date.now(),
+    lastError: "",
+    ...(email ? { email } : {}),
+    // A mailbox added now is read from now on, not its older mail.
+    ...(added ? { onlyAfter: Date.now() } : {}),
+  });
+  if (added) {
+    const extra = (await getConfig("mail_accounts"))?.keys || [];
+    if (!extra.includes(key)) await setConfig("mail_accounts", { keys: [...extra, key] });
+  }
 }
 
 // Forgets the token here and revokes it at Google.
-export async function disconnectMail() {
-  const token = (await getConfig("mail"))?.refreshToken;
-  if (token) await gmail(await accessToken(), "/stop", { method: "POST" }).catch(() => {});
-  await setConfig("mail", { refreshToken: "", email: "", canSend: false, watchExpiration: 0, watchError: "" });
-  forgetAccessToken();
+export async function disconnectMail(key = PRIMARY) {
+  if (!(await accountKeys()).includes(key)) throw Object.assign(new Error("ასეთი Gmail არ არის დაკავშირებული."), { status: 400 });
+  const token = (await getConfig(key))?.refreshToken;
+  if (token) await gmail(await accessToken(key), "/stop", { method: "POST" }).catch(() => {});
+  if (key === PRIMARY) {
+    await setConfig(PRIMARY, { refreshToken: "", email: "", canSend: false, watchExpiration: 0, watchError: "" });
+  } else {
+    // An added mailbox is forgotten entirely.
+    await setConfig(key, {}, { replace: true });
+    const extra = (await getConfig("mail_accounts"))?.keys || [];
+    await setConfig("mail_accounts", { keys: extra.filter((k) => k !== key) });
+  }
+  forgetAccessToken(key);
   if (token) {
     await fetch("https://oauth2.googleapis.com/revoke", {
       method: "POST",
@@ -292,12 +357,13 @@ const mailText = (m, first) =>
 // from Gmail too, so the assistant sees them and stays quiet), into the
 // inbox chat of the sender's address. Returns that chat when the newest mail
 // of the thread is the customer's and fresh enough to be answered.
-async function importToInbox(token, mail, account) {
+// `ours`: all our mailboxes' addresses; `account`: the one it came to.
+async function importToInbox(token, mail, account, ourAddresses) {
   const address = mail.fromEmail.toLowerCase();
   const thread = await gmail(token, `/threads/${mail.threadId}?format=full`).catch(() => null);
   const all = (thread?.messages || []).map(parseMessage);
   const list = all.length ? all : [mail];
-  const ours = (m) => account && m.fromEmail.toLowerCase() === account;
+  const ours = (m) => ourAddresses.has(m.fromEmail.toLowerCase());
   const items = list
     .filter((m) => ours(m) || m.fromEmail.toLowerCase() === address)
     .map((m, i) => ({
@@ -320,6 +386,7 @@ async function importToInbox(token, mail, account) {
     messageId: latestIn.messageId,
     references: latestIn.references,
     subject: latestIn.subject,
+    account,
   });
   const newest = list[list.length - 1];
   const answer = newest && !ours(newest) && Date.now() - newest.receivedAt < ANSWER_WITHIN_MS;
@@ -392,31 +459,66 @@ async function summarize(mails) {
   return new Map((Array.isArray(out.mails) ? out.mails : []).map((r) => [Number(r.n), r]));
 }
 
-// Reads the inbox's new mails (newest first, at most MAX_NEW per call) and
-// stores their summaries; customers' mails also go to the admin inbox, where
-// the assistant answers the fresh ones; { added, remaining, customers,
-// toAnswer }. Runs on the admin's button, when the panel opens and every 20
-// minutes (api/cron/manager-window).
-export async function syncMail({ budgetMs = 45000 } = {}) {
+// Reads each mailbox's new mails (newest first, at most MAX_NEW per mailbox
+// and call) and stores their summaries; customers' mails also go to the
+// admin inbox, where the assistant answers the fresh ones; { added,
+// remaining, customers, toAnswer }. `key`: only that mailbox (a Gmail push).
+// Runs on the admin's button, when the panel opens and every 20 minutes
+// (api/cron/manager-window).
+export async function syncMail({ budgetMs = 45000, key } = {}) {
   const ready = await mailReady();
   if (!ready.gmail) throw new Error("Gmail არ არის დაკავშირებული.");
   if (!ready.gemini) throw new Error("Vercel-ში არც GEMINI_API_KEY არის და არც GROQ_API_KEY.");
-  if (!(await claimLock(LOCK, 110 * 1000))) return { added: 0, remaining: 0, busy: true };
+  const started = Date.now();
+  const keys = [];
+  const ourAddresses = new Set();
+  for (const k of await accountKeys()) {
+    if (!(await storedToken(k))) continue;
+    const email = String((await getConfig(k))?.email || "").toLowerCase();
+    if (email) ourAddresses.add(email);
+    if (!key || k === key) keys.push(k);
+  }
+  const total = { added: 0, remaining: 0, customers: 0, cleared: 0 };
+  const toAnswer = [];
+  const errors = [];
+  let busy = 0;
+  for (const k of keys) {
+    const left = budgetMs - (Date.now() - started);
+    if (left < 5000) break;
+    try {
+      const run = await syncAccount(k, { budgetMs: left, ourAddresses, toAnswer });
+      if (run.busy) busy++;
+      for (const f of Object.keys(total)) total[f] += run[f] || 0;
+    } catch (err) {
+      errors.push(err);
+    }
+  }
+  // The assistant answers them as it answers WhatsApp (its mode and settings).
+  if (toAnswer.length) {
+    await answerNewMessages(toAnswer).catch((err) => console.error("[mail] answering:", err?.message || err));
+  }
+  if (errors.length && errors.length === keys.length) throw errors[0];
+  return { ...total, ...(busy && busy === keys.length ? { busy: true } : {}), toAnswer: toAnswer.length };
+}
+
+async function syncAccount(key, { budgetMs, ourAddresses, toAnswer }) {
+  const lock = key === PRIMARY ? LOCK : `${LOCK}:${key}`;
+  if (!(await claimLock(lock, 110 * 1000))) return { added: 0, remaining: 0, busy: true };
   const started = Date.now();
   let added = 0;
-  const toAnswer = [];
   let customers = 0;
-  let result;
   try {
-    const token = await accessToken();
+    const token = await accessToken(key);
     // Only mail that arrives from now on is read (owner's choice): the first
-    // time, every stored summary is removed and the starting point is kept.
-    let onlyAfter = Number((await getConfig("mail"))?.onlyAfter) || 0;
+    // time, the first mailbox's stored summaries are removed and the starting
+    // point is kept. A mailbox added later got its starting point when it
+    // was connected (finishConnect).
+    let onlyAfter = Number((await getConfig(key))?.onlyAfter) || 0;
     let cleared = 0;
     if (!onlyAfter) {
       onlyAfter = Date.now();
-      cleared = await clearMailDigests();
-      await setConfig("mail", { onlyAfter });
+      if (key === PRIMARY) cleared = await clearMailDigests();
+      await setConfig(key, { onlyAfter });
     }
     const after = ` after:${Math.floor(onlyAfter / 1000)}`;
     const [profile, list, extra] = await Promise.all([
@@ -425,7 +527,8 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
       gmail(token, `/messages?maxResults=${EXTRA_MAX}&includeSpamTrash=true&q=${encodeURIComponent(EXTRA_QUERY + after)}`).catch(() => ({})),
     ]);
     const account = String(profile.emailAddress || "").toLowerCase();
-    await ensureWatch(token);
+    if (account) ourAddresses.add(account);
+    await ensureWatch(token, key);
     const ids = [...new Set([...(list.messages || []), ...(extra.messages || [])].map((m) => m.id))];
     const known = await knownMailIds(ids);
     const fresh = ids.filter((id) => !known.has(id));
@@ -439,11 +542,13 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
     const mails = [];
     for (const mail of fetched) {
       if (mail.folder !== "Inbox" && (mail.bulk || mail.automated)) {
-        await saveMailDigest({ ...mail, importance: 1, data: { category: "marketing", summary: "მასობრივი გზავნილი", hidden: true } });
+        await saveMailDigest({ ...mail, importance: 1, data: { category: "marketing", summary: "მასობრივი გზავნილი", hidden: true, account } });
         added++;
       } else mails.push(mail);
     }
 
+    // Which mailbox, in Telegram, once there is more than one.
+    const several = ourAddresses.size > 1;
     for (let i = 0; i < mails.length && Date.now() - started < budgetMs; i += BATCH) {
       const batch = mails.slice(i, i + BATCH);
       const notes = await summarize(batch);
@@ -452,9 +557,15 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
         // Left out by the model: stays new and is read again next time.
         if (!note) continue;
         const category = CATEGORIES.includes(note.category) ? note.category : "other";
-        // Never our own mail, a robot or a mass mailing, and never fraud.
+        // Never our own mail (from any of our mailboxes), a robot or a mass
+        // mailing, and never fraud.
         const customer =
-          note.customer === true && category !== "spam" && !mail.bulk && !mail.automated && mail.fromEmail.toLowerCase() !== account && /@/.test(mail.fromEmail);
+          note.customer === true &&
+          category !== "spam" &&
+          !mail.bulk &&
+          !mail.automated &&
+          !ourAddresses.has(mail.fromEmail.toLowerCase()) &&
+          /@/.test(mail.fromEmail);
         // Shown: a customer, and (from the inbox) a booking or a review.
         const kind = customer ? "customer" : mail.folder === "Inbox" && ["booking", "review"].includes(note.kind) ? note.kind : "other";
         const hidden = kind === "other";
@@ -470,6 +581,7 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
           kind,
           customerWhy: line(note.customerWhy).slice(0, 200),
           folder: mail.folder,
+          account,
           ...(hidden ? { hidden: true } : {}),
         };
         await saveMailDigest({ ...mail, importance, data });
@@ -477,7 +589,7 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
         if (customer) {
           customers++;
           try {
-            const chat = await importToInbox(token, mail, account);
+            const chat = await importToInbox(token, mail, account, ourAddresses);
             if (chat) toAnswer.push(chat);
           } catch (err) {
             console.error("[mail] not put in the inbox:", mail.id, err?.message || err);
@@ -486,6 +598,7 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
         if (!hidden && importance === 3 && Date.now() - mail.receivedAt < 24 * 60 * 60 * 1000) {
           await sendTelegram(
             `📧 ${KIND_TITLES[kind]} — ${mail.fromName || mail.fromEmail}\n` +
+              `${several && account ? `მეილი: ${account}\n` : ""}` +
               `თემა: ${mail.subject}${mail.folder !== "Inbox" ? ` (Gmail-მა ${mail.folder === "Spam" ? "სპამში" : "რეკლამებში"} ჩააგდო)` : ""}\n\n${data.summary}\n` +
               `რას გვთხოვენ: ${data.asks}\n` +
               `რატომ არის მნიშვნელოვანი: ${data.why}\n` +
@@ -498,39 +611,57 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
         }
       }
     }
-    await setConfig("mail", { email: account, lastSyncAt: Date.now(), lastError: "", ...(profile.historyId ? { historyId: String(profile.historyId) } : {}) });
-    result = { added, remaining: fresh.length - added, customers, cleared };
+    await setConfig(key, { email: account, lastSyncAt: Date.now(), lastError: "", ...(profile.historyId ? { historyId: String(profile.historyId) } : {}) });
+    return { added, remaining: fresh.length - added, customers, cleared };
   } catch (err) {
-    await setConfig("mail", { lastError: String(err?.message || err).slice(0, 500), lastErrorAt: Date.now() }).catch(() => {});
+    await setConfig(key, { lastError: String(err?.message || err).slice(0, 500), lastErrorAt: Date.now() }).catch(() => {});
     throw err;
   } finally {
-    await releaseLock(LOCK).catch(() => {});
+    await releaseLock(lock).catch(() => {});
   }
-  // The assistant answers them as it answers WhatsApp (its mode and settings).
-  if (toAnswer.length) {
-    await answerNewMessages(toAnswer).catch((err) => console.error("[mail] answering:", err?.message || err));
-  }
-  return { ...result, toAnswer: toAnswer.length };
 }
 
 // What the admin panel shows.
 export async function mailOverview() {
-  const [ready, config, mails] = await Promise.all([
+  const [ready, keys, mails] = await Promise.all([
     mailReady(),
-    getConfig("mail"),
+    accountKeys(),
     listMailDigests({ sinceMs: Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000 }),
   ]);
-  // Only these fields: the stored refresh token never leaves the server.
+  // Only these fields: the stored refresh tokens never leave the server.
+  const accounts = [];
+  for (const key of keys) {
+    const config = (await getConfig(key)) || {};
+    const fromEnv = key === PRIMARY && Boolean(envToken());
+    const connected = fromEnv || Boolean(config.refreshToken);
+    if (!connected && key !== PRIMARY) continue;
+    accounts.push({
+      key,
+      connected,
+      email: config.email || "",
+      // Disconnecting works only for a token kept in Neon.
+      canDisconnect: Boolean(config.refreshToken) && !fromEnv,
+      canSend: fromEnv || config.canSend === true,
+      lastSyncAt: config.lastSyncAt || null,
+      lastError: config.lastError || "",
+      // Gmail push working (new mail read within seconds), or why not.
+      push: Number(config.watchExpiration) > Date.now(),
+      pushError: config.watchError || "",
+    });
+  }
+  const live = accounts.filter((a) => a.connected);
+  const first = accounts[0] || {};
   return {
     ready,
-    // Disconnecting works only for a token kept in Neon.
-    canDisconnect: Boolean(config?.refreshToken) && !envToken(),
-    email: config?.email || "",
-    lastSyncAt: config?.lastSyncAt || null,
-    lastError: config?.lastError || "",
-    // Gmail push working (new mail read within seconds), or why not.
-    push: Number(config?.watchExpiration) > Date.now(),
-    pushError: config?.watchError || "",
+    accounts,
+    // The first mailbox, as before (older panels).
+    canDisconnect: Boolean(first.canDisconnect),
+    email: first.email || "",
+    // The mailbox checked longest ago: the panel syncs when it is old.
+    lastSyncAt: live.length ? Math.min(...live.map((a) => a.lastSyncAt || 0)) || null : null,
+    lastError: live.map((a) => (a.lastError ? `${a.email || "Gmail"}: ${a.lastError}` : "")).filter(Boolean).join(" · "),
+    push: live.length > 0 && live.every((a) => a.push),
+    pushError: first.pushError || "",
     mails,
   };
 }

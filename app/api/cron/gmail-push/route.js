@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { createPublicKey, verify } from "node:crypto";
 import { mailReady, newMailSince, syncMail } from "../../../lib/server/mailReader";
+import { keyForAddress } from "../../../lib/server/gmailApi";
 
 // Gmail push (see mailReader.js): Google Pub/Sub calls this when the inbox
 // or spam changes, and the new mails are read at once. The call carries a
@@ -51,16 +52,21 @@ export async function POST(request) {
   // Gmail's note: { emailAddress, historyId }, base64 in message.data.
   const push = await request.json().catch(() => ({}));
   let historyId = "";
+  let emailAddress = "";
   try {
-    historyId = String(JSON.parse(Buffer.from(push?.message?.data || "", "base64").toString("utf8")).historyId || "");
+    const note = JSON.parse(Buffer.from(push?.message?.data || "", "base64").toString("utf8"));
+    historyId = String(note.historyId || "");
+    emailAddress = String(note.emailAddress || "");
   } catch {}
   // Answered at once (Pub/Sub would retry a slow answer); the mail is read after.
   after(async () => {
     const ready = await mailReady().catch(() => ({}));
     if (!ready.gmail || !ready.gemini) return;
     // A mail read or archived: nothing to do.
-    if (!(await newMailSince(historyId))) return;
-    await syncMail({ budgetMs: 40000 }).catch((err) => console.error("[gmail push]", err?.message || err));
+    if (!(await newMailSince(historyId, emailAddress))) return;
+    // Only the mailbox the mail came to.
+    const key = await keyForAddress(emailAddress);
+    await syncMail({ budgetMs: 40000, key }).catch((err) => console.error("[gmail push]", err?.message || err));
   });
   return new NextResponse(null, { status: 204 });
 }
