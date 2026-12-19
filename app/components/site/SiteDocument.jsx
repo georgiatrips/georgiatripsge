@@ -3,8 +3,8 @@
 // It must not read cookies() or headers(): that would make every public page
 // render dynamically on each request.
 import { Suspense } from "react";
-import { Noto_Sans_Georgian, Noto_Serif_Georgian, Playfair_Display, Noto_Sans_Arabic, Noto_Naskh_Arabic } from "next/font/google";
 import Script from "next/script";
+import "../../styles/fonts.css";
 import "../../globals.css";
 import "../../coupon.css";
 import "../../styles/site.css";
@@ -24,61 +24,11 @@ import WelcomeCouponPopup from "../WelcomeCouponPopup";
 import ScrollReveal from "./ScrollReveal";
 import SeasonalEffects from "./SeasonalEffects";
 
-// Variable fonts: one file per family/subset instead of one per weight.
-const notoGeorgian = Noto_Sans_Georgian({
-  variable: "--font-noto-georgian",
-  subsets: ["georgian"],
-  display: "fallback",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-// Headings use the serif fonts, so they are preloaded too: otherwise they are
-// discovered late and every reload visibly swaps from a fallback font.
-const notoSerifGeorgian = Noto_Serif_Georgian({
-  variable: "--font-noto-serif-georgian",
-  subsets: ["georgian"],
-  display: "fallback",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-  display: "fallback",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-// Separate instance so Russian headings get the serif without every other
-// locale preloading the Cyrillic file; unicode-range keeps it lazy.
-const playfairCyrillic = Playfair_Display({
-  variable: "--font-playfair-cyrillic",
-  subsets: ["cyrillic"],
-  display: "fallback",
-  preload: false,
-  adjustFontFallback: false,
-});
-
-const notoNaskhArabic = Noto_Naskh_Arabic({
-  variable: "--font-noto-naskh-arabic",
-  subsets: ["arabic"],
-  display: "fallback",
-  preload: false,
-  adjustFontFallback: false,
-});
-
-// Not preloaded: only /ar pages use it, and unicode-range keeps it from
-// downloading elsewhere. Preloading made every Georgian/English page fetch it.
-const notoArabic = Noto_Sans_Arabic({
-  variable: "--font-noto-arabic",
-  subsets: ["arabic"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "fallback",
-  preload: false,
-  adjustFontFallback: true,
-});
+// Fonts are self-hosted (styles/fonts.css, files in public/fonts): the
+// Georgian body and heading fonts and Playfair's Latin file are preloaded so
+// a reload doesn't swap from a fallback font. Arabic and Cyrillic files load
+// only when a page uses those letters (unicode-range).
+const PRELOAD_FONTS = ["noto-sans-georgian-2", "noto-serif-georgian-1", "playfair-display-4"];
 
 export default function SiteDocument({ lang, children }) {
   return (
@@ -86,7 +36,6 @@ export default function SiteDocument({ lang, children }) {
       suppressHydrationWarning
       lang={lang}
       dir={isRtlLanguage(lang) ? "rtl" : "ltr"}
-      className={`${notoGeorgian.variable} ${notoSerifGeorgian.variable} ${playfair.variable} ${playfairCyrillic.variable} ${notoArabic.variable} ${notoNaskhArabic.variable}`}
     >
       <head>
         {/* Runs before the first paint: a visitor who was signed in last time sees
@@ -106,6 +55,9 @@ export default function SiteDocument({ lang, children }) {
             __html: `(function(){var K="gt-error-reload-at",C=30000,R=/ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|dynamically imported module|Importing a module script failed|Unable to preload CSS/i;function r(){try{var l=+sessionStorage.getItem(K)||0;if(Date.now()-l<C)return;sessionStorage.setItem(K,String(Date.now()))}catch(e){return}location.reload()}addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.tagName==="SCRIPT"||t.tagName==="LINK")){if(String(t.src||t.href||"").indexOf("/_next/static/")>-1)r();return}var x=e.error;if(R.test((x&&(x.name+" "+x.message))||e.message||""))r()},true);addEventListener("unhandledrejection",function(e){var x=e.reason;if(x&&R.test((x.name||"")+" "+(x.message||"")))r()})})();`,
           }}
         />
+        {PRELOAD_FONTS.map((f) => (
+          <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
+        ))}
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
         <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
