@@ -744,6 +744,14 @@ export default function BookingManager() {
                     )}
                     <div><strong>მგზავრები:</strong> {selectedBooking.trip?.totalPeople || selectedBooking.people} ადამიანი</div>
                     <div><strong>ფასი:</strong> <strong style={{ color: "#2a6592", fontSize: "1.1rem" }}>₾{selectedBooking.pricing?.totalPrice || selectedBooking.price} GEL</strong></div>
+                    {selectedBooking.pricing?.priceCheck?.status === "mismatch" && (
+                      <div style={{ color: "#b45309" }}>
+                        <strong>⚠️ ფასის შემოწმება:</strong> სერვერის გამოთვლით {selectedBooking.pricing.priceCheck.serverPrice ?? "?"} ₾
+                        {(selectedBooking.pricing.priceCheck.reasons || []).includes("distance_shorter_than_straight_line") &&
+                          ` · მითითებული მანძილი პირდაპირ ხაზზე (~${selectedBooking.pricing.priceCheck.straightKm} კმ) ნაკლებია`}
+                        . დადასტურებამდე გადაამოწმეთ.
+                      </div>
+                    )}
                     {selectedBooking.pricing?.couponCode && (
                       <div style={{ color: "#0284c7" }}><strong>კუპონი:</strong> {selectedBooking.pricing.couponCode} (-{selectedBooking.pricing.discountPercent || 10}%)</div>
                     )}

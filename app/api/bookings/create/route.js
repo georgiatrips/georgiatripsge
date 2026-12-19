@@ -8,6 +8,7 @@ import { VEHICLES, getPrivateVehiclePrices } from "../../../lib/vehicles";
 import { notifyNewBooking } from "../../../lib/server/notifyBooking";
 import { requireAuthenticatedUser } from "../../../lib/server/adminAuth";
 import { isTooLateToBook, tooLateMessage } from "../../../lib/bookingLeadTime";
+import { checkTransferPrice } from "../../../lib/server/transferPriceCheck";
 
 // Free-text fields are capped: an oversized value would bloat the booking
 // document, and a message over Telegram's 4096-character limit is rejected,
@@ -166,6 +167,23 @@ export async function POST(request) {
             durationMinutes: Number(body.duration) || null,
           }
         : null;
+    // The transfer form's price comes from the browser: price it again here
+    // and flag a difference for the team (the total stays what the customer saw).
+    let priceCheck = null;
+    if (transfer) {
+      priceCheck = await checkTransferPrice({
+        vehicle: bookedVehicle,
+        distanceKm: transfer.distanceKm,
+        clientPrice: baseTotalPrice,
+        pickup: transfer.pickup,
+        dropoff: transfer.dropoff,
+      }).catch((err) => {
+        console.error("[bookings/create] transfer price check failed:", err?.message || err);
+        return { status: "unverified", reasons: ["check_failed"] };
+      });
+      if (priceCheck.status === "match") clientPriced = false;
+    }
+
     if (transfer && (transfer.pickup || transfer.dropoff)) {
       // Place names only: the map links stay in the pickup/dropoff fields.
       const placeName = (text) => text.split(" — http")[0].slice(0, 80) || "?";
@@ -259,6 +277,7 @@ export async function POST(request) {
         totalPrice: finalTotalPrice,
         currency: "GEL",
         clientPriced,
+        ...(priceCheck ? { priceCheck } : {}),
       },
 
       source: {
