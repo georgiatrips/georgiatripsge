@@ -195,9 +195,10 @@ export function quoteTransfer(from, to, { distanceKm = null } = {}) {
     return { kind: "fixed", fares, minivan7: p.minivan7 != null ? round10(p.minivan7 * 1.1) : null, slug: null, area: "Batumi zone (+10%)", terrain: [], distanceKm };
   }
 
-  const dist =
-    distanceKm ??
-    estimateRouteDistance(idA ? LOCATION_BY_ID[idA] : { ...a, id: undefined }, idB ? LOCATION_BY_ID[idB] : { ...b, id: undefined })?.distanceKm;
+  // Points off the list get their own ids: estimateRouteDistance reads two
+  // equal ids as "the same place".
+  const asLoc = (id, p) => (id ? LOCATION_BY_ID[id] : { ...p, id: `pt:${p.lat},${p.lng}` });
+  const dist = distanceKm ?? estimateRouteDistance(asLoc(idA, a), asLoc(idB, b))?.distanceKm;
   if (!(dist > 0)) return null;
   const terrain = terrainFor(a, b);
   const c = priceCurves();

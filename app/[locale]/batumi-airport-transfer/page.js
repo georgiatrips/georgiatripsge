@@ -3,9 +3,8 @@ import Link from "next/link";
 import LandingShell from "../../components/site/LandingShell";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata, getLocalizedHref } from "../../lib/siteConfig";
 import { whatsappHref } from "../../lib/shared";
-import { getCachedTransferPricing } from "../../lib/server/cachedData";
-import { getTransferFare } from "../../lib/transfers/pricing";
-import { LOCATION_BY_ID, estimateRouteDistance, formatDuration, isSvanetiRoute } from "../../lib/transfers/routeCalculator";
+import { quoteTransfer } from "../../lib/transfers/transferQuote";
+import { LOCATION_BY_ID, estimateRouteDistance, formatDuration } from "../../lib/transfers/routeCalculator";
 import { calculatorHref, routePagePath, getRoutePage } from "../../lib/transfers/routePages";
 import { VEHICLES } from "../../lib/vehicles";
 import { landingUi } from "../../lib/landingUi";
@@ -32,7 +31,7 @@ export async function generateMetadata({ params }) {
 // to its route page where one exists.
 const DESTINATIONS = [
   { id: "batumi_city", page: "batumi-airport-to-batumi" },
-  { custom: { km: 10, mins: 15 }, names: { en: "Gonio & Kvariati", ka: "გონიო და კვარიათი", ru: "Гонио и Квариати", tr: "Gonio ve Kvariati", ar: "غونيو وكفارياتي" } },
+  { custom: { km: 10, mins: 15, lat: 41.566, lng: 41.572 }, names: { en: "Gonio & Kvariati", ka: "გონიო და კვარიათი", ru: "Гонио и Квариати", tr: "Gonio ve Kvariati", ar: "غونيو وكفارياتي" } },
   { id: "sarpi" },
   { id: "kobuleti" },
   { id: "shekvetili" },
@@ -48,7 +47,7 @@ const DESTINATIONS = [
 
 // Service promises below are the ones this page has always made (meeting in
 // the arrivals hall, flight-delay adjustment). Prices are not written here:
-// they come from the admin tariffs.
+// they come from the owner's price list (transfers/priceList.js).
 const CONTENT = {
   en: {
     metaTitle: "Batumi Airport Transfer (BUS) — Fixed Prices per Car | GeorgiaTrips",
@@ -220,16 +219,13 @@ export default async function BatumiAirportTransferPage({ params }) {
   const c = CONTENT[lang] || CONTENT.en;
   const ui = landingUi(lang);
 
-  // Prices follow the tariffs managed in the admin panel.
-  const pricing = await getCachedTransferPricing();
+  // Prices from the owner's price list (listed routes; Gonio by the Batumi zone rule).
   const airport = LOCATION_BY_ID.batumi_airport;
   const rateRows = DESTINATIONS.map((row) => {
     const loc = row.id ? LOCATION_BY_ID[row.id] : null;
     const distance = loc ? estimateRouteDistance(airport, loc) : { distanceKm: row.custom.km, durationMinutes: row.custom.mins };
-    const isSvaneti = loc ? isSvanetiRoute(null, null, airport, loc) : false;
-    const fares = Object.fromEntries(
-      RATE_VEHICLES.map((key) => [key, getTransferFare(pricing, key, distance.distanceKm, { isSvaneti })])
-    );
+    const quote = quoteTransfer(airport, loc || { lat: row.custom.lat, lng: row.custom.lng }, { distanceKm: distance.distanceKm });
+    const fares = Object.fromEntries(RATE_VEHICLES.map((key) => [key, quote?.fares[key] ?? null]));
     const name = loc ? loc.names[lang] || loc.names.en : row.names[lang] || row.names.en;
     const page = row.page ? getRoutePage(row.page) : null;
     const href = page

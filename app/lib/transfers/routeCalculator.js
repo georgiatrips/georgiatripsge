@@ -1,11 +1,10 @@
 /**
  * GeorgiaTrips Smart Transfer & Route Calculator
  *
- * Locations, known road distances and quote assembly. Prices live in
- * ./pricing.js and are edited from the admin panel (distance bands per vehicle).
+ * Locations and known road distances. Prices: ./transferQuote.js, from the
+ * owner's price list (./priceList.js).
  */
 
-import { TRANSFER_VEHICLE_KEYS, getRatePerKm, getTransferFare } from "./pricing";
 import { VEHICLES } from "../vehicles";
 
 export const TRANSFER_VEHICLES = VEHICLES;
@@ -583,28 +582,4 @@ export function formatDuration(minutes, lang = "ka") {
   if (h === 0) return `${m} mins`;
   if (m === 0) return `~${h} hrs`;
   return `~${h}h ${m}m`;
-}
-
-/**
- * Prices every vehicle for a known route ({ distanceKm, durationMinutes }).
- */
-export function quoteFromRoute(route, pricing, { vehicleKey = "sedan", isSvaneti = false, lang = "ka" } = {}) {
-  if (!route) return null;
-  const { distanceKm, durationMinutes } = route;
-
-  const allVehiclePrices = {};
-  for (const key of TRANSFER_VEHICLE_KEYS) {
-    allVehiclePrices[key] = getTransferFare(pricing, key, distanceKm, { isSvaneti });
-  }
-
-  return {
-    distanceKm,
-    durationMinutes,
-    formattedDuration: formatDuration(durationMinutes, lang),
-    priceGEL: allVehiclePrices[vehicleKey] ?? null,
-    ratePerKm: getRatePerKm(pricing, vehicleKey, distanceKm),
-    isSvaneti,
-    vehicleKey,
-    allVehiclePrices,
-  };
 }

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import LandingShell from "../../../components/site/LandingShell";
 import RouteLinks from "../../../components/transfers/RouteLinks";
-import { getCachedTransferPricing } from "../../../lib/server/cachedData";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata, getLocalizedHref } from "../../../lib/siteConfig";
 import { whatsappHref } from "../../../lib/shared";
 import { landingUi } from "../../../lib/landingUi";
@@ -32,8 +31,7 @@ export async function generateMetadata({ params }) {
   const lang = getRequestLocale(locale);
   const route = getRoutePage(slug);
   if (!route) return {};
-  const pricing = await getCachedTransferPricing();
-  const quote = quoteRoutePage(route, pricing, lang);
+  const quote = quoteRoutePage(route, lang);
   const copy = routeCopy(lang);
   const a = locationName(route.from, lang);
   const b = locationName(route.to, lang);
@@ -53,8 +51,7 @@ export default async function TransferRoutePage({ params }) {
   const route = getRoutePage(slug);
   if (!route) notFound();
 
-  const pricing = await getCachedTransferPricing();
-  const quote = quoteRoutePage(route, pricing, lang);
+  const quote = quoteRoutePage(route, lang);
   if (!quote) notFound();
 
   const copy = routeCopy(lang);
@@ -231,7 +228,7 @@ export default async function TransferRoutePage({ params }) {
         <div className="landing-section-header">
           <h2 className="landing-section-title">{copy.relatedTitle(a)}</h2>
         </div>
-        <RouteLinks routes={[...(reverse ? [reverse] : []), ...related]} lang={lang} pricing={pricing} />
+        <RouteLinks routes={[...(reverse ? [reverse] : []), ...related]} lang={lang} />
         <p className="landing-note">
           <Link href={getLocalizedHref("/transfers", lang)} prefetch={false}>
             {copy.allRoutes} →

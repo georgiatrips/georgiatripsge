@@ -1,17 +1,16 @@
 /**
  * Transfer route landing pages: /<locale>/transfers/<slug>.
  *
- * One page per popular route, built from the same data the calculator uses:
- * road distance and time from routeCalculator's table, fares from the admin
- * tariffs. Each page answers "how far, how long, how much" in its first
+ * One page per popular route: road distance and time from routeCalculator's
+ * table, fares from the owner's price list (priceList.js). Each page answers "how far, how long, how much" in its first
  * paragraph, which is what search engines and AI answers quote.
  *
  * Only routes with a known road distance belong here, so every number on the
  * page is the one the calculator shows. Adding a route = one line below.
  */
 
-import { LOCATION_BY_ID, estimateRouteDistance, formatDuration, isSvanetiRoute, quoteFromRoute } from "./routeCalculator";
-import { TRANSFER_VEHICLE_KEYS } from "./pricing";
+import { LOCATION_BY_ID, estimateRouteDistance, formatDuration } from "./routeCalculator";
+import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS, quoteTransfer } from "./transferQuote";
 
 export const ROUTE_PAGES = [
   // From Batumi — the team's home base
@@ -73,26 +72,29 @@ export function locationName(id, lang) {
 }
 
 /**
- * Distance, time and the fare of every vehicle for a route page, from the
- * same functions the calculator runs. `pricing` is the admin tariff doc.
+ * Distance, time and the fare of every vehicle for a route page: road
+ * distance from the calculator's table, prices from the owner's price list
+ * (transferQuote.js).
  */
-export function quoteRoutePage(route, pricing, lang = "en") {
+export function quoteRoutePage(route, lang = "en") {
   const a = LOCATION_BY_ID[route.from];
   const b = LOCATION_BY_ID[route.to];
   const distance = estimateRouteDistance(a, b);
   if (!distance) return null;
-  const isSvaneti = isSvanetiRoute(null, null, a, b);
-  const quote = quoteFromRoute(distance, pricing, { isSvaneti, lang });
+  const quote = quoteTransfer(a, b, { distanceKm: distance.distanceKm });
   const fares = {};
-  for (const key of TRANSFER_VEHICLE_KEYS) fares[key] = quote.allVehiclePrices[key];
+  for (const key of TRANSFER_VEHICLE_KEYS) fares[key] = quote?.fares[key] ?? null;
   const known = Object.values(fares).filter((f) => f != null);
   return {
     km: distance.distanceKm,
     minutes: distance.durationMinutes,
     // formatDuration marks longer trips with "~"; the copy already says "about".
     duration: formatDuration(distance.durationMinutes, lang).replace(/^~/, ""),
-    isSvaneti,
+    // The listed prices already include mountain roads.
+    isSvaneti: false,
+    kind: quote?.kind || null,
     fares,
+    minivan7: quote?.minivan7 ?? null,
     minFare: known.length ? Math.min(...known) : null,
     maxFare: known.length ? Math.max(...known) : null,
   };
