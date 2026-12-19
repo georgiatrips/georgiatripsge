@@ -10,9 +10,8 @@
 // coordinates (pickup/dropoff "… — https://maps.google.com/?q=lat,lng"), a
 // distance shorter than the straight line between them cannot be right.
 
-import { getCachedTransferPricing } from "./cachedData";
-import { getTransferFare, TRANSFER_VEHICLE_KEYS } from "../transfers/pricing";
-import { isSvanetiRoute } from "../transfers/routeCalculator";
+import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS, quoteTransfer } from "../transfers/transferQuote";
+import { findLocation } from "../transfers/routeCalculator";
 
 const COORDS = /[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/;
 
@@ -37,9 +36,9 @@ export function straightKm(a, b) {
  *   status "match"      the server's fare equals the one sent
  *          "mismatch"   it differs, or the distance cannot be right
  *          "unverified" not enough data to price it again
- * `pricing` is for tests; by default the cached public tariffs.
+ * Prices come from the owner's price list (transferQuote.js), as in the form.
  */
-export async function checkTransferPrice({ vehicle, distanceKm, clientPrice, pickup, dropoff }, pricing) {
+export async function checkTransferPrice({ vehicle, distanceKm, clientPrice, pickup, dropoff }) {
   const reasons = [];
   const km = Number(distanceKm);
   const sent = Number(clientPrice) || 0;
@@ -54,14 +53,10 @@ export async function checkTransferPrice({ vehicle, distanceKm, clientPrice, pic
   // A road is never shorter than the straight line (5% for rounding and pins).
   if (straight != null && km < straight * 0.95) reasons.push("distance_shorter_than_straight_line");
 
-  const tariffs = pricing || (await getCachedTransferPricing());
-  // Like the form: a map place by its coordinates (its label ends with the
-  // region, and "Mingrelia-Upper Svaneti" also covers Zugdidi), a listed
-  // place by its name.
-  const svaneti = (text, point) =>
-    point ? isSvanetiRoute("", "", point, null) : isSvanetiRoute(String(text || "").split(" — http")[0], "", null, null);
-  const isSvaneti = svaneti(pickup, a) || svaneti(dropoff, b);
-  const serverPrice = getTransferFare(tariffs, vehicle, km, { isSvaneti });
+  // Like the form: a map place by its coordinates, a listed place by its name.
+  const place = (text, point) => point || findLocation(String(text || "").split(" — http")[0]);
+  const quote = quoteTransfer(place(pickup, a), place(dropoff, b), { distanceKm: km });
+  const serverPrice = quote?.fares[vehicle] ?? null;
   if (serverPrice == null) return { ...base, status: "unverified", reasons: [...reasons, "no_tariff"] };
   if (serverPrice !== sent) reasons.push("price_differs");
 

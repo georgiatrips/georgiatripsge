@@ -1918,6 +1918,13 @@
   border-top: 2px dashed var(--gt-line-strong);
 }
 
+.tf-price-note {
+  margin: -0.3rem 1.3rem 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--gt-ink-2);
+}
+
 .tf-price-label {
   font-size: 0.9rem;
   font-weight: 600;

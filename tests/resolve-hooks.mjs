@@ -8,6 +8,10 @@ export async function resolve(specifier, context, next) {
   if (specifier === "server-only" || specifier === "client-only") {
     return { url: "data:text/javascript,export{}", shortCircuit: true };
   }
+  // The bundler reads JSON imports as data; Node wants the attribute.
+  if (specifier.endsWith(".json")) {
+    return { ...(await next(specifier, { ...context, importAttributes: { type: "json" } })), importAttributes: { type: "json" } };
+  }
   try {
     return await next(specifier, context);
   } catch (err) {

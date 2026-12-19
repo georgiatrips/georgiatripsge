@@ -18,10 +18,8 @@ import {
   LOCATION_BY_ID,
   TRANSFER_VEHICLES,
   estimateRouteDistance,
-  isSvanetiRoute,
-  quoteFromRoute,
 } from "../../lib/transfers/routeCalculator";
-import { TRANSFER_VEHICLE_KEYS, toPublicPricing } from "../../lib/transfers/pricing";
+import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS, quoteForCalculator } from "../../lib/transfers/transferQuote";
 
 // Leaflet needs window and is only wanted on this page, so it loads on its own.
 const TransferMap = dynamic(() => import("./TransferMap"), {
@@ -53,10 +51,9 @@ function formatTripDate(iso, lang) {
   }
 }
 
-export default function TransfersClient({ pricing: pricingProp, children }) {
+export default function TransfersClient({ children }) {
   const { t, lang, isEnglish } = useLanguage();
   const { currency, format: formatCurrency } = useCurrency();
-  const pricing = useMemo(() => pricingProp || toPublicPricing(null), [pricingProp]);
 
   const [openField, setOpenField] = useState(null); // "pickup" | "dropoff" | null
   const [mapRoutes, setMapRoutes] = useState({}); // routeKey -> route | "error"
@@ -143,16 +140,15 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
           ? staticRoute
           : null;
 
-  // Map labels end with the region ("Mingrelia-Upper Svaneti" also covers
-  // Zugdidi), so only the place name and its coordinates decide Svaneti.
-  const isSvaneti =
-    pickupPoint && dropoffPoint ? isSvanetiRoute(from.name, to.name, pickupPoint, dropoffPoint) : false;
-
+  // Prices from the owner's price list: a listed route at its fixed price,
+  // any other trip estimated from it ("~"), a few areas by the team only.
   const quote = useMemo(
-    () => quoteFromRoute(route, pricing, { vehicleKey: selectedVehicleKey, isSvaneti, lang }),
+    () => quoteForCalculator(pickupPoint, dropoffPoint, route, { vehicleKey: selectedVehicleKey, lang }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [route?.distanceKm, route?.durationMinutes, pricing, selectedVehicleKey, isSvaneti, lang]
+    [pickupPoint?.lat, pickupPoint?.lng, pickupPoint?.id, dropoffPoint?.lat, dropoffPoint?.lng, dropoffPoint?.id, route?.distanceKm, route?.durationMinutes, selectedVehicleKey, lang]
   );
+  const approx = quote?.kind === "estimate" ? "~" : "";
+  const priceText = (price) => (price != null ? `${approx}${price} ₾` : "—");
 
   // Close the open dropdown on an outside click / tap.
   useEffect(() => {
@@ -232,6 +228,9 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
       distance: "მანძილი",
       estTime: "სავარაუდო დრო",
       totalPrice: "სრული ღირებულება",
+      estimateNote: "ფასი მიახლოებითია, საბოლოო ფასს გუნდი დაგიდასტურებთ.",
+      operatorNote: "ამ მიმართულებაზე ფასს გუნდი გეტყვით — მოგვწერეთ WhatsApp-ზე.",
+      notServedNote: "ამ მიმართულებით ტრანსფერს არ ვახორციელებთ.",
       swap: "ადგილების გაცვლა",
       pickupSearchPlaceholder: "აეროპორტი, სასტუმრო, მისამართი ან ნებისმიერი ადგილი...",
       dropoffSearchPlaceholder: "ჩაწერეთ ნებისმიერი ადგილი: სოფელი, სასტუმრო, მისამართი...",
@@ -274,6 +273,9 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
       distance: "Distance",
       estTime: "Estimated Time",
       totalPrice: "Total Fare",
+      estimateNote: "Approximate price; the team confirms the final price.",
+      operatorNote: "The team gives the price for this destination — message us on WhatsApp.",
+      notServedNote: "We do not run transfers to this area.",
       swap: "Swap Locations",
       pickupSearchPlaceholder: "Airport, hotel, address or any place...",
       dropoffSearchPlaceholder: "Type any place: village, hotel, address...",
@@ -316,6 +318,9 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
       distance: "Расстояние",
       estTime: "Время в пути",
       totalPrice: "Итоговая стоимость",
+      estimateNote: "Цена примерная, окончательную цену подтвердит команда.",
+      operatorNote: "Цену для этого направления сообщит команда — напишите нам в WhatsApp.",
+      notServedNote: "В этот район трансферы не выполняются.",
       swap: "Поменять местами",
       pickupSearchPlaceholder: "Аэропорт, отель, адрес или любое место...",
       dropoffSearchPlaceholder: "Введите любое место: село, отель, адрес...",
@@ -358,6 +363,9 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
       distance: "Mesafe",
       estTime: "Tahmini Süre",
       totalPrice: "Toplam Ücret",
+      estimateNote: "Fiyat yaklaşıktır; kesin fiyatı ekibimiz onaylar.",
+      operatorNote: "Bu yön için fiyatı ekibimiz bildirir — bize WhatsApp'tan yazın.",
+      notServedNote: "Bu bölgeye transfer yapmıyoruz.",
       swap: "Konumları Değiştir",
       pickupSearchPlaceholder: "Havalimanı, otel, adres veya herhangi bir yer...",
       dropoffSearchPlaceholder: "Herhangi bir yer yazın: köy, otel, adres...",
@@ -400,6 +408,9 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
       distance: "المسافة",
       estTime: "الوقت المقدر",
       totalPrice: "السعر الإجمالي",
+      estimateNote: "السعر تقريبي، ويؤكد فريقنا السعر النهائي.",
+      operatorNote: "يحدد فريقنا السعر لهذه الوجهة — راسلنا عبر واتساب.",
+      notServedNote: "لا نقدم خدمة النقل إلى هذه المنطقة.",
       swap: "تبديل الوجهات",
       pickupSearchPlaceholder: "مطار، فندق، عنوان أو أي مكان...",
       dropoffSearchPlaceholder: "اكتب أي مكان: قرية، فندق، عنوان...",
@@ -519,7 +530,7 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
           `📏 *Estimated Distance:* ${distanceText}`,
           `⏱️ *Estimated Duration:* ${durationText}`,
           `🚘 *Vehicle:* ${selectedVehicleName}`,
-          `💰 *Total Price:* ~${calculatedFare} GEL`,
+          `💰 *Total Price:* ${approx}${calculatedFare} GEL`,
           `📅 *Date:* ${transferDate || "By agreement"}`,
           `⏰ *Time:* ${transferTime.trim() || "By agreement"}`,
           `👥 *Passengers:* ${passengerCount} travelers`,
@@ -536,7 +547,7 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
           `📏 *Расстояние:* ${distanceText}`,
           `⏱️ *Время в пути:* ${durationText}`,
           `🚘 *Автомобиль:* ${selectedVehicleName}`,
-          `💰 *Стоимость:* ~${calculatedFare} GEL`,
+          `💰 *Стоимость:* ${approx}${calculatedFare} GEL`,
           `📅 *Дата:* ${transferDate || "По договоренности"}`,
           `⏰ *Время:* ${transferTime.trim() || "По договоренности"}`,
           `👥 *Пассажиры:* ${passengerCount} чел.`,
@@ -553,7 +564,7 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
           `📏 *Mesafe:* ${distanceText}`,
           `⏱️ *Süre:* ${durationText}`,
           `🚘 *Araç:* ${selectedVehicleName}`,
-          `💰 *Ücret:* ~${calculatedFare} GEL`,
+          `💰 *Ücret:* ${approx}${calculatedFare} GEL`,
           `📅 *Tarih:* ${transferDate || "Anlaşmaya göre"}`,
           `⏰ *Saat:* ${transferTime.trim() || "Anlaşmaya göre"}`,
           `👥 *Yolcu Sayısı:* ${passengerCount} kişi`,
@@ -570,7 +581,7 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
           `📏 *المسافة:* ${distanceText}`,
           `⏱️ *الوقت المقدر:* ${durationText}`,
           `🚘 *نوع السيارة:* ${selectedVehicleName}`,
-          `💰 *التكلفة الإجمالية:* ~${calculatedFare} GEL`,
+          `💰 *التكلفة الإجمالية:* ${approx}${calculatedFare} GEL`,
           `📅 *التاريخ:* ${transferDate || "بالاتفاق"}`,
           `⏰ *الوقت:* ${transferTime.trim() || "بالاتفاق"}`,
           `👥 *عدد الركاب:* ${passengerCount} أشخاص`,
@@ -586,7 +597,7 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
           `📏 *მანძილი:* ${distanceText}`,
           `⏱️ *მგზავრობის დრო:* ${durationText}`,
           `🚘 *ავტომობილი:* ${selectedVehicleName}`,
-          `💰 *სრული ღირებულება:* ~${calculatedFare} GEL`,
+          `💰 *სრული ღირებულება:* ${approx}${calculatedFare} GEL`,
           `📅 *თარიღი:* ${transferDate || "შეთანხმებით"}`,
           `⏰ *დრო:* ${transferTime.trim() || "შეთანხმებით"}`,
           `👥 *მგზავრები:* ${passengerCount} ადამიანი`,
@@ -787,10 +798,8 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
                         <span className="tf-v-price">
                           {routeLoading ? (
                             <span className="tf-skel tf-skel--tile-price" aria-hidden="true" />
-                          ) : calculatedPrice != null ? (
-                            `~${calculatedPrice} ₾`
                           ) : (
-                            "—"
+                            priceText(calculatedPrice)
                           )}
                         </span>
                       </button>
@@ -951,13 +960,18 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
                     <span className="tf-skel tf-skel--price" aria-hidden="true" />
                   ) : (
                     <span key={`${quote?.priceGEL}-${selectedVehicleKey}`} className="tf-price">
-                      <span className="tf-price-val">{quote?.priceGEL != null ? `~${quote.priceGEL} ₾` : "—"}</span>
+                      <span className="tf-price-val">{priceText(quote?.priceGEL)}</span>
                       {quote?.priceGEL != null && currency !== "GEL" && (
                         <span className="tf-price-alt">≈ {formatCurrency(quote.priceGEL, lang)}</span>
                       )}
                     </span>
                   )}
                 </div>
+                {!routeLoading && quote?.kind && quote.kind !== "fixed" ? (
+                  <p className="tf-price-note">
+                    {quote.kind === "estimate" ? ui.estimateNote : quote.kind === "operator" ? ui.operatorNote : ui.notServedNote}
+                  </p>
+                ) : null}
 
                 {/* SUBMIT BUTTON */}
                 <div className="tf-submit-wrap">
@@ -1028,7 +1042,7 @@ export default function TransfersClient({ pricing: pricingProp, children }) {
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.8rem", paddingTop: "0.8rem", borderTop: "1px solid var(--gt-line)" }}>
                       <div>
                         <span style={{ fontSize: "0.75rem", color: "var(--gt-muted)", display: "block" }}>{ui.totalPrice}</span>
-                        <span style={{ fontSize: "1.25rem", fontWeight: 900, color: "var(--gt-ink)" }}>{calculatedPrice != null ? `~${calculatedPrice} ₾` : "—"}</span>
+                        <span style={{ fontSize: "1.25rem", fontWeight: 900, color: "var(--gt-ink)" }}>{priceText(calculatedPrice)}</span>
                       </div>
                       <button
                         type="button"

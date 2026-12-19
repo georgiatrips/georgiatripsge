@@ -118,7 +118,7 @@ export function transferRulesText() {
     `- Rides inside Batumi (10–15 km): ${routeFaresText(BATUMI_CITY_PRICES)}.`,
     `- Never give a price yourself for ${OPERATOR_ONLY_AREAS.join(", ")}: prices there change and in winter the roads close; a manager answers (needsOperator).`,
     `- Not served: ${NOT_SERVED_AREAS.join(", ")}. Crossing a border (Turkey, Armenia, Azerbaijan): a manager answers; we drive to the border (e.g. Sarpi).`,
-    "- A route or vehicle with no price below: do not estimate and do not use any per-km rate; say a manager will send the exact price (needsOperator).",
+    "- A route that is not listed: if the data has an estimate for it (\"Transfer prices for the places named in this chat\"), give that estimate as an approximate price and say the team confirms the final price (needsOperator). With no estimate: never work one out yourself; say a manager will send the exact price (needsOperator).",
     "- For a total over 500 ₾ say the team confirms the final price.",
   ].join("\n");
 }

@@ -35,6 +35,7 @@
 // ("ai".learned with learnedApprovedAt) are used in replies.
 
 import { buildSiteBrief } from "./siteBrief";
+import { tripPricesText } from "../transfers/tripEstimate";
 import { publishedKnowledgeText } from "../ai/knowledge.ts";
 import { sendTelegram } from "./notifyBooking";
 import { SITE_URL } from "../siteConfig";
@@ -359,6 +360,15 @@ async function briefWithKnowledge() {
   return knowledge ? `${full}\n## Knowledge base (approved by the owner)\n${knowledge}\n` : full;
 }
 
+// The brief plus the price of the trip the customer is asking about: the
+// owner's listed price, or an estimate drawn from the price list for a route
+// that is not listed (transfers/tripEstimate.js).
+function withTripPrices(brief, messages) {
+  const recent = messages.filter((m) => m.direction === "in" && m.text).slice(-3).map((m) => m.text);
+  const trips = tripPricesText(recent);
+  return trips ? `${brief}\n${trips}\n` : brief;
+}
+
 function systemPrompt(channel, brief, { instructions = "", learned = "", learnedActive = false, examples = [] } = {}) {
   const today = new Date().toLocaleString("en-GB", { timeZone: "Asia/Tbilisi", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   let prompt = RULES.replace("{CHANNEL}", CHANNEL_LABELS[channel]).replace("{TODAY}", today).replace("{BRIEF}", brief);
@@ -677,7 +687,7 @@ export async function testAi(question) {
   if (!aiReady()) throw new Error("Vercel-ში არც GEMINI_API_KEY არის და არც GROQ_API_KEY.");
   const started = Date.now();
   try {
-    const [brief, settings, pairs] = await Promise.all([
+    const [baseBrief, settings, pairs] = await Promise.all([
       briefWithKnowledge(),
       getAiSettings(),
       LEARNING ? teamReplies() : approvedExamples().catch(() => []),
@@ -690,6 +700,7 @@ export async function testAi(question) {
       return { direction: ours ? "out" : "in", text: part.trim().replace(/^AI:\s*/i, ""), timestamp: i };
     });
     const customerText = messages.filter((m) => m.direction === "in").map((m) => m.text).join("\n");
+    const brief = withTripPrices(baseBrief, messages);
     const examples = pickExamples(pairs, customerText, "");
     const { out: answer, model } = await generate(
       systemPrompt("whatsapp", brief, { ...settings, examples }) + chatSoFar(messages),
@@ -1016,11 +1027,12 @@ async function answerChat(channel, id) {
     if (fixed.intent !== "greeting" || neverAnswered) return deliver(fixed.reply);
   }
 
-  const [brief, pairs, request] = await Promise.all([
+  const [baseBrief, pairs, request] = await Promise.all([
     briefWithKnowledge(),
     LEARNING ? teamReplies().catch(() => []) : approvedExamples().catch(() => []),
     findOpenRequest(channel, id).catch(() => null),
   ]);
+  const brief = withTripPrices(baseBrief, messages);
   const examples = pickExamples(pairs, customerText, id);
   const system = systemPrompt(channel, brief, { ...settings, examples }) + chatSoFar(messages, conversation, request);
   let { out } = await generate(system, toContents(messages));

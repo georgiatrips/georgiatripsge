@@ -8,6 +8,7 @@ import { COMPANY_PROFILE } from "../companyProfile";
 import { getPrivateVehiclePrices as getPrices, VEHICLE_KEYS, VEHICLES as VEHICLE_SPECS } from "../vehicles";
 import { ROUTE_PAGES, locationName, routePagePath } from "../transfers/routePages";
 import { PRICE_LIST_VERSION, ROUTE_PRICES, routeFaresText, transferRulesText } from "../transfers/priceList";
+import { tripPricesText } from "../transfers/tripEstimate";
 import { articleCards, articlePath } from "../blog";
 import { entryText, LANGS, type KnowledgeEntry } from "./knowledgeEntry.ts";
 import { getPublishedEntries } from "./knowledgeStore.ts";
@@ -207,7 +208,12 @@ export async function knowledgeFor(turns: ChatTurn[]): Promise<RetrievalResult> 
   const index = await getKnowledgeIndex();
   const userTexts = turns.filter((t) => t.role === "user").map((t) => t.text).reverse();
   const queries = userTexts.slice(0, 3).map((text, i) => ({ text, weight: i === 0 ? 1 : i === 1 ? 0.5 : 0.25 }));
-  return retrieve(index, queries);
+  const result = retrieve(index, queries);
+  // A trip between places the customer named: its price from the owner's
+  // list, or an estimate drawn from it when the route is not listed.
+  const trips = tripPricesText(userTexts.slice(0, 3).reverse());
+  if (!trips) return result;
+  return { text: `${result.text}\n\n${trips}`, chunks: [...result.chunks, { id: "transfer:trip", kind: "transfer", score: -1 }] };
 }
 
 // Published entries as plain text, for the inbox assistant's prompt
