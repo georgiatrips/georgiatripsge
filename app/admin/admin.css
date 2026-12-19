@@ -1700,3 +1700,30 @@
 .pqm-link { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .pqm-link input { flex: 1 1 320px; padding: 0.45rem 0.55rem; border: 1px solid #cfd8e1; border-radius: 8px; font-family: ui-monospace, monospace; font-size: 0.82rem; }
 .pqm-actions { display: flex; gap: 0.4rem; margin-top: 0.6rem; flex-wrap: wrap; }
+
+/* AI ასისტენტი (AssistantManager.js) */
+.aim label { display: grid; gap: 0.25rem; font-size: 0.86rem; color: #34434f; margin-bottom: 0.6rem; }
+.aim input:not([type="checkbox"]), .aim select, .aim textarea { padding: 0.45rem 0.55rem; border: 1px solid #cfd8e1; border-radius: 8px; font: inherit; font-size: 0.9rem; }
+.aim textarea { resize: vertical; }
+.aim-row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; }
+.aim .aim-check { display: flex; align-items: center; gap: 0.4rem; }
+.aim-tabs, .aim-langs { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.aim-tabs button, .aim-langs button { border: 1px solid #cfd8e1; background: #f6f8fa; border-radius: 99px; padding: 0.3rem 0.75rem; font-size: 0.82rem; cursor: pointer; }
+.aim-tabs button.is-active, .aim-langs button.is-active { background: #2a6592; border-color: #2a6592; color: #fff; }
+.aim-tabs .aim-new { margin-inline-start: auto; border-radius: 8px; }
+.aim-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.aim-list li { border: 1px solid #eef2f5; border-radius: 10px; padding: 0.7rem 0.8rem; }
+.aim-item-head { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.aim-item-text { margin: 0.35rem 0; font-size: 0.86rem; color: #34434f; white-space: pre-wrap; }
+.aim-tag { font-size: 0.72rem; background: #eef2f5; color: #4a5a68; border-radius: 99px; padding: 0.1rem 0.5rem; }
+.aim-tag.is-pinned { background: #fff4d6; color: #8a6100; }
+.aim-chat { max-height: 460px; overflow-y: auto; display: grid; gap: 0.6rem; padding: 0.6rem; background: #f6f8fa; border-radius: 10px; margin-bottom: 0.6rem; }
+.aim-msg { display: grid; gap: 0.2rem; }
+.aim-msg.is-user { justify-items: end; }
+.aim-bubble { max-width: 85%; padding: 0.5rem 0.7rem; border-radius: 12px; background: #fff; border: 1px solid #e3e8ee; font-size: 0.9rem; white-space: pre-wrap; }
+.aim-msg.is-user .aim-bubble { background: #2a6592; border-color: #2a6592; color: #fff; }
+.aim-msg.is-error .aim-bubble { background: #fdecea; border-color: #f5c2bd; color: #a12b1f; }
+.aim-meta { font-size: 0.74rem; color: #5d6d7a; max-width: 85%; }
+.aim-meta details { margin-top: 0.15rem; word-break: break-word; }
+.aim-input { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.aim-input input { flex: 1 1 260px; }

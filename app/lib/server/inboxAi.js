@@ -29,6 +29,7 @@
 // ("ai".learned with learnedApprovedAt) are used in replies.
 
 import { buildSiteBrief } from "./siteBrief";
+import { publishedKnowledgeText } from "../ai/knowledge.ts";
 import { sendTelegram } from "./notifyBooking";
 import { SITE_URL } from "../siteConfig";
 import {
@@ -254,6 +255,19 @@ function similarity(a, b) {
 }
 
 // `learned` counts only once the owner has approved the notes (learnedActive).
+// The site brief plus the published entries of the admin knowledge base
+// (admin → "AI ასისტენტი"), the same ones the website assistant uses.
+async function briefWithKnowledge() {
+  const [brief, knowledge] = await Promise.all([
+    buildSiteBrief(),
+    publishedKnowledgeText().catch((err) => {
+      console.error("[inbox ai] knowledge base not loaded:", err?.message || err);
+      return "";
+    }),
+  ]);
+  return knowledge ? `${brief}\n## Knowledge base (approved by the owner)\n${knowledge}\n` : brief;
+}
+
 function systemPrompt(channel, brief, { instructions = "", learned = "", learnedActive = false, examples = [] } = {}) {
   const today = new Date().toLocaleString("en-GB", { timeZone: "Asia/Tbilisi", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   let prompt = RULES.replace("{CHANNEL}", CHANNEL_LABELS[channel]).replace("{TODAY}", today).replace("{BRIEF}", brief);
@@ -581,7 +595,7 @@ export async function testAi(question) {
   if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY არ არის Vercel-ში.");
   const started = Date.now();
   try {
-    const [brief, settings, pairs] = await Promise.all([buildSiteBrief(), getAiSettings(), teamReplies()]);
+    const [brief, settings, pairs] = await Promise.all([briefWithKnowledge(), getAiSettings(), teamReplies()]);
     const briefMs = Date.now() - started;
     const text = String(question || "").trim().slice(0, 4000) || "გამარჯობათ, ტურები გაქვთ საქართველოში?";
     // A whole chat can be tested: parts split by "---" lines, ours start with "AI:".
@@ -772,7 +786,7 @@ async function answerChat(channel, id) {
     .filter((m) => m.direction === "in")
     .map((m) => m.text)
     .join("\n");
-  const [brief, pairs] = await Promise.all([buildSiteBrief(), teamReplies().catch(() => [])]);
+  const [brief, pairs] = await Promise.all([briefWithKnowledge(), teamReplies().catch(() => [])]);
   const examples = pickExamples(pairs, customerText, id);
   const system = systemPrompt(channel, brief, { ...settings, examples }) + chatSoFar(messages, conversation);
   let { out } = await generate(system, toContents(messages));
