@@ -26,6 +26,8 @@ const CATEGORY_LABELS = {
   other: "✉️ სხვა",
 };
 
+const KIND_LABELS = { booking: "📅 ჯავშანი", review: "⭐ შეფასება" };
+
 const when = (ms) =>
   new Date(ms).toLocaleString("ka-GE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
@@ -37,7 +39,9 @@ function MailCard({ mail, account, onDone }) {
       <header className="mlr-card-head">
         <span className={`mlr-level is-${level.tone}`}>{level.label}</span>
         <span className={`mlr-cat${mail.customer ? " is-customer" : ""}`} title={mail.customerWhy || ""}>
-          {mail.customer ? "🧳 კლიენტი → inbox" : CATEGORY_LABELS[mail.category] || CATEGORY_LABELS.other}
+          {mail.customer
+            ? "🧳 კლიენტი → inbox"
+            : KIND_LABELS[mail.kind] || CATEGORY_LABELS[mail.category] || CATEGORY_LABELS.other}
         </span>
         {mail.folder && mail.folder !== "Inbox" && <span className="mlr-cat">{mail.folder === "Spam" ? "სპამიდან" : "რეკლამებიდან"}</span>}
         {mail.deadline && <span className="mlr-deadline">⏰ {mail.deadline}</span>}
@@ -87,7 +91,6 @@ export default function MailManager() {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
-  const [showLow, setShowLow] = useState(false);
   const [showDone, setShowDone] = useState(false);
 
   const sync = useCallback(async () => {
@@ -196,8 +199,6 @@ export default function MailManager() {
     const byTime = (a, b) => b.receivedAt - a.receivedAt;
     return {
       high: open.filter((m) => m.importance === 3).sort(byTime),
-      medium: open.filter((m) => m.importance === 2).sort(byTime),
-      low: open.filter((m) => m.importance <= 1).sort(byTime),
       done: (data?.mails || []).filter((m) => m.done).sort(byTime),
     };
   }, [data]);
@@ -259,6 +260,7 @@ export default function MailManager() {
         <span className="phs-muted">
           {data?.email && `${data.email} · `}
           {data?.lastSyncAt ? `ბოლოს შემოწმდა: ${when(data.lastSyncAt)}` : "ჯერ არ შემოწმებულა"}
+          {connected && (data?.push ? " · ⚡ ახალი მეილი წამებში იკითხება" : " · ახალი მეილები მოწმდება ყოველ 20 წუთში")}
         </span>
         {connected && (
           <button type="button" className="admin-btn-ghost" onClick={connect}>
@@ -283,28 +285,14 @@ export default function MailManager() {
       {note && <p className="phs-hint">{note}</p>}
       {(error || data?.lastError) && <div className="phs-error">{error || data.lastError}</div>}
 
-      {connected && !data.mails.length && !syncing && <div className="phs-empty">მეილები ჯერ არ არის წაკითხული.</div>}
+      {connected && !groups.high.length && !syncing && (
+        <div className="phs-empty">მნიშვნელოვანი მეილი არ არის: ახალი ჯავშანი, შეფასება ან კლიენტის მეილი აქ გამოჩნდება.</div>
+      )}
 
       {groups.high.length > 0 && (
         <section className="mlr-section">
           <h2 className="mlr-heading is-high">🔴 მნიშვნელოვანი — საჭიროა თქვენი ყურადღება ({groups.high.length})</h2>
           <div className="mlr-list">{list(groups.high)}</div>
-        </section>
-      )}
-
-      {groups.medium.length > 0 && (
-        <section className="mlr-section">
-          <h2 className="mlr-heading">🟡 საშუალო ({groups.medium.length})</h2>
-          <div className="mlr-list">{list(groups.medium)}</div>
-        </section>
-      )}
-
-      {groups.low.length > 0 && (
-        <section className="mlr-section">
-          <button type="button" className="mlr-toggle" onClick={() => setShowLow((v) => !v)} aria-expanded={showLow}>
-            {showLow ? "▾" : "▸"} ⚪ ნაკლებად მნიშვნელოვანი — რეკლამა, ავტომატური შეტყობინებები ({groups.low.length})
-          </button>
-          {showLow && <div className="mlr-list">{list(groups.low)}</div>}
         </section>
       )}
 
@@ -318,7 +306,9 @@ export default function MailManager() {
       )}
 
       <p className="phs-hint">
-        შეჯამებას AI წერს და შეიძლება შეცდეს — გადახდამდე ან პასუხამდე თვითონ მეილი გახსენით. კლიენტების მეილებს
+        აქ ჩანს მხოლოდ ჯავშნები (GetYourGuide, Viator და სხვა საიტებიდან), შეფასებები და კლიენტების მეილები. დანარჩენი
+        (GetTransfer-ის შეთავაზებები, რეკლამა, შეტყობინებები) იმალება, Gmail-ში კი რჩება. შეჯამებას AI წერს და შეიძლება
+        შეცდეს — პასუხამდე თვითონ მეილი გახსენით. კლიენტების მეილებს
         (შეკვეთები, კითხვები ტურებზე) AI არჩევს სპონსორებისა და რეკლამისგან, სპამის საქაღალდიდანაც, და გადააქვს „მიმოწერაში“,
         სადაც მათ AI ასისტენტი პასუხობს იმავე Gmail-ის მიმოწერაში. საიტი მეილებს არ შლის და არ ცვლის.
       </p>
