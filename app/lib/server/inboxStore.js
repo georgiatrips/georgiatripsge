@@ -503,6 +503,18 @@ export async function getConfig(key) {
   return rows[0]?.value || null;
 }
 
+// Sets value[field][id] = entry without touching the other entries (two
+// people may save different answers of one form at the same time).
+export async function setConfigEntry(key, field, id, entry) {
+  await query(
+    `insert into inbox_config (key, value) values ($1, jsonb_build_object($2::text, jsonb_build_object($3::text, $4::jsonb)))
+     on conflict (key) do update set
+       value = inbox_config.value || jsonb_build_object($2::text, coalesce(inbox_config.value -> $2::text, '{}'::jsonb) || jsonb_build_object($3::text, $4::jsonb)),
+       updated_at = now()`,
+    [key, field, id, JSON.stringify(entry)]
+  );
+}
+
 // Merges `patch` into the stored value (`replace` overwrites it instead).
 export async function setConfig(key, patch, { replace = false } = {}) {
   await query(

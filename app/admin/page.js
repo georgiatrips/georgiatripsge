@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { BarChartIcon, BedIcon, CameraIcon, CarIcon, ClipboardIcon, GlobeIcon, LocationIcon, MailIcon, MessageIcon, MessengerIcon, MountainIcon, RouteIcon, TicketIcon } from "../components/Icons";
+import { BarChartIcon, BedIcon, CameraIcon, CarIcon, ClipboardIcon, GlobeIcon, LocationIcon, MailIcon, MessageIcon, MessengerIcon, MountainIcon, TicketIcon } from "../components/Icons";
 import DatePicker from "../components/DatePicker";
 import { GEORGIA_REGIONS } from "../lib/placesMeta";
 import { listPlaces } from "../lib/placesFirestore";
@@ -21,11 +21,10 @@ import BookingManager from "./BookingManager";
 import TransferPricingManager from "./TransferPricingManager";
 import TransferPlacesManager from "./TransferPlacesManager";
 import InboxManager from "./InboxManager";
-import GetTransferManager from "./GetTransferManager";
-import TourTransfersManager from "./TourTransfersManager";
 import MarketplaceManager from "./MarketplaceManager";
 import PhotoSearchManager from "./PhotoSearchManager";
 import MailManager from "./MailManager";
+import PricingQuestionnaireManager from "./PricingQuestionnaireManager";
 import { collection, getCountFromServer, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { WA_CONNECT_STATE } from "../lib/whatsappConfig";
@@ -963,10 +962,9 @@ export default function AdminPage() {
         { key: "bookings", label: "ჯავშნები", Icon: ClipboardIcon, badge: pendingBookingsCount > 0 ? { text: String(pendingBookingsCount), tone: "warn" } : null },
         { key: "inbox", label: "შეტყობინებები", Icon: MessengerIcon, badge: unreadChatsCount > 0 ? { text: String(unreadChatsCount), tone: "warn" } : null },
         { key: "mail", label: "მეილები", Icon: MailIcon },
-        { key: "gettransfer", label: "GetTransfer", Icon: CarIcon },
-        { key: "tourTransfers", label: "ტურტრანსფერები", Icon: RouteIcon },
         { key: "coupons", label: "კუპონები", Icon: TicketIcon },
         { key: "transfers", label: "ტრანსფერის ფასები", Icon: CarIcon },
+        { key: "pricingForm", label: "ფასების კითხვარი", Icon: ClipboardIcon },
         { key: "transferPlaces", label: "ტრანსფერის ლოკაციები", Icon: LocationIcon },
       ],
     },
@@ -989,10 +987,9 @@ export default function AdminPage() {
     bookings: ["ჯავშნები", "ახალი მოთხოვნები, დადასტურება და სტატუსები."],
     inbox: ["შეტყობინებები", "WhatsApp, Messenger და Instagram ერთად — ყოველ ჩატს აწერია, საიდან მოგვწერეს."],
     mail: ["მეილები", "Gmail-ის შემოსული წერილები ქართულად შეჯამებული: რა არის, რას გვთხოვენ, რატომ არის მნიშვნელოვანი და რა გავაკეთოთ — მნიშვნელოვანი ზემოთ."],
-    tourTransfers: ["ტურტრანსფერები", "GetTransfer-ის შეკვეთები, რომლებსაც ერთი მანქანა ერთად ან მიყოლებით შეასრულებს — ცარიელი გზის გარეშე."],
-    gettransfer: ["GetTransfer", "GetTransfer-ის შეკვეთები ფასებით — ოფერს აქედან აგზავნი, გაფართოება GT Sync მას GetTransfer-ზე დადებს."],
     coupons: ["კუპონები", "ფასდაკლების კოდები და IP შეზღუდვები."],
     transfers: ["ტრანსფერის ფასები", "ფასები მანძილისა და ავტომობილის მიხედვით."],
+    pricingForm: ["ფასების კითხვარი", "ტრანსფერის ფასების კითხვარი: ბმული შესავსებად, რამდენი პროცენტია შევსებული და პასუხების ჩამოტვირთვა."],
     marketplaces: ["ტურები სხვა საიტზე", "GetYourGuide და Tripster: ყველა ველი, რასაც ტურის ატვირთვისას ითხოვენ — თითო ველს აწერია, რომელ საიტს სჭირდება. ფასები მანქანების მიხედვით, ჯგუფური ტურები ცალკე და ატვირთვის ვადები."],
     tours: ["ტურები", "ტურის დამატება, რედაქტირება და კატალოგი."],
     hotels: ["სასტუმროები", "სასტუმროების სია საიტზე."],
@@ -2354,18 +2351,11 @@ export default function AdminPage() {
             <InboxManager />
           )}
 
-          {/* TAB: GETTRANSFER (ride requests synced by the GT Sync extension) */}
-          {activeTab === "gettransfer" && (
-            <GetTransferManager />
-          )}
-
-          {/* TAB: TOUR TRANSFERS (GetTransfer requests one car can do together) */}
-          {activeTab === "tourTransfers" && (
-            <TourTransfersManager />
-          )}
-
           {/* TAB: TOURS ON OTHER SITES (GetYourGuide, Tripster) */}
           {activeTab === "mail" && <MailManager />}
+
+          {/* TAB: TRANSFER PRICING QUESTIONNAIRE (/pricing-form/<token>) */}
+          {activeTab === "pricingForm" && <PricingQuestionnaireManager />}
 
           {activeTab === "photoSearch" && (
             <PhotoSearchManager />
