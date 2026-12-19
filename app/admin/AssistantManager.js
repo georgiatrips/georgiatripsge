@@ -247,7 +247,7 @@ function TestChat() {
             <div className="aim-bubble" dir="auto">{m.text}</div>
             {m.out && (
               <div className="aim-meta">
-                {m.out.meta.provider ? `${m.out.meta.provider} · ${m.out.meta.model}` : "პასუხი ვერ მოვიდა"}
+                {m.out.meta.provider ? `${m.out.meta.provider} · ${m.out.meta.model}` : m.out.meta.source === "quick" ? "მზა პასუხი (AI-ის გარეშე)" : m.out.meta.source === "cache" ? "ქეშიდან (AI-ის გარეშე)" : "პასუხი ვერ მოვიდა"}
                 {` · ${m.out.meta.complexity} (${m.out.meta.routeReason})`}
                 {m.out.meta.fellBack && " · fallback"}
                 {` · ${(m.out.meta.latencyMs / 1000).toFixed(1)} წმ · ${m.out.meta.inputTokens}+${m.out.meta.outputTokens} ტოკ.`}

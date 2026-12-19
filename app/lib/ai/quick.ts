@@ -1,0 +1,133 @@
+import type { AssistantReply, ChatTurn } from "./types.ts";
+
+// Replies that need no AI call, to save the free-tier quotas of Gemini and
+// Groq for the questions that need them:
+//
+//   1. quickReply: a message that is only a greeting, a "thank you" or a
+//      goodbye gets a fixed reply in its language;
+//   2. ReplyCache: the first question of a conversation ("how much is
+//      Batumi – Tbilisi?") is often asked word for word by many visitors.
+//      Its checked reply is kept for a while and reused. The key includes a
+//      hash of the company data the model was given, so a change of prices
+//      or tours never serves an old answer.
+//
+// Follow-up messages are never cached: their meaning depends on the
+// conversation before them.
+
+type Kind = "greeting" | "thanks" | "bye";
+
+const PATTERNS: { kind: Kind; lang: string; re: RegExp }[] = [
+  { kind: "greeting", lang: "ka", re: /^(გამარჯობა(თ)?|სალამი|გაგიმარჯოთ|დილა მშვიდობისა|საღამო მშვიდობისა|gamarjoba(t)?|salami)$/u },
+  { kind: "greeting", lang: "ru", re: /^(привет(ствую)?|здравствуй(те)?|добрый (день|вечер)|доброе утро|privet|zdravstvuite)$/u },
+  { kind: "greeting", lang: "tr", re: /^(merhaba(lar)?|selam(lar)?|günaydın|iyi günler|iyi akşamlar)$/u },
+  { kind: "greeting", lang: "ar", re: /^(مرحبا|مرحباً|السلام عليكم|سلام|أهلا|اهلا|أهلاً|صباح الخير|مساء الخير)$/u },
+  { kind: "greeting", lang: "en", re: /^(hi|hello|hey|hi there|hello there|good (morning|afternoon|evening))$/u },
+  { kind: "thanks", lang: "ka", re: /^(მადლობა|დიდი მადლობა|გმადლობთ|მადლობ|madloba|gmadlobt)$/u },
+  { kind: "thanks", lang: "ru", re: /^(спасибо|спасибо большое|благодарю|spasibo)$/u },
+  { kind: "thanks", lang: "tr", re: /^(teşekkürler|teşekkür ederim|sağ ol|sağol|çok teşekkürler)$/u },
+  { kind: "thanks", lang: "ar", re: /^(شكرا|شكراً|شكرا جزيلا|شكراً جزيلاً|مشكور)$/u },
+  { kind: "thanks", lang: "en", re: /^(thanks|thank you|thank you very much|thanks a lot|thx|ty)$/u },
+  { kind: "bye", lang: "ka", re: /^(ნახვამდის|კარგად|კარგად იყავით|nakhvamdis|kargad)$/u },
+  { kind: "bye", lang: "ru", re: /^(пока|до свидания|всего доброго)$/u },
+  { kind: "bye", lang: "tr", re: /^(hoşça kal|görüşürüz|güle güle)$/u },
+  { kind: "bye", lang: "ar", re: /^(مع السلامة|وداعا|وداعاً)$/u },
+  { kind: "bye", lang: "en", re: /^(bye|goodbye|bye bye|see you)$/u },
+];
+
+const TEXT: Record<Kind, Record<string, string>> = {
+  greeting: {
+    ka: "გამარჯობა! რით შემიძლია დაგეხმაროთ: ტურები, ტრანსფერები თუ მოგზაურობის დაგეგმვა საქართველოში?",
+    en: "Hello! How can I help you: tours, transfers or planning a trip in Georgia?",
+    ru: "Здравствуйте! Чем могу помочь: туры, трансферы или планирование поездки по Грузии?",
+    tr: "Merhaba! Size nasıl yardımcı olabilirim: turlar, transferler veya Gürcistan gezi planı?",
+    ar: "مرحبًا! كيف يمكنني مساعدتك: الجولات أو التنقلات أو تخطيط رحلة في جورجيا؟",
+  },
+  thanks: {
+    ka: "არაფრის! თუ კიდევ რამე გაინტერესებთ, მომწერეთ.",
+    en: "You're welcome! Write any time if you have more questions.",
+    ru: "Пожалуйста! Если появятся вопросы, пишите.",
+    tr: "Rica ederim! Başka sorunuz olursa yazabilirsiniz.",
+    ar: "على الرحب والسعة! إذا كان لديك أي سؤال آخر فاكتب لنا.",
+  },
+  bye: {
+    ka: "ნახვამდის! სასიამოვნო მოგზაურობას გისურვებთ.",
+    en: "Goodbye! Have a wonderful trip.",
+    ru: "До свидания! Приятного путешествия.",
+    tr: "Hoşça kalın! İyi yolculuklar.",
+    ar: "مع السلامة! نتمنى لك رحلة ممتعة.",
+  },
+};
+
+// Lowercase, without punctuation, emoji and repeated spaces.
+export function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFC")
+    .replace(/[\p{P}\p{S}\p{Emoji_Presentation}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function quickReply(message: string): AssistantReply | null {
+  const text = normalize(message);
+  if (!text || text.length > 40) return null;
+  for (const p of PATTERNS) {
+    if (p.re.test(text)) {
+      return { language: p.lang, reply: TEXT[p.kind][p.lang], intent: p.kind === "greeting" ? "greeting" : "other", needsOperator: false };
+    }
+  }
+  return null;
+}
+
+// FNV-1a, enough to tell two versions of the company data apart.
+export function hash(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+// Only the first question of a conversation, and not a very long one.
+export function cacheable(turns: ChatTurn[]): boolean {
+  const users = turns.filter((t) => t.role === "user");
+  return users.length === 1 && turns.length === 1 && normalize(users[0].text).length <= 200;
+}
+
+export class ReplyCache {
+  private items = new Map<string, { reply: AssistantReply; expires: number }>();
+  private max: number;
+  private ttlMs: number;
+  constructor(max = 300, ttlMs = 6 * 60 * 60 * 1000) {
+    this.max = max;
+    this.ttlMs = ttlMs;
+  }
+
+  key(message: string, knowledge: string, locale = ""): string {
+    return `${locale}|${hash(knowledge)}|${normalize(message)}`;
+  }
+
+  get(key: string, now = Date.now()): AssistantReply | null {
+    const item = this.items.get(key);
+    if (!item) return null;
+    if (item.expires <= now) {
+      this.items.delete(key);
+      return null;
+    }
+    // Most recently used goes last, so the oldest is dropped first.
+    this.items.delete(key);
+    this.items.set(key, item);
+    return item.reply;
+  }
+
+  set(key: string, reply: AssistantReply, now = Date.now()) {
+    this.items.delete(key);
+    this.items.set(key, { reply, expires: now + this.ttlMs });
+    while (this.items.size > this.max) this.items.delete(this.items.keys().next().value as string);
+  }
+
+  clear() {
+    this.items.clear();
+  }
+}

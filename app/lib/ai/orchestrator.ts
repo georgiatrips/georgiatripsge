@@ -7,6 +7,7 @@ import { buildSystemPrompt } from "./prompt.ts";
 import { createGeminiProvider } from "./providers/gemini.ts";
 import { createGroqProvider } from "./providers/groq.ts";
 import { knowledgeFor } from "./knowledge.ts";
+import { cacheable, quickReply, ReplyCache } from "./quick.ts";
 import { route } from "./router.ts";
 import { loadTurns, recordEvent, saveTurns } from "./store.ts";
 import type { AssistantReply, ChatTurn, Provider, ProviderName } from "./types.ts";
@@ -42,6 +43,8 @@ export interface AnswerOutput {
   whatsapp: string;
   // For the admin test panel and logs; never shown to customers.
   meta: {
+    // "ai": a model answered; "quick" / "cache": no AI call (quick.ts).
+    source: "ai" | "quick" | "cache" | "none";
     provider: ProviderName | null;
     model: string | null;
     complexity: string;
@@ -63,6 +66,9 @@ function providersFor(config: AiConfig): Provider[] {
     createGroqProvider({ apiKey: config.groqKey, models: config.groqModels }),
   ];
 }
+
+// Per server instance; lost on a cold start, which only costs one AI call.
+const replyCache = new ReplyCache();
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
@@ -88,11 +94,43 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
     ...history.slice(-CONTEXT_TURNS).map((t) => ({ role: t.role, text: clip(String(t.text || ""), TURN_CHARS) })),
     { role: "user", text: message },
   ];
-  const retrieved = await knowledgeFor(turns).catch((err: Error) => {
+  const blankMeta = (source: AnswerOutput["meta"]["source"]): AnswerOutput["meta"] => ({
+    source,
+    provider: null,
+    model: null,
+    complexity: "simple",
+    routeReason: source,
+    fellBack: false,
+    issues: [],
+    attempts: [],
+    knowledge: [],
+    latencyMs: Date.now() - started,
+    inputTokens: 0,
+    outputTokens: 0,
+  });
+  const fromReply = (r: AssistantReply, meta: AnswerOutput["meta"]): AnswerOutput => ({
+    reply: r.reply,
+    language: r.language,
+    intent: r.intent,
+    needsOperator: r.needsOperator,
+    whatsapp: WA_LINK,
+    meta,
+  });
+
+  let out: AnswerOutput | null = null;
+  const quick = quickReply(message);
+  if (quick) out = fromReply(quick, blankMeta("quick"));
+
+  const retrieved = out
+    ? { text: "", chunks: [] as { id: string; kind: string; score: number }[] }
+    : await knowledgeFor(turns).catch((err: Error) => {
     console.error("[ai] knowledge not loaded:", err?.message || err);
     return { text: "", chunks: [] as { id: string; kind: string; score: number }[] };
   });
   const knowledge = retrieved.text;
+  const cacheKey = !out && knowledge && cacheable(turns) ? replyCache.key(message, knowledge, input.locale) : "";
+  const cached = cacheKey ? replyCache.get(cacheKey) : null;
+  if (cached) out = fromReply(cached, { ...blankMeta("cache"), knowledge: retrieved.chunks });
 
   const providers = providersFor(config);
   const decision = route(turns, {
@@ -102,8 +140,7 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
   });
   const system = buildSystemPrompt({ knowledge, whatsappLink: WA_LINK, siteUrl: SITE_URL, pageLocale: input.locale });
 
-  let out: AnswerOutput;
-  try {
+  if (!out) try {
     const { result, attempts, fellBack } = await generateWithFallback(
       providers,
       decision.order,
@@ -112,6 +149,7 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
     );
     const checked = validateReply(result.out, [knowledge]);
     if (!checked.ok) console.warn("[ai] reply replaced:", checked.issues.join(", "), checked.unverifiedAmounts);
+    if (cacheKey && checked.ok && checked.reply.intent !== "booking") replyCache.set(cacheKey, checked.reply);
     out = {
       reply: checked.reply.reply,
       language: checked.reply.language,
@@ -119,6 +157,7 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
       needsOperator: checked.reply.needsOperator,
       whatsapp: WA_LINK,
       meta: {
+        source: "ai",
         provider: result.provider,
         model: result.model,
         complexity: decision.complexity,
@@ -143,6 +182,7 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
       needsOperator: true,
       whatsapp: WA_LINK,
       meta: {
+        source: "none",
         provider: null,
         model: null,
         complexity: decision.complexity,
@@ -158,13 +198,14 @@ export async function answer(input: AnswerInput, config: AiConfig = readConfig()
     };
   }
 
+  if (!out) throw new Error("unreachable");
   console.info(
-    `[ai] ${out.meta.provider || "none"}/${out.meta.model || "-"} ${out.meta.complexity} in=${out.meta.inputTokens} out=${out.meta.outputTokens}` +
+    `[ai] ${out.meta.source} ${out.meta.provider || "-"}/${out.meta.model || "-"} ${out.meta.complexity} in=${out.meta.inputTokens} out=${out.meta.outputTokens}` +
       ` ${out.meta.latencyMs}ms chunks=${out.meta.knowledge.map((k) => k.id).join(",")}${out.meta.issues.length ? ` issues=${out.meta.issues}` : ""}`
   );
 
   // Saving never blocks or breaks the reply.
-  const answered = out.meta.provider != null;
+  const answered = out.meta.source !== "none";
   await Promise.allSettled([
     answered
       ? saveTurns(input.sessionId, [...history, { role: "user", text: message }, { role: "assistant", text: out.reply }], 2, {
