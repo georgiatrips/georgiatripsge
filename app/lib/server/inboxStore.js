@@ -503,19 +503,14 @@ export async function listMailDigests({ sinceMs = 0, limit = 150 } = {}) {
   }));
 }
 
-// Visible mails summarized before "kind" existed (see mailReader.resortOldMails).
-export async function listUnsortedMailDigests(limit = 40) {
+// Mails summarized before "kind" existed: hidden, not sorted again.
+export async function hideUnsortedMailDigests() {
   const rows = await query(
-    `select * from mail_digest where data->>'kind' is null
-       and coalesce((data->>'hidden')::boolean, false) = false
-     order by received_at desc limit $1`,
-    [limit]
+    `update mail_digest set data = data || '{"hidden": true}'::jsonb
+     where data->>'kind' is null and coalesce((data->>'hidden')::boolean, false) = false
+     returning id`
   );
-  return rows.map((r) => ({ id: r.id, fromName: r.from_name || "", fromEmail: r.from_email || "", subject: r.subject || "", ...r.data }));
-}
-
-export async function updateMailDigest(id, importance, patch) {
-  await query(`update mail_digest set importance = $2, data = data || $3::jsonb where id = $1`, [id, importance, JSON.stringify(patch || {})]);
+  return rows.length;
 }
 
 export async function setMailDone(id, done) {
