@@ -1,0 +1,20 @@
+# Every 5 minutes: a price the assistant proposed to the manager goes to the
+# customer if the manager has not answered within 15 minutes
+# (app/lib/server/inboxAi.js sendDueOffers). Meta webhooks run the same
+# check, so this only matters when no message comes in meanwhile.
+name: Price offers
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  offers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # A plain curl User-Agent is turned away by proxy.js as a bot.
+      - run: curl -fsS --max-time 70 -A "Mozilla/5.0 (X11; Linux x86_64) GeorgiaTrips-Offers/1.0" https://www.georgiatrips.ge/api/cron/offers

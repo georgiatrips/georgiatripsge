@@ -44,6 +44,21 @@ const CHANNEL_LABELS = { whatsapp: "WhatsApp", messenger: "Messenger", instagram
 
 const DEFAULTS = { enabled: true, phone: "995599186927", name: "Travel Georgia" };
 
+// How long the manager has to answer a proposed price before the customer
+// gets it anyway.
+export const OFFER_WAIT_MS = 15 * 60 * 1000;
+const OFFER_WAIT_MIN = OFFER_WAIT_MS / 60000;
+
+// The price question to the manager, in Georgian.
+export function offerManagerLines(offer) {
+  const items = (offer.items || []).map((i) => `• ${i.label}: ${i.unitPrice} ₾${i.qty > 1 ? ` × ${i.qty}` : ""}`).join("\n");
+  return (
+    `💰 კლიენტს ვთავაზობ: ${offer.total} ₾${items ? `\n${items}` : ""}\n\n` +
+    `თანახმა ხართ? უპასუხეთ „კი“, ან დაწერეთ სხვა ფასი, ან „არა“ და მიზეზი. ` +
+    `თუ ${OFFER_WAIT_MIN} წუთში არ მიპასუხებთ, კლიენტს ამ ფასს გავუგზავნი.`
+  );
+}
+
 // From the stored "ai" config: where ready requests go.
 export function forwardSettingsFrom(ai) {
   const saved = ai?.forward || {};
@@ -95,7 +110,12 @@ const oneLine = (text, max) => {
 // Sends one ready request on, once a day per chat; within that day only an
 // update whose details changed (the customer added or corrected something)
 // goes again, as the whole updated request. Returns how it went.
-export async function forwardTourRequest({ channel, id, name, summary, customerText, language = "" }) {
+//
+// With an `offer` (priceOffers.js: a total built from the site's own prices)
+// the manager is asked to approve that price, change it or decline; without
+// an answer in OFFER_WAIT_MS the customer gets it anyway (inboxAi.js
+// sendDueOffers).
+export async function forwardTourRequest({ channel, id, name, summary, customerText, language = "", offer = null }) {
   const settings = await getForwardSettings();
   if (!settings.enabled || !settings.phone) return null;
   const details = withoutContacts(summary);
@@ -107,9 +127,14 @@ export async function forwardTourRequest({ channel, id, name, summary, customerT
 
   const who = [name, CHANNEL_LABELS[channel], channel === "whatsapp" ? `+${id}` : ""].filter(Boolean).join(" · ");
   const lines = details.split(/;\s*/).filter(Boolean).join("\n");
+  const ask = offer
+    ? `\n\n${offerManagerLines(offer)}`
+    : update
+      ? "\n\nგთხოვთ, შეთავაზება ამის მიხედვით მოამზადოთ."
+      : "\n\nგთხოვთ, მოამზადოთ შეთავაზება და გამოგვიგზავნოთ ფასი.";
   const text = update
-    ? `${GREETING} გიგზავნით განახლებას წინა მოთხოვნაზე (იგივე კლიენტი), სრული მოთხოვნა:\n\n${lines}\n\nგთხოვთ, შეთავაზება ამის მიხედვით მოამზადოთ.`
-    : `${GREETING} გიგზავნით კლიენტის მოთხოვნას ტურზე:\n\n${lines}\n\nგთხოვთ, მოამზადოთ შეთავაზება და გამოგვიგზავნოთ ფასი.`;
+    ? `${GREETING} გიგზავნით განახლებას წინა მოთხოვნაზე (იგივე კლიენტი), სრული მოთხოვნა:\n\n${lines}${ask}`
+    : `${GREETING} გიგზავნით კლიენტის მოთხოვნას:\n\n${lines}${ask}`;
 
   let how;
   let sent;
@@ -125,7 +150,7 @@ export async function forwardTourRequest({ channel, id, name, summary, customerT
         language: TEMPLATE_LANGUAGE,
         // The approved template text is fixed, so the introduction rides in the parameter.
         params: [
-          oneLine(`${GREETING} გიგზავნით ${update ? "განახლებას წინა მოთხოვნაზე" : "კლიენტის მოთხოვნას"} — ${details}`, 1000),
+          oneLine(`${GREETING} გიგზავნით ${update ? "განახლებას წინა მოთხოვნაზე" : "კლიენტის მოთხოვნას"} — ${details}${offer ? ` — ${offerManagerLines(offer)}` : ""}`, 1000),
         ],
         text,
       });
@@ -136,7 +161,10 @@ export async function forwardTourRequest({ channel, id, name, summary, customerT
   }
 
   const ok = !how.startsWith("ვერ");
-  if (ok) await rememberOpenRequest({ channel, id, name, summary: details, language, messageId: sent?.id || "" }).catch(() => {});
+  if (ok) {
+    const waiting = offer ? { ...offer, status: "waiting", proposedAt: Date.now(), dueAt: Date.now() + OFFER_WAIT_MS } : null;
+    await rememberOpenRequest({ channel, id, name, summary: details, language, messageId: sent?.id || "", offer: waiting }).catch(() => {});
+  }
   await sendTelegram(
     `${ok ? "📨" : "⚠️"} ${update ? "მოთხოვნის განახლება" : "მზა მოთხოვნა"} ${ok ? "გადაეგზავნა" : "ვერ გადაეგზავნა"} ${settings.name || "მენეჯერს"}-ს (+${settings.phone}) — ${how}\n\n` +
       `${text}\n\nკლიენტი (მხოლოდ თქვენთვის): ${who}` +
@@ -164,13 +192,26 @@ async function saveOpenRequests(items) {
   await setConfig(OPEN_KEY, { items: items.slice(0, MAX_OPEN) }, { replace: true });
 }
 
-// A new request, or an update of the same customer's, joins the list.
-async function rememberOpenRequest({ channel, id, name, summary, language, messageId }) {
+// A new request, or an update of the same customer's, joins the list. A new
+// offer replaces the old one; an update without a price keeps the old one.
+async function rememberOpenRequest({ channel, id, name, summary, language, messageId, offer = null }) {
   const items = await listOpenRequests();
   const old = items.find((r) => r.channel === channel && r.id === id);
   const rest = items.filter((r) => r !== old);
   const messageIds = [messageId, ...(old?.messageIds || [])].filter(Boolean).slice(0, 10);
-  await saveOpenRequests([{ channel, id, name, summary, language: language || old?.language || "", messageIds, at: Date.now() }, ...rest]);
+  const entry = { channel, id, name, summary, language: language || old?.language || "", messageIds, at: Date.now() };
+  const kept = offer || old?.offer || null;
+  await saveOpenRequests([kept ? { ...entry, offer: kept } : entry, ...rest]);
+}
+
+export async function findOpenRequest(channel, id) {
+  return (await listOpenRequests()).find((r) => r.channel === channel && r.id === id) || null;
+}
+
+// Changes the offer of one open request: { status, price, by, sentAt, ... }.
+export async function updateOffer(channel, id, patch) {
+  const items = await listOpenRequests();
+  await saveOpenRequests(items.map((r) => (r.channel === channel && r.id === id && r.offer ? { ...r, offer: { ...r.offer, ...patch } } : r)));
 }
 
 // Marks a request as answered by the manager (it stays open for follow-ups).

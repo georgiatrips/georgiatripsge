@@ -115,11 +115,12 @@ function AiUsage({ usage }) {
   const runTest = async () => {
     setTest({ busy: true });
     try {
-      const { reply, ms, model, briefMs, examples, requestReady, requestSummary } = await inboxAction({ action: "ai-test", question });
+      const { reply, ms, model, briefMs, examples, requestReady, requestSummary, offer } = await inboxAction({ action: "ai-test", question });
       setTest({
         ok:
           `✓ მუშაობს (${(ms / 1000).toFixed(1)} წმ, ${model.replace("gemini-", "")}, ინფორმაცია ${(briefMs / 1000).toFixed(1)} წმ, თქვენი ${examples} მაგალითი): „${reply}“` +
-          (requestReady ? ` 📨 მზა მოთხოვნაა — გადაეგზავნებოდა მენეჯერს: ${requestSummary}` : ""),
+          (requestReady ? ` 📨 მზა მოთხოვნაა — გადაეგზავნებოდა მენეჯერს: ${requestSummary}` : "") +
+          (offer ? ` 💰 ფასის შეთავაზება საიტიდან: ${offer.total} ₾ — „${offer.text.replace("{PRICE}", `${offer.total} ₾`)}“` : ""),
       });
     } catch (err) {
       setTest({ error: err.message });

@@ -466,6 +466,13 @@ function RequestDraft({ conversation, onDone, onError, onOk }) {
     <div className="inbox-ai-draft inbox-request-draft">
       <small>📝 მზა მოთხოვნა მენეჯერისთვის (AI-მ მოამზადა, ჯერ არ გაგზავნილა). შეამოწმეთ და გადააგზავნეთ:</small>
       <textarea className="tpl-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
+      {conversation.requestDraft.offer && (
+        <small>
+          💰 ფასი საიტის მონაცემებიდან: <strong>{conversation.requestDraft.offer.total} ₾</strong> (
+          {conversation.requestDraft.offer.items.map((i) => `${i.label}: ${i.unitPrice} ₾${i.qty > 1 ? ` × ${i.qty}` : ""}`).join("; ")}). მენეჯერს
+          ამ ფასს შევთავაზებთ; 15 წუთში თუ არ უპასუხა, კლიენტს გაეგზავნება.
+        </small>
+      )}
       <div>
         <button
           type="button"

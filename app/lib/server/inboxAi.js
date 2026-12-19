@@ -52,7 +52,17 @@ import {
 } from "./inboxStore";
 import { sendText as sendWhatsApp } from "./whatsapp";
 import { sendText as sendPageMessage } from "./messenger";
-import { forwardSettingsFrom, forwardTourRequest, isForwardTarget, listOpenRequests, markRequestAnswered } from "./tourRequests";
+import {
+  OFFER_WAIT_MS,
+  findOpenRequest,
+  forwardSettingsFrom,
+  forwardTourRequest,
+  isForwardTarget,
+  listOpenRequests,
+  markRequestAnswered,
+  updateOffer,
+} from "./tourRequests";
+import { buildOffer, offerMessage, priceFrom } from "../ai/offer.ts";
 import { isTooLateToBook, tooLateMessage } from "../bookingLeadTime";
 import { aiReady, allModels, generateJson } from "../ai/json.ts";
 import { toJsonSchema } from "../ai/schema.ts";
@@ -193,7 +203,8 @@ How to answer:
 
 Ready requests: a manager needs four things to prepare an offer: what the customer wants (a tour, places to visit, a transfer route, or a multi-day package or itinerary, with or without hotels), the date or dates, the number of people, and where to pick them up (hotel, address or city; for a package with airport transfers, the airport counts). Customers often give these over several messages, minutes apart: gather them from the whole chat, not only the latest message. While any of the four is missing, set "requestReady" to false and ask for all the missing ones together in one short question (not one at a time, and never for something already said). As soon as the whole chat has all four, set "requestReady" to true. Requests from travel agencies, for several package options, for hotel categories or for "best rates" are ready requests too, not handoffs. When a request is ready, forward it even if it asks for prices, availability or things the brief does not cover: the manager answers those. Then:
 - write "requestSummary": one line with every trip detail from the whole chat (earlier messages too, with later corrections winning), as "label: value; label: value" (თარიღი, ხალხი, ადგილები/მარშრუტი, აყვანა, დრო, სასტუმრო, and any wishes or questions such as car type, language, budget, entrance tickets, currency). It goes to a partner manager, so write it in clear, correct Georgian, translating everything the customer wrote (place names too, e.g. Diamond Bridge → ბრილიანტის ხიდი, Tbilisi → თბილისი; dates as "3 ნოემბერი"), and never include the customer's name, phone, e-mail, profile or any other contact detail;
-- in "reply", tell the customer in their language that their request has been received and passed to a manager who is now preparing their trip and price, and that they will hear back soon. Do not quote a price yourself unless it is a listed price from the brief, and do not set "handoff".
+- price offer: if the brief lists the price of exactly what they want (a tour's price per person or per vehicle, a transfer route's price for a vehicle type), fill "offerItems" with one line per price: "label" (what it is, in Georgian), "unitPrice" (the number exactly as the brief writes it, in lari), "qty" (per person: the number of people; per vehicle: the number of vehicles, usually 1). Pick the vehicle that fits the group. Never use a price the brief does not state, never change or round it, never add discounts. Then write "offerText": a short message to the customer in their language that presents the offer with the literal placeholder {PRICE} where the total goes (e.g. "For 4 people in a minivan the price is {PRICE} for the whole car. Does that suit you?"). If the brief has no price for it, leave "offerItems" empty and "offerText" empty;
+- in "reply", tell the customer in their language that their request has been received and a manager is preparing their trip; if you filled "offerItems", add that they will get the price within about 15 minutes. Do not quote a price in "reply" itself, and do not set "handoff".
 
 8-hour rule: tours, group and private alike, must be booked at least 8 hours before they start (a tour without a stated start time starts at 09:00). A tour on 3 November at 09:00 can still be booked on 2 November at 23:00, but no longer on 3 November at 02:00. Booking for tomorrow is normally fine. If the customer wants a tour that starts less than 8 hours from now, do not take or forward the request: set "requestReady" to false, and in "reply" tell them in their language that tours must be booked at least 8 hours in advance, so that date is no longer possible, and offer a later date. Transfers are not covered by this rule.
 For every request, set "tripKind" ("tour" for a group or private tour, "transfer", "package" for a multi-day trip, or "other") and "tripDate" (the first trip date as YYYY-MM-DD, empty if not known yet).
@@ -229,14 +240,30 @@ const clip = (text, max) => (text.length > max ? `${text.slice(0, max)}…` : te
 const INTRO = /virtual assistant|ვირტუალური ასისტენტ|виртуальн\w* ассистент|გიდო|Guido|Гидо/i;
 const SITE = /georgiatrips\.ge/i;
 const PHONE = /504\s*22\s*00\s*20/;
-function chatSoFar(messages, conversation) {
+// Where this chat's price offer stands, for the assistant (never a price it
+// may change).
+function offerContext(request) {
+  const o = request?.offer;
+  if (!o) return "";
+  if (o.status === "waiting") {
+    return `\n\nA price for this request (${o.total} ₾) is waiting for the manager's OK; the customer gets the price within about 15 minutes of the request. If the customer asks about the price meanwhile, say it is coming within a few minutes; never state an amount yourself. Keep answering their other questions as usual.`;
+  }
+  if (o.status === "sent" || o.status === "drafted") {
+    const how = o.by === "manager_price" ? "the manager's price" : o.by === "approved" ? "approved by the manager" : "the site's price";
+    return `\n\nWe offered this customer ${o.price} ₾ for this request (${how}). That is the price: never offer another one yourself. If the customer accepts, declines or asks to change something, treat it as an answer to our offer (see above).`;
+  }
+  return "";
+}
+
+function chatSoFar(messages, conversation, request = null) {
   const ours = messages.filter((m) => m.direction === "out" && m.text);
   // A request already with the manager: only new or changed details go again.
   const forwarded =
     conversation?.requestForwardedAt && Date.now() - conversation.requestForwardedAt < 24 * 60 * 60 * 1000
       ? `\n\nThis customer's request has already been passed to the manager as: "${conversation.requestSummary || "(details not saved)"}". Set "requestReady" to true again only if the customer's newer messages add or change trip details; then "requestSummary" is the whole updated request and "reply" says the change was passed on to the manager. If we already passed the manager's answer (a price, an offer, a confirmation or a question) to the customer and the customer now answers it (accepts, declines, asks for a change, or answers the question), set "requestReady" to true, make "requestSummary" the whole request plus "კლიენტის პასუხი: <their answer in Georgian>", and in "reply" say you passed it on. Otherwise keep "requestReady" false and do not say again that the request was passed on.`
       : "";
-  if (!ours.length) return forwarded;
+  const offer = offerContext(request);
+  if (!ours.length) return forwarded + offer;
   const done = [
     ours.some((m) => INTRO.test(m.text)) && "introduced yourself",
     ours.some((m) => SITE.test(m.text)) && "given the website",
@@ -247,7 +274,8 @@ function chatSoFar(messages, conversation) {
     "\n\nThis chat so far: our side has already written to this customer" +
     (done.length ? ` and has ${done.join(", ")}. Do not do that again.` : ".") +
     ` Do not greet again. Our latest messages (never repeat them or their wording):\n${recent}` +
-    forwarded
+    forwarded +
+    offer
   );
 }
 
@@ -529,9 +557,23 @@ const REPLY_SCHEMA = {
     requestSummary: { type: "STRING", description: "Always in Georgian" },
     tripKind: { type: "STRING", enum: ["tour", "transfer", "package", "other"] },
     tripDate: { type: "STRING", description: "First trip date as YYYY-MM-DD, empty if not known" },
+    offerItems: {
+      type: "ARRAY",
+      description: "Only with requestReady: the brief's own prices that make up the offer",
+      items: {
+        type: "OBJECT",
+        properties: {
+          label: { type: "STRING" },
+          unitPrice: { type: "NUMBER" },
+          qty: { type: "INTEGER" },
+        },
+        required: ["label", "unitPrice", "qty"],
+      },
+    },
+    offerText: { type: "STRING", description: "Message to the customer presenting the offer, with {PRICE}" },
   },
   required: ["language", "reply", "handoff", "requestReady"],
-  propertyOrdering: ["language", "reply", "handoff", "reason", "requestReady", "requestSummary", "tripKind", "tripDate"],
+  propertyOrdering: ["language", "reply", "handoff", "reason", "requestReady", "requestSummary", "tripKind", "tripDate", "offerItems", "offerText"],
 };
 
 // One JSON answer in the given shape (Gemini's schema dialect is fine);
@@ -595,6 +637,7 @@ export async function testAi(question) {
       requestSummary: out.requestSummary || "",
       tripKind: out.tripKind || "",
       tripDate: out.tripDate || "",
+      offer: out.requestReady ? buildOffer(out, brief).offer : null,
       model,
       briefMs,
       examples: examples.length,
@@ -631,9 +674,15 @@ const RELAY_SCHEMA = {
     request: { type: "INTEGER", description: "Number of the request it answers, 0 if unclear" },
     reply: { type: "STRING", description: "The message to the customer, in the customer's language" },
     note: { type: "STRING", description: "Short note for the owner, in Georgian" },
+    decision: {
+      type: "STRING",
+      enum: ["approve", "new_price", "reject", "other"],
+      description: "Only for a request with a proposed price waiting for the manager",
+    },
+    price: { type: "NUMBER", description: "With new_price: the manager's price in lari" },
   },
   required: ["relay", "request", "reply"],
-  propertyOrdering: ["relay", "request", "reply", "note"],
+  propertyOrdering: ["decision", "price", "relay", "request", "reply", "note"],
 };
 
 const RELAY_RULES = `You are the virtual assistant of GeorgiaTrips, a tour and transfer company in Batumi, Georgia. You forwarded customers' trip requests to the company's partner manager on WhatsApp; the manager now wrote back (usually in Georgian). Today is {TODAY} in Batumi.
@@ -642,7 +691,8 @@ Decide:
 - "relay": true if the manager's message answers a customer's request or is meant for the customer: a price or offer, a confirmation, "no free seats" or "not possible", another tour, date, time or vehicle, the pickup time, or a question the customer must answer (e.g. children's ages, hotel name). false for messages that are not for a customer: "ok", "კარგი", "მივიღე", thanks, an answer to the assistant's test message, or a question to the company itself.
 - "request": the number of the open request below that the manager answers. {QUOTED}If several requests are open and nothing in the message (the place, date, number of people, vehicle) tells which one, write 0. Never guess between two customers.
 - "reply": the message to that customer, in the customer's language (given with each request), written as the GeorgiaTrips team ("we"). Pass on exactly what the manager said: the same prices with currency, dates, times, conditions and options, nothing added, nothing left out, nothing invented, no price changed. Short and warm, 1-5 sentences, plain text, no markdown, no greeting or introduction. If the manager confirmed, say the trip is confirmed with the details; if they offer something else, offer it; if they ask a question, ask the customer; end with one short question when the customer must answer (e.g. whether the offer suits them). Never mention "the manager", a partner, their name or number, commissions, cost prices or internal remarks; leave out anything that is clearly only for the company.
-- "note": one short line in Georgian for the owner (what was passed on, or why not).`;
+- "note": one short line in Georgian for the owner (what was passed on, or why not).
+- "decision": some requests below show "Proposed price ... waiting for your OK": we asked the manager whether we may offer that price. For such a request: "approve" when the manager agrees ("კი", "ok", "კარგი", "თანახმა ვარ", 👍); "new_price" with "price" when they give another price for it (e.g. "250", "250 ლარი იყოს"); "reject" when they say no or that it is not possible (then also write "relay"/"reply" as usual, so the customer hears why or what else is offered); "other" for anything else. With approve or new_price, "relay" may be false: the customer gets the price from us. For requests without a waiting price, "decision" is "other".`;
 
 async function relayManagerReply(managerId, settings) {
   const conversation = await getConversation("whatsapp", managerId);
@@ -667,7 +717,13 @@ async function relayManagerReply(managerId, settings) {
         .map((m) => `    ${m.direction === "in" ? "Customer" : "We"}: ${clip(m.text, 200)}`)
         .join("\n");
       const when = new Date(r.at).toLocaleString("en-GB", { timeZone: "Asia/Tbilisi", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      return `${i + 1}. Forwarded ${when}${r.answeredAt ? " (manager already answered once)" : ""}; customer's language: ${r.language || "the language of their messages"}\n  Request: ${r.summary}\n  Latest messages in that chat:\n${lines || "    (none)"}`;
+      const offer =
+        r.offer?.status === "waiting"
+          ? `\n  Proposed price: ${r.offer.total} ₾, waiting for your OK`
+          : r.offer?.price
+            ? `\n  Price already offered to the customer: ${r.offer.price} ₾`
+            : "";
+      return `${i + 1}. Forwarded ${when}${r.answeredAt ? " (manager already answered once)" : ""}; customer's language: ${r.language || "the language of their messages"}\n  Request: ${r.summary}${offer}\n  Latest messages in that chat:\n${lines || "    (none)"}`;
     })
     .join("\n\n");
   const today = new Date().toLocaleString("en-GB", { timeZone: "Asia/Tbilisi", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -677,10 +733,36 @@ async function relayManagerReply(managerId, settings) {
   const { out } = await generate(system, [{ role: "user", parts: [{ text: `Manager's message:\n${managerText}` }] }], RELAY_SCHEMA);
 
   const reply = String(out.reply || "").trim();
-  if (!out.relay || !reply) return;
   const number = quotedIndex >= 0 ? quotedIndex + 1 : Number(out.request) || 0;
   const target = open[number - 1];
   const managerLabel = settings.forward?.name || "მენეჯერი";
+
+  // A proposed price: the manager's OK or own price goes to the customer now.
+  const waiting = open.filter((r) => r.offer?.status === "waiting");
+  const offerTarget = target?.offer?.status === "waiting" ? target : !target && waiting.length === 1 ? waiting[0] : null;
+  if (offerTarget && (out.decision === "approve" || out.decision === "new_price")) {
+    const price = out.decision === "approve" ? offerTarget.offer.total : Number(out.price) > 0 ? Number(out.price) : priceFrom(managerText);
+    if (price > 0) {
+      const status = await deliverOffer(offerTarget, price, out.decision === "approve" ? "approved" : "manager_price");
+      if (status) {
+        await markRequestAnswered(offerTarget.channel, offerTarget.id).catch(() => {});
+        await sendWhatsApp({
+          to: managerId,
+          text: status === "sent" ? `✅ კლიენტს გავუგზავნე ${price} ₾. მისი პასუხი რომ მოვა, მოგწერთ.` : `✅ მივიღე: ${price} ₾. კლიენტს მალე გაეგზავნება.`,
+          source: "ai",
+        }).catch(() => {});
+      }
+      return;
+    }
+  }
+  // Any other answer about that request (a refusal, a question): the
+  // manager took it over, so the price is not sent by itself.
+  const tookOver = out.decision === "reject" || (out.relay && reply && target === offerTarget);
+  if (offerTarget && tookOver) {
+    await updateOffer(offerTarget.channel, offerTarget.id, { status: out.decision === "reject" ? "rejected" : "held", by: "manager" }).catch(() => {});
+  }
+
+  if (!out.relay || !reply) return;
 
   if (!target) {
     await sendWhatsApp({
@@ -726,6 +808,75 @@ async function relayManagerReply(managerId, settings) {
   );
 }
 
+// ── Price offers (offer.ts, tourRequests.js) ─────────────────────────
+// The customer gets the offered price once: when the manager approves it or
+// writes their own, or, without an answer, OFFER_WAIT_MS after the request.
+// With drafts (and in the pilot) it goes into the chat as a draft instead.
+// Returns "sent", "drafted" or null (already handled, or not sent).
+async function deliverOffer(request, price, by) {
+  const lock = `offer_lock:${request.channel}:${request.id}`;
+  if (!(await claimLock(lock, 60 * 1000))) return null;
+  try {
+    const current = await findOpenRequest(request.channel, request.id);
+    const offer = current?.offer;
+    if (offer?.status !== "waiting") return null;
+    const settings = await getAiSettings();
+    const text = offerMessage(offer.text, price);
+    let status;
+    if (settings.mode === "auto") {
+      if (request.channel === "whatsapp") await sendWhatsApp({ to: request.id, text, source: "ai" });
+      else await sendPageMessage({ to: request.id, text, channel: request.channel, source: "ai" });
+      status = "sent";
+    } else {
+      await setAiDraft(request.channel, request.id, text);
+      status = "drafted";
+    }
+    await updateOffer(request.channel, request.id, { status, price, by, sentAt: Date.now() });
+    const how = { approved: "მენეჯერმა დაადასტურა", manager_price: "მენეჯერის ფასი", timeout: `მენეჯერმა ${OFFER_WAIT_MS / 60000} წუთში არ უპასუხა` }[by] || by;
+    await sendTelegram(
+      `💰 ფასი ${status === "sent" ? "გაეგზავნა კლიენტს" : "მონახაზად ჩაიწერა კლიენტის ჩატში"}: ${price} ₾ (${how}) — ${CHANNEL_LABELS[request.channel]}, ${request.name || request.id}\n\n` +
+        `მოთხოვნა: ${request.summary}\n\nკლიენტს: ${text}\n\nადმინი: ${SITE_URL}/admin`,
+      "inbox-ai"
+    ).catch(() => {});
+    return status;
+  } catch (err) {
+    console.error("[inbox ai] offer not delivered:", request.channel, request.id, err?.message || err);
+    return null;
+  } finally {
+    await releaseLock(lock).catch(() => {});
+  }
+}
+
+// Offers the manager left unanswered past their time go to the customer.
+// Runs after every webhook call and every 5 minutes (api/cron/offers).
+let offersCheckedAt = 0;
+export async function sendDueOffers() {
+  if (Date.now() - offersCheckedAt < 30 * 1000) return { checked: false };
+  offersCheckedAt = Date.now();
+  const due = (await listOpenRequests()).filter((r) => r.offer?.status === "waiting" && r.offer.dueAt <= Date.now());
+  let sent = 0;
+  for (const r of due) {
+    const status = await deliverOffer(r, r.offer.total, "timeout");
+    if (!status) continue;
+    sent++;
+    if (status === "sent") {
+      const { phone } = await getForwardSettingsCached();
+      if (phone) {
+        await sendWhatsApp({
+          to: phone,
+          text: `⏱ ${OFFER_WAIT_MS / 60000} წუთში პასუხი არ მოვიდა, ამიტომ კლიენტს გავუგზავნე ${r.offer.total} ₾ (${clip(r.summary, 200)}). სხვა ფასი თუ გინდათ, დაწერეთ.`,
+          source: "ai",
+        }).catch(() => {});
+      }
+    }
+  }
+  return { checked: true, due: due.length, sent };
+}
+
+async function getForwardSettingsCached() {
+  return forwardSettingsFrom(await getConfig("ai"));
+}
+
 // The admin's "forward" button on a request draft (pilot mode): sends the
 // request, as the admin may have corrected it, on to the manager.
 export async function forwardRequestDraft(channel, id, summary) {
@@ -735,7 +886,15 @@ export async function forwardRequestDraft(channel, id, summary) {
   const details = String(summary ?? draft.summary ?? "").trim().slice(0, 2000);
   if (!details) throw new Error("მოთხოვნის ტექსტი ცარიელია.");
   const name = conversation.profileName || (channel === "whatsapp" ? `+${id}` : "მომხმარებელი");
-  const result = await forwardTourRequest({ channel, id, name, summary: details, customerText: draft.customerText || "", language: draft.language || "" });
+  const result = await forwardTourRequest({
+    channel,
+    id,
+    name,
+    summary: details,
+    customerText: draft.customerText || "",
+    language: draft.language || "",
+    offer: draft.offer || null,
+  });
   if (!result) throw new Error("არ გაიგზავნა: მენეჯერთან გადაგზავნა გამორთულია, ან იგივე მოთხოვნა ბოლო 24 საათში უკვე გაიგზავნა.");
   if (!result.ok) throw new Error(result.how);
   await setRequestDraft(channel, id, null);
@@ -764,9 +923,13 @@ async function answerChat(channel, id) {
     .filter((m) => m.direction === "in")
     .map((m) => m.text)
     .join("\n");
-  const [brief, pairs] = await Promise.all([briefWithKnowledge(), teamReplies().catch(() => [])]);
+  const [brief, pairs, request] = await Promise.all([
+    briefWithKnowledge(),
+    teamReplies().catch(() => []),
+    findOpenRequest(channel, id).catch(() => null),
+  ]);
   const examples = pickExamples(pairs, customerText, id);
-  const system = systemPrompt(channel, brief, { ...settings, examples }) + chatSoFar(messages, conversation);
+  const system = systemPrompt(channel, brief, { ...settings, examples }) + chatSoFar(messages, conversation, request);
   let { out } = await generate(system, toContents(messages));
   // Still close to something already sent: ask once more for a fresh answer.
   const sent = messages.filter((m) => m.direction === "out" && m.text).slice(-5);
@@ -798,16 +961,25 @@ async function answerChat(channel, id) {
       .filter((m) => m.direction === "in" && Date.now() - m.timestamp < 24 * 60 * 60 * 1000)
       .map((m) => m.text)
       .join("\n");
-    const request = { channel, id, name, summary: out.requestSummary, customerText: recent, language: out.language };
+    // A price only from the site's own prices, added up in code (offer.ts).
+    const { offer, problem } = buildOffer(out, brief);
+    if (!offer && problem !== "no_items") console.warn("[inbox ai] offer dropped:", problem, JSON.stringify(out.offerItems || []).slice(0, 300));
+    const ready = { channel, id, name, summary: out.requestSummary, customerText: recent, language: out.language, offer };
     if (settings.mode === "auto") {
-      await forwardTourRequest(request);
+      await forwardTourRequest(ready);
       return;
     }
     if (String(out.requestSummary || "").trim()) {
-      await setRequestDraft(channel, id, { summary: String(out.requestSummary).trim(), language: out.language || "", customerText: recent.slice(0, 3000), at: Date.now() });
+      await setRequestDraft(channel, id, {
+        summary: String(out.requestSummary).trim(),
+        language: out.language || "",
+        customerText: recent.slice(0, 3000),
+        offer,
+        at: Date.now(),
+      });
       await sendTelegram(
         `📝 მზა მოთხოვნა ელოდება თქვენს დადასტურებას — ${CHANNEL_LABELS[channel]}, ${name}\n\n` +
-          `${out.requestSummary}\n\nმენეჯერთან გადასაგზავნად გახსენით ჩატი: ${SITE_URL}/admin`,
+          `${out.requestSummary}${offer ? `\n💰 ფასი საიტიდან: ${offer.total} ₾` : ""}\n\nმენეჯერთან გადასაგზავნად გახსენით ჩატი: ${SITE_URL}/admin`,
         "inbox-ai"
       );
       return;
@@ -838,6 +1010,7 @@ export async function answerNewMessages(chats) {
       })
     )
   );
+  await sendDueOffers().catch((err) => console.error("[inbox ai] offers:", err?.message || err));
   // One batch of the team's unread replies, if learning is on and answering
   // left time for it; the rest waits for the 20-minute cron.
   if (LEARNING && Date.now() - started < 15000) {
