@@ -2,20 +2,33 @@ import { NextResponse } from "next/server";
 import { keepManagerWindowOpen } from "../../../lib/server/tourRequests";
 import { learnPending } from "../../../lib/server/inboxAi";
 import { mailReady, syncMail } from "../../../lib/server/mailReader";
+import { timingSafeEqual } from "node:crypto";
+
+function authorized(request) {
+  const secret = process.env.CRON_SECRET;
+  const given = request.headers.get("authorization") || "";
+  if (!secret) return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(`Bearer ${secret}`);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 // Keeps the tour-request manager's WhatsApp window open (tourRequests.js).
 // Called every 20 minutes by .github/workflows/manager-window.yml and after
-// every Meta webhook. Open to anyone: it only ever sends the one note that is
-// due, so calling it more often changes nothing.
-// The same call lets the inbox assistant read the replies the team wrote
-// since last time (inboxAi.js learnPending); each reply is read only once.
+// every Meta webhook. The window part is open to anyone: it only ever sends
+// the one note that is due, so calling it more often changes nothing.
+// With "Authorization: Bearer <CRON_SECRET>" the same call also lets the inbox
+// assistant read the replies the team wrote since last time (inboxAi.js
+// learnPending) and summarizes new e-mails. Those spend Gemini requests, so
+// an unauthorized caller cannot use up the quota.
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-export async function GET() {
+export async function GET(request) {
   const started = Date.now();
   try {
     const result = await keepManagerWindowOpen();
+    if (!authorized(request)) return NextResponse.json({ ...result, ai: "skipped: needs CRON_SECRET" });
     const learned = process.env.GEMINI_API_KEY
       ? await learnPending()
           .then((ai) => ai.run)

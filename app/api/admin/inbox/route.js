@@ -11,11 +11,22 @@ import {
   setAiDraft,
   setAiOff,
   setConfig,
+  setRequestDraft,
   unreadCounts,
 } from "../../../lib/server/inboxStore";
 import { importFromFirestore } from "../../../lib/server/inboxImport";
 import { saveForwardSettings, submitTemplate, templateStatus } from "../../../lib/server/tourRequests";
-import { AI_MODES, MAX_INSTRUCTIONS, getAiSettings, learnPending, saveLearned, testAi } from "../../../lib/server/inboxAi";
+import {
+  AI_MODES,
+  MAX_INSTRUCTIONS,
+  PILOT,
+  discardLearnedDraft,
+  forwardRequestDraft,
+  getAiSettings,
+  learnPending,
+  saveLearned,
+  testAi,
+} from "../../../lib/server/inboxAi";
 
 // Admin panel → WhatsApp / Messenger chats (Neon). The tabs poll this.
 //   GET ?counts=1                          chats with unread messages, per channel
@@ -31,7 +42,10 @@ import { AI_MODES, MAX_INSTRUCTIONS, getAiSettings, learnPending, saveLearned, t
 //   POST { action: "ai-learn" }                      read the team's unread replies now (a few batches; .run says what is left)
 //   POST { action: "forward-settings", enabled, phone, name }  where ready tour requests go
 //   POST { action: "forward-status" | "forward-template" }    the WhatsApp template: status / submit
-//   POST { action: "ai-learned", text }              save the owner's edits of what it learned
+//   POST { action: "ai-learned", text }              save (= approve) the notes the assistant may use
+//   POST { action: "ai-learned-discard" }            drop the notes it proposed since the last approval
+//   POST { action: "request-forward", channel, id, summary }  pilot: send a ready request on to the manager
+//   POST { action: "request-draft-clear", channel, id }       pilot: drop a ready request
 export const dynamic = "force-dynamic";
 // The AI test and a round of learning may wait on three Gemini models in turn.
 export const maxDuration = 120;
@@ -83,6 +97,9 @@ export async function POST(request) {
     }
     if (payload.action === "ai-settings") {
       if (!AI_MODES.includes(payload.mode)) throw new InboxError("unknown_mode", 400);
+      if (PILOT && payload.mode === "auto") {
+        throw new InboxError("სატესტო (პილოტ) რეჟიმში ავტომატური პასუხები გამორთულია: AI მხოლოდ მონახაზს წერს.", 400);
+      }
       const channels = Object.fromEntries([...CHANNELS].map((c) => [c, payload.channels?.[c] !== false]));
       await setConfig("ai", { mode: payload.mode, channels });
       return NextResponse.json(await getAiSettings());
@@ -109,8 +126,9 @@ export async function POST(request) {
         return NextResponse.json({ error: err.message }, { status: 400 });
       }
     }
-    if (payload.action === "ai-learn" || payload.action === "ai-learned") {
+    if (payload.action === "ai-learn" || payload.action === "ai-learned" || payload.action === "ai-learned-discard") {
       try {
+        if (payload.action === "ai-learned-discard") return NextResponse.json(await discardLearnedDraft());
         return NextResponse.json(payload.action === "ai-learn" ? await learnPending() : await saveLearned(payload.text));
       } catch (err) {
         return NextResponse.json({ error: err.message }, { status: 400 });
@@ -118,6 +136,19 @@ export async function POST(request) {
     }
     if (payload.action === "ai-chat") {
       await setAiOff(channelOf(payload.channel), String(payload.id || ""), payload.off);
+      return NextResponse.json({ ok: true });
+    }
+    if (payload.action === "request-forward") {
+      try {
+        const summary = payload.summary == null ? undefined : String(payload.summary);
+        return NextResponse.json(await forwardRequestDraft(channelOf(payload.channel), String(payload.id || ""), summary));
+      } catch (err) {
+        if (err instanceof InboxError) throw err;
+        return NextResponse.json({ error: err.message }, { status: 400 });
+      }
+    }
+    if (payload.action === "request-draft-clear") {
+      await setRequestDraft(channelOf(payload.channel), String(payload.id || ""), null);
       return NextResponse.json({ ok: true });
     }
     if (payload.action === "ai-draft-clear") {

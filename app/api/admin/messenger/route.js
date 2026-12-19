@@ -35,7 +35,9 @@ export async function POST(request) {
       return NextResponse.json(await connectPage(payload));
     }
     if (payload.action === "send") {
-      return NextResponse.json(await sendText(payload));
+      // See /api/admin/whatsapp: an unchanged AI draft stays marked "ai".
+      const source = payload.fromAiDraft === true ? "ai" : "site";
+      return NextResponse.json(await sendText({ to: payload.to, text: payload.text, channel: payload.channel, source }));
     }
     return NextResponse.json({ error: "unknown_action" }, { status: 400 });
   } catch (err) {

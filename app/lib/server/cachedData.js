@@ -10,7 +10,21 @@ import { findBySlugOrId, getContentSlug } from "../slugs";
 import { listReviews } from "../reviewsFirestore";
 import { getTransferPricing } from "../transfers/pricingFirestore";
 import { getCustomTransferPlaces } from "../transfers/customPlacesFirestore";
-import { DEFAULT_TRANSFER_PRICING, toPublicPricing } from "../transfers/pricing";
+import { DEFAULT_TRANSFER_PRICING, normalizeTransferPricing, toPublicPricing } from "../transfers/pricing";
+import { getAdminDb } from "./adminAuth";
+
+// settings/transfer_pricing holds the formula (base rate, markups), so the
+// Firestore rules keep it for admins only. The server reads it with the Admin
+// SDK; the public SDK is only a fallback while the rules still allow it.
+async function readTransferPricing() {
+  const adminDb = getAdminDb();
+  if (adminDb) {
+    const snap = await adminDb.doc("settings/transfer_pricing").get();
+    return normalizeTransferPricing(snap.exists ? snap.data() : DEFAULT_TRANSFER_PRICING);
+  }
+  console.warn("[transfer pricing] Firebase Admin SDK not configured; reading with the public SDK.");
+  return getTransferPricing();
+}
 
 /**
  * Recursively converts Firestore Timestamp instances, Dates, and non-plain objects
@@ -208,9 +222,10 @@ export const getCachedReviews = unstable_cache(
 export const getCachedTransferPricing = unstable_cache(
   async () => {
     try {
-      return toPublicPricing(await getTransferPricing());
+      return toPublicPricing(await readTransferPricing());
     } catch (err) {
-      console.error("[getCachedTransferPricing] Error:", err);
+      // The site would show the built-in default prices: say so loudly.
+      console.error("[getCachedTransferPricing] Error, showing DEFAULT prices:", err);
       return toPublicPricing(DEFAULT_TRANSFER_PRICING);
     }
   },

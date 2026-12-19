@@ -33,6 +33,9 @@ function formatMessage(booking) {
     line("People", trip.totalPeople) +
     line("Price", price) +
     (pricing.clientPriced ? "⚠️ Price sent by the browser — check it\n" : "") +
+    (pricing.priceCheck?.status === "mismatch"
+      ? `⚠️ Server price: ${pricing.priceCheck.serverPrice ?? "?"} GEL (${(pricing.priceCheck.reasons || []).join(", ")})\n`
+      : "") +
     "\n" +
     line("Name", customer.fullName) +
     line("Phone", customer.phone) +

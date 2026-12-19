@@ -1465,6 +1465,9 @@
 .inbox-ai-draft small { color: #6d28d9; font-weight: 600; }
 .inbox-ai-draft p { margin: 0.3rem 0 0.5rem; white-space: pre-wrap; color: #1e293b; }
 .inbox-ai-draft div { display: flex; gap: 0.5rem; }
+.inbox-request-draft { background: #fff8e6; border-top-color: #f3e2b3; }
+.inbox-request-draft small { color: #92400e; }
+.inbox-request-draft textarea { width: 100%; margin: 0.3rem 0 0.5rem; box-sizing: border-box; }
 .wa-demo summary { cursor: pointer; }
 .wa-demo[open] summary { margin-bottom: 0.5rem; }
 

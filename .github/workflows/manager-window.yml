@@ -16,4 +16,8 @@ jobs:
     timeout-minutes: 3
     steps:
       # A plain curl User-Agent is turned away by proxy.js as a bot.
-      - run: curl -fsS --max-time 130 -A "Mozilla/5.0 (X11; Linux x86_64) GeorgiaTrips-ManagerWindow/1.0" https://www.georgiatrips.ge/api/cron/manager-window
+      # CRON_SECRET (repo → Settings → Secrets → Actions, the same value as in
+      # Vercel) unlocks the AI learning and e-mail part of the call.
+      - run: curl -fsS --max-time 130 -A "Mozilla/5.0 (X11; Linux x86_64) GeorgiaTrips-ManagerWindow/1.0" -H "Authorization: Bearer $CRON_SECRET" https://www.georgiatrips.ge/api/cron/manager-window
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
