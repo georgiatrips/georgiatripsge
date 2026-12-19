@@ -42,8 +42,10 @@ const REST_MS: Partial<Record<FailureKind, number>> = {
   unavailable: 30_000,
   timeout: 30_000,
   auth: 10 * 60_000,
+  // A retired model or one this account lacks: no use asking again soon.
+  not_found: 6 * 60 * 60_000,
 };
-const MAX_REST_MS = 15 * 60_000;
+const MAX_REST_MS = 6 * 60 * 60_000;
 
 const resting = new Map<string, number>();
 const restKey = (provider: string, model: string) => `${provider}/${model}`;

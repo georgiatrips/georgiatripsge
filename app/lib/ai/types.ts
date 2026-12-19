@@ -40,6 +40,10 @@ export interface AssistantReply {
 
 export interface GenerateRequest {
   system: string;
+  // Another JSON shape than the customer reply (inbox replies, the manager
+  // relay, mail summaries): plain JSON Schema. The parsed object comes back
+  // in ProviderResult.json; `out` is then empty.
+  schema?: Record<string, unknown>;
   turns: ChatTurn[];
   maxTokens: number;
   timeoutMs: number;
@@ -52,6 +56,7 @@ export interface Usage {
 
 export interface ProviderResult {
   out: AssistantReply;
+  json?: Record<string, unknown>;
   provider: ProviderName;
   model: string;
   usage: Usage;
@@ -75,6 +80,7 @@ export type FailureKind =
   | "unavailable" // 5xx, network
   | "auth" // 401/403: a wrong key; the other provider may still work
   | "bad_request" // 400: this model refused the request
+  | "not_found" // 404: no such model (retired, or not on this account)
   | "invalid_output"; // not the JSON we asked for
 
 export class ProviderError extends Error {
@@ -105,6 +111,7 @@ export function failureFromStatus(status: number): FailureKind {
   if (status === 429) return "rate_limit";
   if (status === 401 || status === 403) return "auth";
   if (status === 408 || status === 504) return "timeout";
+  if (status === 404) return "not_found";
   if (status >= 500) return "unavailable";
   return "bad_request";
 }

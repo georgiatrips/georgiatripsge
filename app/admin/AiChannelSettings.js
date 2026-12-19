@@ -1,0 +1,315 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { adminFetch } from "../lib/apiClient";
+import { inboxAction } from "./useInbox";
+
+// The assistant's settings for WhatsApp, Messenger and Instagram, shown in
+// the "AI ასისტენტი" tab: mode and channels, today's usage of the free
+// models, the owner's rules and forwarding to the manager
+// (lib/server/inboxAi.js). Learning from the team's replies is paused.
+
+const CHANNELS = {
+  whatsapp: { label: "WhatsApp" },
+  messenger: { label: "Messenger" },
+  instagram: { label: "Instagram" },
+};
+
+const AI_MODES = [
+  ["off", "გამორთული"],
+  ["suggest", "მონახაზი"],
+  ["auto", "ავტომატური"],
+];
+
+export default function AiChannelSettings() {
+  const [ai, setAi] = useState(null);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    try {
+      const res = await adminFetch("/api/admin/inbox?ai=1");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      setAi(data.ai);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const change = async (body) => {
+    try {
+      setAi(await inboxAction(body));
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+  return (
+    <section className="pqm-card">
+      <h3>💬 WhatsApp, Messenger, Instagram</h3>
+      {error && <p className="wa-warn">{error}</p>}
+      {ai ? <AiBar ai={ai} onChange={change} /> : !error && <p className="admin-hint">იტვირთება...</p>}
+    </section>
+  );
+}
+
+// The inbox assistant's mode and channels (lib/server/inboxAi.js).
+function AiBar({ ai, onChange }) {
+  const save = (patch) => onChange({ action: "ai-settings", mode: ai.mode, channels: ai.channels, ...patch });
+  return (
+    <div className="inbox-ai-bar">
+      <strong>🤖 AI პასუხები:</strong>
+      <div className="inbox-filters" role="group" aria-label="AI რეჟიმი">
+        {AI_MODES.map(([mode, label]) => (
+          <button
+            key={mode}
+            type="button"
+            className={`inbox-filter${ai.mode === mode ? " is-active" : ""}`}
+            onClick={() => save({ mode })}
+            disabled={(!ai.ready && mode !== "off") || (ai.pilot && mode === "auto")}
+            title={ai.pilot && mode === "auto" ? "სატესტო რეჟიმში გამორთულია" : ""}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {ai.mode !== "off" &&
+        Object.entries(CHANNELS).map(([key, info]) => (
+          <label key={key} className="inbox-ai-channel">
+            <input
+              type="checkbox"
+              checked={ai.channels[key] !== false}
+              onChange={(e) => save({ channels: { ...ai.channels, [key]: e.target.checked } })}
+            />
+            {info.label}
+          </label>
+        ))}
+      {!ai.ready && <small className="wa-warn">ჩასართავად Vercel-ში საჭიროა GEMINI_API_KEY ან GROQ_API_KEY.</small>}
+      {ai.pilot && (
+        <small className="wa-warn">
+          🧪 სატესტო (პილოტ) რეჟიმი: AI კლიენტს არაფერს უგზავნის. ყველა პასუხი და მენეჯერისთვის მზა მოთხოვნა
+          მონახაზია, რომელსაც თქვენ ამოწმებთ და აგზავნით.
+          {ai.savedMode === "auto" && " (არჩეული იყო „ავტომატური“: პილოტში ის მონახაზად მუშაობს.)"}
+        </small>
+      )}
+      {ai.mode === "suggest" && <small>AI წერს მონახაზს, თქვენ აგზავნით.</small>}
+      {ai.mode === "auto" && <small>AI თვითონ პასუხობს; ჩატში თქვენ თუ დაწერეთ, იქ 3 საათი ჩუმადაა.</small>}
+      {ai.ready && ai.usage && <AiUsage usage={ai.usage} />}
+      {ai.ready && <AiInstructions saved={ai.instructions || ""} />}
+      {ai.ready && ai.forward && <AiForward forward={ai.forward} />}
+    </div>
+  );
+}
+
+
+const formatClock = (ms) => new Date(ms).toLocaleString("ka-GE", { hour: "2-digit", minute: "2-digit" });
+
+// Today's Gemini requests per model, the daily reset and the last error.
+// Google does not report what is left, so the limit shows once a 429 has
+// named it (it is also on aistudio.google.com/rate-limit).
+function AiUsage({ usage }) {
+  const [test, setTest] = useState(null);
+  const [question, setQuestion] = useState("");
+
+  const runTest = async () => {
+    setTest({ busy: true });
+    try {
+      const { reply, ms, model, briefMs, examples, requestReady, requestSummary } = await inboxAction({ action: "ai-test", question });
+      setTest({
+        ok:
+          `✓ მუშაობს (${(ms / 1000).toFixed(1)} წმ, ${model.replace("gemini-", "")}, ინფორმაცია ${(briefMs / 1000).toFixed(1)} წმ, თქვენი ${examples} მაგალითი): „${reply}“` +
+          (requestReady ? ` 📨 მზა მოთხოვნაა — გადაეგზავნებოდა მენეჯერს: ${requestSummary}` : ""),
+      });
+    } catch (err) {
+      setTest({ error: err.message });
+    }
+  };
+
+  const allSpent = usage.models.every((m) => m.exhausted);
+  return (
+    <div className="inbox-ai-usage">
+      <span>
+        დღეს გამოყენებული:{" "}
+        {usage.models.map((m, i) => (
+          <span key={m.name} className={m.exhausted ? "wa-warn" : ""}>
+            {i > 0 && " · "}
+            {m.name.replace("gemini-", "")}: <strong>{m.used}</strong>
+            {m.limit ? ` / ${m.limit}` : ""}
+            {m.exhausted && " (ამოიწურა)"}
+          </span>
+        ))}
+      </span>
+      <span>
+        ლიმიტი განახლდება: <strong>{formatClock(usage.resetAt)}</strong>
+        {allSpent && <span className="wa-warn"> — მანამდე AI ვერ უპასუხებს</span>}
+      </span>
+      {usage.lastOkAt && <span>ბოლო წარმატებული პასუხი: {formatClock(usage.lastOkAt)}</span>}
+      {usage.lastError && (!usage.lastOkAt || usage.lastError.at > usage.lastOkAt) && (
+        <span className="wa-warn">
+          ბოლო შეცდომა ({formatClock(usage.lastError.at)}, {usage.lastError.model}, {usage.lastError.status}): {usage.lastError.message}
+        </span>
+      )}
+      <span className="inbox-ai-test">
+        <textarea
+          className="tpl-input"
+          rows={question.includes("\n") ? 6 : 1}
+          placeholder="სატესტო კითხვა (ცარიელი — „ტურები გაქვთ საქართველოში?“). მთელი ჩატისთვის: შეტყობინებები --- ხაზით გამოყავით, AI-ს პასუხი დაიწყეთ „AI:“-ით."
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+        />
+        <button type="button" className="admin-btn-ghost wa-reconnect" onClick={runTest} disabled={test?.busy}>
+          {test?.busy ? "..." : "შემოწმება"}
+        </button>
+      </span>
+      {test?.ok && <span className="wa-connected">{test.ok}</span>}
+      {test?.error && <span className="wa-warn">{test.error}</span>}
+    </div>
+  );
+}
+
+const TEMPLATE_STATUS = {
+  APPROVED: ["✅ დამტკიცებულია", "wa-connected"],
+  PENDING: ["⏳ Meta ამოწმებს (ჩვეულებრივ რამდენიმე წუთი)", ""],
+  REJECTED: ["❌ Meta-მ უარყო", "wa-warn"],
+};
+
+// Where ready tour requests are forwarded (lib/server/tourRequests.js), and
+// the WhatsApp template used when the manager has not written in 24 hours.
+function AiForward({ forward }) {
+  const [form, setForm] = useState(forward);
+  const [template, setTemplate] = useState(undefined);
+  const [status, setStatus] = useState(null);
+  const savedKey = JSON.stringify(forward);
+  useEffect(() => setForm(JSON.parse(savedKey)), [savedKey]);
+  const changed = JSON.stringify(form) !== savedKey;
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+
+  const loadTemplate = async () => {
+    try {
+      setTemplate((await inboxAction({ action: "forward-status" })).template);
+    } catch (err) {
+      setTemplate({ status: "ERROR", reason: err.message });
+    }
+  };
+
+  const run = async (body, done) => {
+    setStatus({ busy: body.action });
+    try {
+      const data = await inboxAction(body);
+      if ("template" in data) setTemplate(data.template);
+      setStatus({ ok: done });
+    } catch (err) {
+      setStatus({ error: err.message });
+    }
+  };
+
+  const [templateLabel, templateClass] = template ? TEMPLATE_STATUS[template.status] || [template.status, "wa-warn"] : [];
+  return (
+    <details className="inbox-ai-rules" onToggle={(e) => e.currentTarget.open && template === undefined && loadTemplate()}>
+      <summary>
+        📨 მზა მოთხოვნების გადაგზავნა{" "}
+        {forward.enabled ? `→ ${forward.name || "მენეჯერი"} (+${forward.phone})` : "(გამორთულია)"}
+      </summary>
+      <p className="admin-hint">
+        როცა კლიენტმა ყველაფერი თქვა, რაც ტურის დასაგეგმად საჭიროა (რა/სად, თარიღი, რამდენი კაცი, საიდან აიყვანონ), AI
+        კლიენტს სწერს, რომ მოთხოვნა მიღებულია და მენეჯერს გადაეცა, მოთხოვნას კი მაშინვე WhatsApp-ით უგზავნის ამ ნომერს
+        (თითო კლიენტს დღეში ერთხელ). მენეჯერი იღებს მხოლოდ ტურის დეტალებს ქართულად — კლიენტის სახელს, ნომერს და
+        კონტაქტს არა; ისინი მხოლოდ თქვენს Telegram-ის ასლშია. მუშაობს „ავტომატურ“ რეჟიმში. მენეჯერის ბოლო
+        შეტყობინებიდან ~22 საათში AI მას სწერს სატესტო შეტყობინებას და სთხოვს რამე უპასუხოს, რომ 24-საათიანი ფანჯარა
+        ღია დარჩეს.
+      </p>
+      <div className="tpl-form">
+        <label className="inbox-ai-channel">
+          <input type="checkbox" checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
+          ჩართულია
+        </label>
+        <label className="tpl-field">
+          <span>სახელი</span>
+          <input type="text" className="tpl-input" value={form.name} onChange={(e) => set({ name: e.target.value })} />
+        </label>
+        <label className="tpl-field">
+          <span>WhatsApp ნომერი (ქვეყნის კოდით)</span>
+          <input type="tel" className="tpl-input" value={form.phone} onChange={(e) => set({ phone: e.target.value })} />
+        </label>
+      </div>
+      <div className="admin-form-actions">
+        <button
+          type="button"
+          className="admin-btn-primary"
+          onClick={() => run({ action: "forward-settings", ...form }, "✓ შენახულია.")}
+          disabled={Boolean(status?.busy) || !changed}
+        >
+          {status?.busy === "forward-settings" ? "..." : "შენახვა"}
+        </button>
+        {status?.ok && !changed && <span className="wa-connected">{status.ok}</span>}
+        {status?.error && <span className="wa-warn">{status.error}</span>}
+      </div>
+      <p className="admin-hint">
+        WhatsApp-ის შაბლონი „tour_request_details“ (საჭიროა, როცა მენეჯერს ბოლო 24 საათში არ მოუწერია):{" "}
+        {template === undefined ? (
+          "..."
+        ) : template === null ? (
+          <>
+            ჯერ არ არის შექმნილი.{" "}
+            <button
+              type="button"
+              className="admin-btn-ghost wa-reconnect"
+              onClick={() => run({ action: "forward-template" }, "✓ შაბლონი გაიგზავნა Meta-ზე დასამტკიცებლად.")}
+              disabled={Boolean(status?.busy)}
+            >
+              {status?.busy === "forward-template" ? "..." : "შაბლონის შექმნა"}
+            </button>
+          </>
+        ) : (
+          <>
+            <span className={templateClass}>{templateLabel}</span>
+            {template.reason && template.reason !== "NONE" && ` — ${template.reason}`}{" "}
+            <button type="button" className="admin-btn-ghost wa-reconnect" onClick={loadTemplate}>
+              განახლება
+            </button>
+          </>
+        )}
+      </p>
+    </details>
+  );
+}
+
+// The owner's rules for the assistant, added to every request (they win over
+// the built-in ones). Text from Word or anywhere else can be pasted in.
+function AiInstructions({ saved }) {
+  const [text, setText] = useState(saved);
+  const [status, setStatus] = useState(null);
+  const changed = text !== saved;
+  // A save (here or in another tab) brings the stored text back in.
+  useEffect(() => setText(saved), [saved]);
+
+  const save = async () => {
+    setStatus({ busy: true });
+    try {
+      await inboxAction({ action: "ai-instructions", text });
+      setStatus({ ok: "✓ შენახულია — AI ამას მომდევნო პასუხიდან გაითვალისწინებს." });
+    } catch (err) {
+      setStatus({ error: err.message });
+    }
+  };
+
+  return (
+    <details className="inbox-ai-rules">
+      <summary>📝 AI-ის წესები {saved.trim() ? `(${saved.trim().split("\n").filter(Boolean).length} ხაზი)` : "(ცარიელი)"}</summary>
+      <p className="admin-hint">
+        დაწერეთ ან Word-იდან ჩააკოპირეთ, რა უნდა გაითვალისწინოს AI-მ, თითო წესი ცალკე ხაზზე. მაგ.: „კომპანიის სახელი ყოველთვის
+        ლათინურად დაწერე: GeorgiaTrips (არა „ჯორჯიატრიპსი“)“. ეს წესები AI-ის სხვა წესებზე მაღლა დგას.
+      </p>
+      <textarea className="tpl-input" rows={8} value={text} onChange={(e) => setText(e.target.value)} maxLength={8000} />
+      <div className="admin-form-actions">
+        <button type="button" className="admin-btn-primary" onClick={save} disabled={status?.busy || !changed}>
+          {status?.busy ? "..." : "შენახვა"}
+        </button>
+        <small>{text.length} / 8000</small>
+        {status?.ok && !changed && <span className="wa-connected">{status.ok}</span>}
+        {status?.error && <span className="wa-warn">{status.error}</span>}
+      </div>
+    </details>
+  );
+}

@@ -16,6 +16,7 @@
 // only: nothing in them is ever acted on.
 
 import { generate } from "./inboxAi";
+import { aiReady } from "../ai/json.ts";
 import { sendTelegram } from "./notifyBooking";
 import { SITE_URL } from "../siteConfig";
 import { claimLock, getConfig, knownMailIds, listMailDigests, releaseLock, saveMailDigest, setConfig, setMailDone } from "./inboxStore";
@@ -43,7 +44,8 @@ export async function mailReady() {
   return {
     client,
     gmail: client && Boolean(await storedToken()),
-    gemini: Boolean(process.env.GEMINI_API_KEY),
+    // Any free model (Gemini or Groq) can summarize; see app/lib/ai/json.ts.
+    gemini: aiReady(),
   };
 }
 
@@ -259,7 +261,7 @@ async function summarize(mails) {
 export async function syncMail({ budgetMs = 45000 } = {}) {
   const ready = await mailReady();
   if (!ready.gmail) throw new Error("Gmail არ არის დაკავშირებული.");
-  if (!ready.gemini) throw new Error("GEMINI_API_KEY არ არის Vercel-ში.");
+  if (!ready.gemini) throw new Error("Vercel-ში არც GEMINI_API_KEY არის და არც GROQ_API_KEY.");
   if (!(await claimLock(LOCK, 110 * 1000))) return { added: 0, remaining: 0, busy: true };
   const started = Date.now();
   let added = 0;

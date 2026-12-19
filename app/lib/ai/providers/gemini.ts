@@ -1,4 +1,4 @@
-import { REPLY_JSON_SCHEMA, parseReply } from "../schema.ts";
+import { NO_REPLY, REPLY_JSON_SCHEMA, parseJson, parseReply } from "../schema.ts";
 import {
   ProviderError,
   failureFromStatus,
@@ -50,7 +50,7 @@ export function createGeminiProvider({
               temperature: 0.4,
               thinkingConfig: { thinkingLevel },
               responseMimeType: "application/json",
-              responseJsonSchema: REPLY_JSON_SCHEMA,
+              responseJsonSchema: req.schema || REPLY_JSON_SCHEMA,
             },
           }),
           signal: AbortSignal.timeout(req.timeoutMs),
@@ -75,7 +75,8 @@ export function createGeminiProvider({
         .filter((p: any) => !p.thought)
         .map((p: any) => p.text || "")
         .join("");
-      const out = parseReply(text);
+      const json = req.schema ? parseJson(text) : null;
+      const out = req.schema ? (json ? NO_REPLY : null) : parseReply(text);
       if (!out) {
         const reason = candidate?.finishReason || data?.promptFeedback?.blockReason || "no JSON";
         throw new ProviderError("gemini", model, "invalid_output", String(reason));
@@ -83,6 +84,7 @@ export function createGeminiProvider({
       const usage = data?.usageMetadata || {};
       return {
         out,
+        ...(json ? { json } : {}),
         provider: "gemini",
         model,
         usage: {

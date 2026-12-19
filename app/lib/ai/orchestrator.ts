@@ -4,8 +4,7 @@ import { WA_LINK } from "../shared";
 import { readConfig, type AiConfig } from "./config.ts";
 import { generateWithFallback, AllProvidersFailed, type Attempt } from "./fallback.ts";
 import { buildSystemPrompt } from "./prompt.ts";
-import { createGeminiProvider } from "./providers/gemini.ts";
-import { createGroqProvider } from "./providers/groq.ts";
+import { providersFor } from "./json.ts";
 import { knowledgeFor } from "./knowledge.ts";
 import { cacheable, quickReply, ReplyCache } from "./quick.ts";
 import { route } from "./router.ts";
@@ -58,13 +57,6 @@ export interface AnswerOutput {
     inputTokens: number;
     outputTokens: number;
   };
-}
-
-function providersFor(config: AiConfig): Provider[] {
-  return [
-    createGeminiProvider({ apiKey: config.geminiKey, models: config.geminiModels, thinkingLevel: config.geminiThinkingLevel }),
-    createGroqProvider({ apiKey: config.groqKey, models: config.groqModels }),
-  ];
 }
 
 // Per server instance; lost on a cold start, which only costs one AI call.

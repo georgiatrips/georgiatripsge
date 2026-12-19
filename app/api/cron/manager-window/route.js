@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { keepManagerWindowOpen } from "../../../lib/server/tourRequests";
-import { learnPending } from "../../../lib/server/inboxAi";
+import { LEARNING, learnPending } from "../../../lib/server/inboxAi";
 import { mailReady, syncMail } from "../../../lib/server/mailReader";
 import { timingSafeEqual } from "node:crypto";
 
@@ -29,7 +29,7 @@ export async function GET(request) {
   try {
     const result = await keepManagerWindowOpen();
     if (!authorized(request)) return NextResponse.json({ ...result, ai: "skipped: needs CRON_SECRET" });
-    const learned = process.env.GEMINI_API_KEY
+    const learned = LEARNING
       ? await learnPending()
           .then((ai) => ai.run)
           .catch((err) => {

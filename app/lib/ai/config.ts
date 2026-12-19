@@ -54,7 +54,15 @@ export function readConfig(env: Record<string, string | undefined> = process.env
         ...list(env.GEMINI_FALLBACK_MODELS, ["gemini-3.5-flash", "gemini-3.1-flash-lite"]),
       ]),
     ],
-    groqModels: list(env.GROQ_MODEL, ["openai/gpt-oss-20b"]),
+    // Free on Groq, each with its own daily quota (console.groq.com →
+    // Settings → Limits). A model Groq has retired answers 404 and rests
+    // for hours (fallback.ts), so a stale name costs one request.
+    groqModels: [
+      ...new Set([
+        ...list(env.GROQ_MODEL, ["openai/gpt-oss-20b"]),
+        ...list(env.GROQ_FALLBACK_MODELS, ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "meta-llama/llama-4-scout-17b-16e-instruct"]),
+      ]),
+    ],
     geminiThinkingLevel: env.GEMINI_THINKING_LEVEL || "minimal",
     defaultProvider: provider === "gemini" || provider === "groq" ? provider : "auto",
     fallbackEnabled: env.AI_FALLBACK_ENABLED !== "0" && env.AI_FALLBACK_ENABLED !== "false",
