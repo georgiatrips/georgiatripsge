@@ -390,10 +390,10 @@ const RESORT_SCHEMA = {
 };
 
 async function resortOldMails(deadline) {
-  const rows = await listUnsortedMailDigests(40);
+  const rows = await listUnsortedMailDigests(150);
   let done = 0;
-  for (let i = 0; i < rows.length && Date.now() < deadline; i += 20) {
-    const batch = rows.slice(i, i + 20);
+  for (let i = 0; i < rows.length && Date.now() < deadline; i += 30) {
+    const batch = rows.slice(i, i + 30);
     const text = batch
       .map((m, k) => `E-mail ${k + 1}\nFrom: ${m.fromName} <${m.fromEmail}>\nSubject: ${m.subject}\nSummary: ${m.summary || ""}\nAsks: ${m.asks || ""}\nNote: ${m.why || ""}`)
       .join("\n\n=====\n\n");
@@ -428,6 +428,11 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
   let result;
   try {
     const token = await accessToken();
+    // Older mails first (once): sorted in big batches from their stored notes.
+    const resorted = await resortOldMails(started + budgetMs / 2).catch((err) => {
+      console.error("[mail] resort:", err?.message || err);
+      return 0;
+    });
     const [profile, list, extra] = await Promise.all([
       gmail(token, "/profile"),
       gmail(token, `/messages?maxResults=${LIST_MAX}&q=${encodeURIComponent(QUERY)}`),
@@ -504,7 +509,6 @@ export async function syncMail({ budgetMs = 45000 } = {}) {
         }
       }
     }
-    const resorted = Date.now() - started < budgetMs ? await resortOldMails(started + budgetMs) : 0;
     await setConfig("mail", { email: account, lastSyncAt: Date.now(), lastError: "" });
     result = { added, remaining: fresh.length - added, customers, resorted };
   } catch (err) {
