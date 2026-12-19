@@ -61,6 +61,9 @@ const SCHEMA = [
   // When the assistant last forwarded this chat as a ready tour request.
   `alter table inbox_conversations add column if not exists request_forwarded_at bigint`,
   `alter table inbox_conversations add column if not exists request_summary text`,
+  // Pilot mode: a ready request the assistant prepared, waiting for the
+  // admin to forward it to the manager ({ summary, language, customerText, at }).
+  `alter table inbox_conversations add column if not exists request_draft jsonb`,
   `create table if not exists inbox_contacts (
     phone text primary key,
     name text not null default '',
@@ -217,6 +220,7 @@ const toConversation = (row) => ({
   aiHandledAt: Number(row.ai_handled_at) || 0,
   requestForwardedAt: Number(row.request_forwarded_at) || 0,
   requestSummary: row.request_summary || "",
+  requestDraft: row.request_draft || null,
 });
 
 // Latest chats of one channel, or of all channels when `channel` is empty.
@@ -321,6 +325,15 @@ export async function markRequestForwarded(channel, id, summary = "") {
     `update inbox_conversations set request_forwarded_at = $3, request_summary = $4 where channel = $1 and id = $2`,
     [channel, id, Date.now(), summary]
   );
+}
+
+// A ready request waiting for the admin's "forward" button (null clears it).
+export async function setRequestDraft(channel, id, draft) {
+  await query(`update inbox_conversations set request_draft = $3::jsonb where channel = $1 and id = $2`, [
+    channel,
+    id,
+    draft ? JSON.stringify(draft) : null,
+  ]);
 }
 
 export async function setAiOff(channel, id, off) {

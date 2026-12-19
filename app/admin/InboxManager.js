@@ -201,7 +201,9 @@ export default function InboxManager() {
 
   const aiDraft = current?.aiDraft && current.aiDraftAt >= current.lastMessageAt ? current.aiDraft : "";
 
-  const handleSend = async (e, override) => {
+  // `fromAiDraft`: the AI's draft sent as it is (stays marked "AI", so it
+  // does not pause the assistant in this chat).
+  const handleSend = async (e, override, { fromAiDraft = false } = {}) => {
     e.preventDefault();
     const text = (override ?? draft).trim();
     if (!text || !current) return;
@@ -210,7 +212,7 @@ export default function InboxManager() {
       const res = await adminFetch(info.sendUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "send", channel: current.channel, to: current.id, text }),
+        body: JSON.stringify({ action: "send", channel: current.channel, to: current.id, text, fromAiDraft }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -376,7 +378,7 @@ export default function InboxManager() {
                   <small>🤖 AI-ის შემოთავაზებული პასუხი</small>
                   <p>{aiDraft}</p>
                   <div>
-                    <button type="button" className="admin-btn-primary" disabled={sending} onClick={(e) => handleSend(e, aiDraft)}>
+                    <button type="button" className="admin-btn-primary" disabled={sending} onClick={(e) => handleSend(e, aiDraft, { fromAiDraft: true })}>
                       გაგზავნა
                     </button>
                     <button type="button" className="admin-btn-ghost" onClick={() => setDraft(aiDraft)}>
@@ -391,6 +393,10 @@ export default function InboxManager() {
                     </button>
                   </div>
                 </div>
+              )}
+
+              {current.requestDraft?.summary && (
+                <RequestDraft key={`${chatKey(current)}:${current.requestDraft.at}`} conversation={current} onDone={refresh} onError={(t) => showMsg("error", t)} onOk={(t) => showMsg("success", t)} />
               )}
 
               {canReply ? (
@@ -433,6 +439,45 @@ export default function InboxManager() {
   );
 }
 
+// Pilot mode: a ready request the AI prepared from the chat. The admin checks
+// (and may correct) it, then sends it on to the manager, or drops it.
+function RequestDraft({ conversation, onDone, onError, onOk }) {
+  const [text, setText] = useState(conversation.requestDraft.summary);
+  const [busy, setBusy] = useState(false);
+  const target = { channel: conversation.channel, id: conversation.id };
+  const run = async (body, okText) => {
+    setBusy(true);
+    try {
+      await inboxAction(body);
+      if (okText) onOk(okText);
+      await onDone();
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="inbox-ai-draft inbox-request-draft">
+      <small>📝 მზა მოთხოვნა მენეჯერისთვის (AI-მ მოამზადა, ჯერ არ გაგზავნილა). შეამოწმეთ და გადააგზავნეთ:</small>
+      <textarea className="tpl-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
+      <div>
+        <button
+          type="button"
+          className="admin-btn-primary"
+          disabled={busy || !text.trim()}
+          onClick={() => run({ action: "request-forward", ...target, summary: text }, "✓ მოთხოვნა მენეჯერს გადაეგზავნა.")}
+        >
+          {busy ? "..." : "📨 მენეჯერთან გადაგზავნა"}
+        </button>
+        <button type="button" className="admin-btn-ghost" disabled={busy} onClick={() => run({ action: "request-draft-clear", ...target })}>
+          ✕
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // The inbox assistant's mode and channels (lib/server/inboxAi.js).
 function AiBar({ ai, onChange }) {
   const save = (patch) => onChange({ action: "ai-settings", mode: ai.mode, channels: ai.channels, ...patch });
@@ -446,7 +491,8 @@ function AiBar({ ai, onChange }) {
             type="button"
             className={`inbox-filter${ai.mode === mode ? " is-active" : ""}`}
             onClick={() => save({ mode })}
-            disabled={!ai.ready && mode !== "off"}
+            disabled={(!ai.ready && mode !== "off") || (ai.pilot && mode === "auto")}
+            title={ai.pilot && mode === "auto" ? "სატესტო რეჟიმში გამორთულია" : ""}
           >
             {label}
           </button>
@@ -464,6 +510,13 @@ function AiBar({ ai, onChange }) {
           </label>
         ))}
       {!ai.ready && <small className="wa-warn">ჩასართავად Vercel-ში საჭიროა GEMINI_API_KEY.</small>}
+      {ai.pilot && (
+        <small className="wa-warn">
+          🧪 სატესტო (პილოტ) რეჟიმი: AI კლიენტს არაფერს უგზავნის. ყველა პასუხი და მენეჯერისთვის მზა მოთხოვნა
+          მონახაზია, რომელსაც თქვენ ამოწმებთ და აგზავნით.
+          {ai.savedMode === "auto" && " (არჩეული იყო „ავტომატური“: პილოტში ის მონახაზად მუშაობს.)"}
+        </small>
+      )}
       {ai.mode === "suggest" && <small>AI წერს მონახაზს, თქვენ აგზავნით.</small>}
       {ai.mode === "auto" && <small>AI თვითონ პასუხობს; ჩატში თქვენ თუ დაწერეთ, იქ 3 საათი ჩუმადაა.</small>}
       {ai.ready && ai.usage && <AiUsage usage={ai.usage} />}
@@ -648,12 +701,16 @@ function AiForward({ forward }) {
 
 // What the assistant learned from the team's own replies (lib/server/inboxAi.js
 // rewrites it once a day). The owner reads it, fixes or deletes wrong points.
+// Notes are used in replies only once the owner approves them (saving here);
+// what the AI learns afterwards waits as a draft for the next approval.
 function AiLearned({ ai }) {
-  const saved = ai.learned || "";
+  const hasDraft = typeof ai.learnedDraft === "string";
+  const saved = (hasDraft ? ai.learnedDraft : ai.learned) || "";
   const [text, setText] = useState(saved);
   const [status, setStatus] = useState(null);
   useEffect(() => setText(saved), [saved]);
   const changed = text !== saved;
+  const needsApproval = hasDraft || !ai.learnedActive;
 
   const run = async (body, done) => {
     setStatus({ busy: body.action });
@@ -704,8 +761,15 @@ function AiLearned({ ai }) {
         AI კითხულობს ყველა პასუხს, რომელსაც კლიენტებს წერთ ტელეფონიდან, Facebook-იდან, Instagram-იდან და საიტიდან —
         თითოს ერთხელ, თვითონ, 20 წუთში ერთხელ და ყოველი ახალი შეტყობინების შემდეგ. თითო პასუხიდან აქ იწერს, რა
         ისწავლა: ფასი (რაზეა და რამდენი), დეტალი (დრო, აყვანა, რა შედის) ან საკუთარი შეცდომა — თუ AI-მ ერთი უპასუხა
-        და თქვენ სხვანაირად გაასწორეთ. თუ რამე არასწორია, შეასწორეთ ან წაშალეთ და შეინახეთ; თქვენს ჩანაწერს AI მხოლოდ
-        მაშინ შეცვლის, თუ მოგვიანებით კლიენტს სხვა ფასს ან სხვა პასუხს მისწერთ.
+        და თქვენ სხვანაირად გაასწორეთ. ახალი ჩანაწერი პასუხებში მხოლოდ თქვენი დადასტურების შემდეგ მოხვდება: თუ რამე
+        არასწორია, შეასწორეთ ან წაშალეთ და დაადასტურეთ.
+      </p>
+      <p className={needsApproval ? "admin-hint wa-warn" : "admin-hint wa-connected"}>
+        {hasDraft
+          ? "⚠️ AI-მ ახალი ჩანაწერები დაამატა ან შეცვალა. პასუხებში ისინი არ გამოიყენება, სანამ არ შეამოწმებთ და არ დააჭერთ „დადასტურებას“. ერთჯერადი ფასდაკლებები და შეცდომები წაშალეთ."
+          : ai.learnedActive
+            ? "✓ ეს ჩანაწერები დადასტურებულია და AI პასუხებში იყენებს."
+            : "⚠️ ეს ჩანაწერები ჯერ არ არის დადასტურებული, ამიტომ AI პასუხებში არ იყენებს. შეამოწმეთ და დააჭირეთ „დადასტურებას“."}
       </p>
       <textarea
         className="tpl-input"
@@ -719,11 +783,21 @@ function AiLearned({ ai }) {
         <button
           type="button"
           className="admin-btn-primary"
-          onClick={() => run({ action: "ai-learned", text }, "✓ შენახულია.")}
-          disabled={Boolean(status?.busy) || !changed}
+          onClick={() => run({ action: "ai-learned", text }, "✓ დადასტურებულია: AI ამ ჩანაწერებს პასუხებში გამოიყენებს.")}
+          disabled={Boolean(status?.busy) || (!changed && !needsApproval)}
         >
-          {status?.busy === "ai-learned" ? "..." : "შენახვა"}
+          {status?.busy === "ai-learned" ? "..." : needsApproval ? "დადასტურება და შენახვა" : "შენახვა"}
         </button>
+        {hasDraft && (
+          <button
+            type="button"
+            className="admin-btn-ghost"
+            onClick={() => run({ action: "ai-learned-discard" }, "✓ ახალი ჩანაწერები უარყოფილია.")}
+            disabled={Boolean(status?.busy)}
+          >
+            ახალი ჩანაწერების უარყოფა
+          </button>
+        )}
         <button
           type="button"
           className="admin-btn-ghost"

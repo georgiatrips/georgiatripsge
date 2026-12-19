@@ -48,7 +48,10 @@ export async function POST(request) {
       return NextResponse.json(await retrySync());
     }
     if (payload.action === "send") {
-      return NextResponse.json(await sendText(payload));
+      // An AI draft the admin sent unchanged stays marked "ai": it does not
+      // pause the assistant in that chat, and it is not "learned" as the team's.
+      const source = payload.fromAiDraft === true ? "ai" : "site";
+      return NextResponse.json(await sendText({ to: payload.to, text: payload.text, source }));
     }
     return NextResponse.json({ error: "unknown_action" }, { status: 400 });
   } catch (err) {
