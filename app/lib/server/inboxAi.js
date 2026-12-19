@@ -1,5 +1,7 @@
 // Inbox assistant: answers customers in WhatsApp, Messenger and Instagram
-// with Google Gemini (free tier: GEMINI_API_KEY from aistudio.google.com).
+// with the same free models as the website assistant (app/lib/ai/json.ts):
+// Gemini (GEMINI_API_KEY) and Groq (GROQ_API_KEY), with fallback between
+// them, so each model's free quota counts.
 //
 // The admin picks a mode in the inbox settings (inbox_config "ai"):
 //   off      nothing happens
@@ -52,17 +54,13 @@ import { sendText as sendWhatsApp } from "./whatsapp";
 import { sendText as sendPageMessage } from "./messenger";
 import { forwardSettingsFrom, forwardTourRequest, isForwardTarget, listOpenRequests, markRequestAnswered } from "./tourRequests";
 import { isTooLateToBook, tooLateMessage } from "../bookingLeadTime";
+import { aiReady, allModels, generateJson } from "../ai/json.ts";
+import { toJsonSchema } from "../ai/schema.ts";
 
-// Flash-Lite with minimal thinking answers a chat in about a second; the
-// others are fallbacks (rate limit, overload or timeout of the one before),
-// each with its own free-tier quota. 3.7 / 3.8 Flash were left out: on the
-// free tier they answered 503 or not at all within 60 s (October 2026).
-// Together with SETTLE_MS the timeouts stay under the routes' 60 s.
-const MODELS = [
-  { name: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", thinkingLevel: "minimal", timeoutMs: 15000 },
-  { name: "gemini-3.5-flash", thinkingLevel: "low", timeoutMs: 20000 },
-  { name: "gemini-3.1-flash-lite", thinkingLevel: "minimal", timeoutMs: 15000 },
-];
+// Learning from the team's replies is paused until the transfer pricing
+// questionnaire is done; AI_LEARNING=1 in Vercel turns it back on.
+export const LEARNING = process.env.AI_LEARNING === "1";
+
 // Customers often write in a few quick messages: wait, then answer them all.
 const SETTLE_MS = 3000;
 // After the team writes in a chat, the chat is theirs for this long.
@@ -94,7 +92,8 @@ export async function getAiSettings() {
     savedMode,
     pilot: PILOT,
     channels: { whatsapp: true, messenger: true, instagram: true, ...saved?.channels },
-    ready: Boolean(process.env.GEMINI_API_KEY),
+    ready: aiReady(),
+    learning: LEARNING,
     instructions: String(saved?.instructions || ""),
     learned: String(saved?.learned || ""),
     // New notes from the team's replies, waiting for the owner (null: none).
@@ -135,8 +134,9 @@ function usageView(usage) {
   const today = usage?.day === pacificDay();
   return {
     resetAt: nextReset(),
-    models: MODELS.map(({ name }) => ({
+    models: allModels().map(({ model: name, provider }) => ({
       name,
+      provider,
       used: today ? usage.counts?.[name] || 0 : 0,
       limit: usage?.limits?.[name] || null,
       exhausted: today && usage.exhausted?.[name] === true,
@@ -146,23 +146,30 @@ function usageView(usage) {
   };
 }
 
-async function recordUsage(model, { ok, status, message }) {
+// The attempts of one answer (fallback.ts), counted in one write.
+async function recordUsage(attempts) {
+  if (!attempts?.length) return;
   try {
     const usage = (await getConfig(USAGE_KEY)) || {};
     const day = pacificDay();
     const fresh = usage.day === day;
     const counts = fresh ? { ...usage.counts } : {};
     const exhausted = fresh ? { ...usage.exhausted } : {};
-    counts[model] = (counts[model] || 0) + 1;
     const patch = { day, counts, exhausted, limits: usage.limits || {} };
-    if (ok) patch.lastOkAt = Date.now();
-    else {
-      patch.lastError = { model, status, message: String(message || "").slice(0, 400), at: Date.now() };
+    for (const a of attempts) {
+      const { model, ok, status, message } = a;
+      counts[model] = (counts[model] || 0) + 1;
+      if (ok) {
+        patch.lastOkAt = Date.now();
+        continue;
+      }
+      patch.lastError = { model, status: status || a.kind, message: String(message || "").slice(0, 400), at: Date.now() };
       if (status === 429) {
-        const limit = Number(/limit:\s*(\d+)/i.exec(message || "")?.[1]);
+        // Gemini: "limit: 20"; Groq: "Limit 1000, Used 1000".
+        const limit = Number(/limit:?\s*(\d+)/i.exec(message || "")?.[1]);
         if (limit) patch.limits = { ...patch.limits, [model]: limit };
         // A per-day quota (not a per-minute one) is spent until the reset.
-        if (/per ?day|PerDay/i.test(message || "")) exhausted[model] = true;
+        if (/per ?day|PerDay|\bRPD\b|\bTPD\b/i.test(message || "")) exhausted[model] = true;
       }
     }
     await setConfig(USAGE_KEY, patch);
@@ -357,14 +364,6 @@ const LEARN_SCHEMA = {
 const LEARN_LOCK = "ai_learn_lock";
 // Team replies read per request to Gemini.
 const LEARN_BATCH = 10;
-// Learning can wait, so the two quick models go first and the slow one gets
-// more time (Flash-Lite often answers 503 "high demand", and Flash needed
-// more than 18 s for a batch). The sum stays under the routes' 120 s.
-const LEARN_MODELS = [
-  { ...MODELS[0], timeoutMs: 20000 },
-  { ...MODELS[2], timeoutMs: 20000 },
-  { ...MODELS[1], timeoutMs: 40000 },
-];
 const LEARN_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 const noteLines = (text) => String(text || "").split("\n").map((l) => l.trim()).filter(Boolean);
@@ -425,8 +424,9 @@ function applyChanges(current, changes, allowDelete) {
 // and writes what each one teaches into the notes. Runs on the admin's
 // button, after every answered customer message and every 20 minutes
 // (api/cron/manager-window). Stops starting new batches after `budgetMs`.
-export async function learnPending({ budgetMs = 30000, maxBatches = 20, models = LEARN_MODELS } = {}) {
-  if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY არ არის Vercel-ში.");
+export async function learnPending({ budgetMs = 30000, maxBatches = 20 } = {}) {
+  if (!LEARNING) throw new Error("სწავლა დროებით გამორთულია (ჩასართავად Vercel-ში AI_LEARNING=1).");
+  if (!aiReady()) throw new Error("Vercel-ში არც GEMINI_API_KEY არის და არც GROQ_API_KEY.");
   const started = Date.now();
   const run = { read: 0, added: 0, changed: 0, pending: 0, busy: false };
   if (!(await claimLock(LEARN_LOCK, 90 * 1000))) return { ...(await getAiSettings()), run: { ...run, busy: true } };
@@ -454,7 +454,7 @@ export async function learnPending({ budgetMs = 30000, maxBatches = 20, models =
             LEARN_PROMPT + (full ? LEARN_FULL : ""),
             [{ role: "user", parts: [{ text: `Current notes:\n${numbered || "(empty)"}\n\nNew chat excerpts:\n\n${excerpts.join("\n\n---\n\n")}` }] }],
             LEARN_SCHEMA,
-            { models }
+            { budgetMs: 25000 }
           ));
         } catch (err) {
           // What was read so far is saved; these replies stay in the queue.
@@ -534,51 +534,29 @@ const REPLY_SCHEMA = {
   propertyOrdering: ["language", "reply", "handoff", "reason", "requestReady", "requestSummary", "tripKind", "tripDate"],
 };
 
-// One JSON answer from Gemini in the given shape; { out, model }.
-// `models` are tried in turn (learning has its own order and timeouts).
-export async function generate(system, contents, schema = REPLY_SCHEMA, { models = MODELS } = {}) {
-  // Every model's error, so the panel shows why the first one failed too.
-  const errors = [];
-  for (const model of models) {
-    let res;
-    try {
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.name}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents,
-          generationConfig: {
-            thinkingConfig: { thinkingLevel: model.thinkingLevel },
-            responseMimeType: "application/json",
-            responseSchema: schema,
-          },
-        }),
-        signal: AbortSignal.timeout(model.timeoutMs),
-      });
-    } catch (err) {
-      // Timed out or unreachable: the next model may still answer.
-      const message = err?.name === "TimeoutError" ? `no answer in ${model.timeoutMs / 1000} s` : err?.message;
-      await recordUsage(model.name, { ok: false, status: "timeout", message });
-      errors.push({ model: model.name, status: "timeout", message });
-      continue;
-    }
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
-      await recordUsage(model.name, { ok: true });
-      // Thought summaries, if any, are not part of the answer.
-      const text = data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || "").join("") || "";
-      return { out: JSON.parse(text), model: model.name };
-    }
-    await recordUsage(model.name, { ok: false, status: res.status, message: data.error?.message });
-    errors.push({ model: model.name, status: res.status, message: data.error?.message || "" });
-    // Rate limit, overload or a setting this model refuses: try the next one.
-  }
-  const message = errors.map((e) => `${e.model.replace("gemini-", "")} ${e.status}: ${e.message}`).join(" | ");
+// One JSON answer in the given shape (Gemini's schema dialect is fine);
+// { out, model, provider }. Gemini and Groq models are tried in turn
+// (app/lib/ai/json.ts); `prefer` picks the provider tried first.
+export async function generate(system, contents, schema = REPLY_SCHEMA, { prefer = "auto", budgetMs } = {}) {
+  const turns = contents.map((c) => ({
+    role: c.role === "model" ? "assistant" : "user",
+    text: (c.parts || []).map((p) => p.text || "").join(""),
+  }));
   try {
-    await setConfig(USAGE_KEY, { lastError: { model: "all", status: errors.at(-1)?.status, message: message.slice(0, 600), at: Date.now() } });
-  } catch {}
-  throw new Error(`Gemini ${message}`);
+    const result = await generateJson({ system, turns, schema: toJsonSchema(schema), prefer, budgetMs });
+    await recordUsage(result.attempts);
+    return { out: result.json, model: result.model, provider: result.provider };
+  } catch (err) {
+    const attempts = err?.attempts || [];
+    await recordUsage(attempts);
+    const message = attempts.length
+      ? attempts.map((a) => `${a.model.replace("gemini-", "")} ${a.status || a.kind}: ${a.message || ""}`).join(" | ")
+      : err?.message || String(err);
+    try {
+      await setConfig(USAGE_KEY, { lastError: { model: "all", status: attempts.at(-1)?.status || "-", message: message.slice(0, 600), at: Date.now() } });
+    } catch {}
+    throw new Error(`AI ${message}`);
+  }
 }
 
 // The 8-hour booking rule, checked in code too: a tour that starts too soon is
@@ -592,7 +570,7 @@ function withLeadTime(out) {
 // makes (full company brief), so the panel shows at once whether replies
 // work, how long they take, and the error if not.
 export async function testAi(question) {
-  if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY არ არის Vercel-ში.");
+  if (!aiReady()) throw new Error("Vercel-ში არც GEMINI_API_KEY არის და არც GROQ_API_KEY.");
   const started = Date.now();
   try {
     const [brief, settings, pairs] = await Promise.all([briefWithKnowledge(), getAiSettings(), teamReplies()]);
@@ -631,7 +609,7 @@ export async function testAi(question) {
 // Errors outside the HTTP call (an unreadable answer, a failed send) are
 // shown in the panel too.
 async function recordFailure(err) {
-  if (/^Gemini /.test(err?.message || "")) return; // recorded by generate()
+  if (/^AI /.test(err?.message || "")) return; // recorded by generate()
   try {
     const message = String(err?.message || err).slice(0, 400);
     await setConfig(USAGE_KEY, { lastError: { model: "-", status: "app", message, at: Date.now() } });
@@ -850,7 +828,7 @@ async function answerChat(channel, id) {
 export async function answerNewMessages(chats) {
   const started = Date.now();
   const unique = [...new Map(chats.map((c) => [`${c.channel}:${c.id}`, c])).values()];
-  if (!unique.length || !process.env.GEMINI_API_KEY) return;
+  if (!unique.length || !aiReady()) return;
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
   await Promise.all(
     unique.map((c) =>
@@ -860,10 +838,9 @@ export async function answerNewMessages(chats) {
       })
     )
   );
-  // One batch of the team's unread replies, if answering left time for it
-  // (the webhook route has 60 s, so only the two quick models); the rest
-  // waits for the 20-minute cron.
-  if (Date.now() - started < 15000) {
-    await learnPending({ maxBatches: 1, models: LEARN_MODELS.slice(0, 2) }).catch((err) => console.error("[inbox ai] learning failed:", err?.message || err));
+  // One batch of the team's unread replies, if learning is on and answering
+  // left time for it; the rest waits for the 20-minute cron.
+  if (LEARNING && Date.now() - started < 15000) {
+    await learnPending({ maxBatches: 1 }).catch((err) => console.error("[inbox ai] learning failed:", err?.message || err));
   }
 }

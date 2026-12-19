@@ -34,6 +34,7 @@ const PLANNING = new RegExp(
   "iu"
 );
 
+const GEORGIAN = /[\u10A0-\u10FF\u1C90-\u1CBF]/u;
 const LONG_MESSAGE = 280;
 const LONG_DIALOGUE = 3; // customer messages so far, this one included
 
@@ -56,8 +57,12 @@ export function route(
   }: { defaultProvider: "auto" | ProviderName; fallbackEnabled: boolean; available: ProviderName[] }
 ): RouteDecision {
   const { complexity, reason } = classify(turns);
+  // Gemini writes Georgian far better than the open models on Groq, so a
+  // message in Georgian script goes to Gemini first; Groq stays the fallback.
+  const latest = turns.filter((t) => t.role === "user").at(-1)?.text || "";
+  const georgian = GEORGIAN.test(latest);
   const preferred: ProviderName =
-    defaultProvider !== "auto" ? defaultProvider : complexity === "complex" ? "gemini" : "groq";
+    defaultProvider !== "auto" ? defaultProvider : complexity === "complex" || georgian ? "gemini" : "groq";
   const other: ProviderName = preferred === "gemini" ? "groq" : "gemini";
   let order = [preferred, other].filter((p) => available.includes(p));
   // Without fallback only the first available one is used. If the preferred
@@ -66,7 +71,8 @@ export function route(
   if (!fallbackEnabled) order = order.slice(0, 1);
   return {
     complexity,
-    reason: defaultProvider !== "auto" ? `${reason}; ${defaultProvider} set as default` : reason,
+    reason:
+      defaultProvider !== "auto" ? `${reason}; ${defaultProvider} set as default` : georgian && complexity === "simple" ? `${reason}; Georgian` : reason,
     order,
   };
 }

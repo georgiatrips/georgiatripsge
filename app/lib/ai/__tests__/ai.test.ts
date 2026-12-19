@@ -158,7 +158,13 @@ test("config: model lists, bounds and defaults from env", () => {
   assert.equal(c.fallbackEnabled, false);
   assert.equal(c.defaultProvider, "groq");
   assert.equal(c.enabled, false);
-  assert.deepEqual(readConfig({}).groqModels, ["openai/gpt-oss-20b"]);
+  assert.deepEqual(readConfig({}).groqModels, [
+    "openai/gpt-oss-20b",
+    "llama-3.3-70b-versatile",
+    "openai/gpt-oss-120b",
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+  ]);
+  assert.deepEqual(readConfig({ GROQ_MODEL: "a", GROQ_FALLBACK_MODELS: "b,a" }).groqModels, ["a", "b"]);
   assert.deepEqual(readConfig({ GEMINI_MODEL: "KEY=VALUE" }).geminiModels, ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite"]);
 });
 

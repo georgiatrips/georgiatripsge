@@ -67,6 +67,8 @@ export async function GET(request) {
   const params = request.nextUrl.searchParams;
   try {
     if (params.get("counts")) return NextResponse.json(await unreadCounts());
+    // Only the assistant settings (admin → "AI ასისტენტი").
+    if (params.get("ai")) return NextResponse.json({ ai: await getAiSettings() });
     const conversation = params.get("conversation");
     if (conversation) {
       return NextResponse.json({ messages: await listMessages(channelOf(params.get("channel")), conversation) });

@@ -1,4 +1,4 @@
-import { REPLY_JSON_SCHEMA, parseReply } from "../schema.ts";
+import { NO_REPLY, REPLY_JSON_SCHEMA, parseJson, parseReply } from "../schema.ts";
 import {
   ProviderError,
   failureFromStatus,
@@ -33,10 +33,12 @@ export function createGroqProvider({
     configured: Boolean(apiKey) && models.length > 0,
     async generate(model: string, req: GenerateRequest): Promise<ProviderResult> {
       const started = Date.now();
-      const strict = STRICT_SCHEMA_MODELS.test(model);
+      // Strict mode needs every property required; the other schemas
+      // (inbox) have optional ones, so they go in the prompt.
+      const strict = !req.schema && STRICT_SCHEMA_MODELS.test(model);
       const system = strict
         ? req.system
-        : `${req.system}\n\nAnswer with one JSON object only, matching this JSON schema:\n${JSON.stringify(REPLY_JSON_SCHEMA)}`;
+        : `${req.system}\n\nAnswer with one JSON object only, matching this JSON schema:\n${JSON.stringify(req.schema || REPLY_JSON_SCHEMA)}`;
       const body: Record<string, unknown> = {
         model,
         messages: [{ role: "system", content: system }, ...req.turns.map((t) => ({ role: t.role, content: t.text }))],
@@ -71,10 +73,13 @@ export function createGroqProvider({
         });
       }
       const choice = data?.choices?.[0];
-      const out = parseReply(String(choice?.message?.content || ""));
+      const content = String(choice?.message?.content || "");
+      const json = req.schema ? parseJson(content) : null;
+      const out = req.schema ? (json ? NO_REPLY : null) : parseReply(content);
       if (!out) throw new ProviderError("groq", model, "invalid_output", String(choice?.finish_reason || "no JSON"));
       return {
         out,
+        ...(json ? { json } : {}),
         provider: "groq",
         model,
         usage: {

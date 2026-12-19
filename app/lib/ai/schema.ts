@@ -16,6 +16,39 @@ export const REPLY_JSON_SCHEMA = {
   additionalProperties: false,
 } as const;
 
+// A model's raw JSON text → an object, or null.
+export function parseJson(text: string): Record<string, unknown> | null {
+  try {
+    // Some models wrap JSON in a ```json fence despite JSON mode.
+    const data = JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, ""));
+    return data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Gemini's older schema dialect (type "OBJECT", propertyOrdering), as the
+// inbox code writes it → plain JSON Schema, which both providers take.
+export function toJsonSchema(schema: unknown): Record<string, unknown> {
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (!node || typeof node !== "object") return node;
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+      if (key === "propertyOrdering") continue;
+      if (key === "type" && typeof value === "string") out.type = value.toLowerCase();
+      else if (key === "properties" && value && typeof value === "object") {
+        out.properties = Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, walk(v)]));
+      } else out[key] = walk(value);
+    }
+    return out;
+  };
+  return walk(schema) as Record<string, unknown>;
+}
+
+// The `out` of a result asked with a schema of its own (see GenerateRequest).
+export const NO_REPLY: AssistantReply = { language: "", reply: "", intent: "other", needsOperator: false };
+
 // A model's raw JSON text → a reply we can trust the shape of, or null.
 export function parseReply(text: string): AssistantReply | null {
   let data: unknown;
