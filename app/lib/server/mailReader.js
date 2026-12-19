@@ -40,7 +40,7 @@ import {
   setEmailMeta,
   setMailDone,
 } from "./inboxStore";
-import { READ_SCOPE, SEND_SCOPE, accessToken, forgetAccessToken, gmail, storedToken, tokenRequest } from "./gmailApi";
+import { READ_SCOPE, SEND_SCOPE, accessToken, envToken, forgetAccessToken, gmail, storedToken, tokenRequest } from "./gmailApi";
 
 // Ads and social notifications are left out by Gmail's own tabs.
 const QUERY = "in:inbox newer_than:14d -category:promotions -category:social";
@@ -70,7 +70,7 @@ export async function mailReady() {
     gmail: client && Boolean(await storedToken()),
     // Replies to customers need gmail.send (connected after it was added).
     // A token from the environment: its scopes are not known, so assumed.
-    send: Boolean(process.env.GMAIL_REFRESH_TOKEN) || config?.canSend === true,
+    send: Boolean(envToken()) || config?.canSend === true,
     // Any free model (Gemini or Groq) can summarize; see app/lib/ai/json.ts.
     gemini: aiReady(),
   };
@@ -450,7 +450,7 @@ export async function mailOverview() {
   return {
     ready,
     // Disconnecting works only for a token kept in Neon.
-    canDisconnect: Boolean(config?.refreshToken) && !process.env.GMAIL_REFRESH_TOKEN,
+    canDisconnect: Boolean(config?.refreshToken) && !envToken(),
     email: config?.email || "",
     lastSyncAt: config?.lastSyncAt || null,
     lastError: config?.lastError || "",

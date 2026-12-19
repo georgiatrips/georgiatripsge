@@ -260,6 +260,11 @@ export default function MailManager() {
           {data?.email && `${data.email} · `}
           {data?.lastSyncAt ? `ბოლოს შემოწმდა: ${when(data.lastSyncAt)}` : "ჯერ არ შემოწმებულა"}
         </span>
+        {connected && (
+          <button type="button" className="admin-btn-ghost" onClick={connect}>
+            Gmail-ის თავიდან დაკავშირება
+          </button>
+        )}
         {data?.canDisconnect && (
           <button type="button" className="admin-btn-ghost" onClick={disconnect}>
             Gmail-ის გათიშვა

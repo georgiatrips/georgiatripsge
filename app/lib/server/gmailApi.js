@@ -4,14 +4,17 @@
 // The refresh token is kept in Neon (inbox_config "mail"); GMAIL_REFRESH_TOKEN
 // in the environment wins. It never leaves the server.
 
-import { getConfig, getConversation, saveMessages } from "./inboxStore";
+import { getConfig, getConversation, saveMessages, setConfig } from "./inboxStore";
 
 export const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
 export const READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 export const SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 const MAX_TEXT = 8000;
 
-export const storedToken = async () => process.env.GMAIL_REFRESH_TOKEN || (await getConfig("mail"))?.refreshToken || "";
+// Google refresh tokens start with "1//"; anything else in the environment
+// (a placeholder such as "KEY=VALUE" left by a copied .env) is ignored.
+export const envToken = () => (/^1\/\//.test(process.env.GMAIL_REFRESH_TOKEN || "") ? process.env.GMAIL_REFRESH_TOKEN : "");
+export const storedToken = async () => envToken() || (await getConfig("mail"))?.refreshToken || "";
 
 export async function tokenRequest(params) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
@@ -30,7 +33,12 @@ export async function accessToken() {
   const { ok, status, data } = await tokenRequest({ refresh_token: await storedToken(), grant_type: "refresh_token" });
   if (!ok || !data.access_token) {
     // invalid_grant: the token was revoked or expired (an OAuth app left in
-    // "Testing" loses its tokens after 7 days).
+    // "Testing" loses its tokens after 7 days, and a token of another OAuth
+    // client never works). A dead token kept in Neon is forgotten, so the
+    // panel offers "Gmail-ის დაკავშირება" again.
+    if ((data.error === "invalid_grant" || data.error === "unauthorized_client") && !envToken()) {
+      await setConfig("mail", { refreshToken: "", canSend: false }).catch(() => {});
+    }
     throw new Error(
       data.error === "invalid_grant"
         ? "Gmail-ის წვდომას ვადა გაუვიდა ან გაუქმდა — თავიდან დააჭირეთ „Gmail-ის დაკავშირებას“."
