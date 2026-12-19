@@ -18,6 +18,15 @@
 //     what that reply teaches (a price, a detail, a correction of its own
 //     answer) to short notes the owner can read and correct in the admin
 //     panel ("ai".learned); see learnPending()
+//
+// Pilot mode (docs/ai-agent, phase P1). On unless AGENT_PILOT=0 in Vercel:
+//   - nothing reaches a customer without the admin: "auto" works as "suggest";
+//   - a ready request is not forwarded to the manager by itself: it waits in
+//     the chat as a request draft for the admin's "forward" button;
+//   - the manager's answers are passed to the customer only as a draft.
+// Separately from the pilot, what the assistant learns from the team's
+// replies goes to "ai".learnedDraft; only notes the owner has approved
+// ("ai".learned with learnedApprovedAt) are used in replies.
 
 import { buildSiteBrief } from "./siteBrief";
 import { sendTelegram } from "./notifyBooking";
@@ -35,6 +44,7 @@ import {
   releaseLock,
   setAiDraft,
   setConfig,
+  setRequestDraft,
   teamMessageTimeFromEnd,
 } from "./inboxStore";
 import { sendText as sendWhatsApp } from "./whatsapp";
@@ -60,6 +70,8 @@ const HISTORY = 30;
 const CHANNEL_LABELS = { whatsapp: "WhatsApp", messenger: "Facebook Messenger", instagram: "Instagram" };
 
 export const AI_MODES = ["off", "suggest", "auto"];
+// Testing mode: every reply waits for the admin (see the top of this file).
+export const PILOT = process.env.AGENT_PILOT !== "0";
 // The owner's own rules for the assistant (spelling, tone, what to say).
 export const MAX_INSTRUCTIONS = 8000;
 // What the assistant learned from the team's replies; the owner may edit it.
@@ -73,12 +85,22 @@ export async function getAiSettings() {
   // Team replies the assistant has not read yet.
   const cursor = Number(saved?.learnedUpTo) || 0;
   const unread = await countTeamMessagesAfter(cursor).catch(() => 0);
+  const savedMode = AI_MODES.includes(saved?.mode) ? saved.mode : "off";
+  const learnedApprovedAt = Number(saved?.learnedApprovedAt) || 0;
   return {
-    mode: AI_MODES.includes(saved?.mode) ? saved.mode : "off",
+    // In the pilot "auto" is held back to drafts; savedMode is what was chosen.
+    mode: PILOT && savedMode === "auto" ? "suggest" : savedMode,
+    savedMode,
+    pilot: PILOT,
     channels: { whatsapp: true, messenger: true, instagram: true, ...saved?.channels },
     ready: Boolean(process.env.GEMINI_API_KEY),
     instructions: String(saved?.instructions || ""),
     learned: String(saved?.learned || ""),
+    // New notes from the team's replies, waiting for the owner (null: none).
+    learnedDraft: typeof saved?.learnedDraft === "string" ? saved.learnedDraft : null,
+    learnedApprovedAt,
+    // Only approved notes go into replies.
+    learnedActive: learnedApprovedAt > 0,
     learnedAt: saved?.learnedAt || null,
     learnedCount: Number(saved?.learnedCount) || 0,
     learnPending: cursor ? unread : Math.min(unread, LEARN_BACKLOG),
@@ -231,10 +253,11 @@ function similarity(a, b) {
   return same / Math.min(x.size, y.size);
 }
 
-function systemPrompt(channel, brief, { instructions = "", learned = "", examples = [] } = {}) {
+// `learned` counts only once the owner has approved the notes (learnedActive).
+function systemPrompt(channel, brief, { instructions = "", learned = "", learnedActive = false, examples = [] } = {}) {
   const today = new Date().toLocaleString("en-GB", { timeZone: "Asia/Tbilisi", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   let prompt = RULES.replace("{CHANNEL}", CHANNEL_LABELS[channel]).replace("{TODAY}", today).replace("{BRIEF}", brief);
-  if (learned.trim()) prompt += LEARNED.replace("{LEARNED}", learned.trim());
+  if (learnedActive && learned.trim()) prompt += LEARNED.replace("{LEARNED}", learned.trim());
   if (examples.length) {
     const text = examples.map((e) => `Customer: ${clip(e.question, 300)}\nTeam: ${clip(e.reply, 500)}`).join("\n\n");
     prompt += EXAMPLES.replace("{EXAMPLES}", text);
@@ -395,17 +418,20 @@ export async function learnPending({ budgetMs = 30000, maxBatches = 20, models =
   if (!(await claimLock(LEARN_LOCK, 90 * 1000))) return { ...(await getAiSettings()), run: { ...run, busy: true } };
   try {
     const saved = (await getConfig("ai")) || {};
-    let learned = String(saved.learned || "");
+    // Changes build on the notes still waiting for the owner, if any.
+    const working = (cfg) => String(typeof cfg?.learnedDraft === "string" ? cfg.learnedDraft : cfg?.learned || "");
+    let learned = working(saved);
     // The first time: start from the team's latest LEARN_BACKLOG replies.
     let cursor = Number(saved.learnedUpTo) || Math.max(0, (await teamMessageTimeFromEnd(LEARN_BACKLOG)) - 1);
     let total = Number(saved.learnedCount) || 0;
     for (let i = 0; i < maxBatches && Date.now() - started < budgetMs; i++) {
+      let draftChanged = false;
       const batch = await listTeamMessagesAfter(cursor, LEARN_BATCH);
       if (!batch.length) break;
       const excerpts = await excerptsFor(batch);
       if (excerpts.length) {
         // Read again each time: the owner may have edited the notes meanwhile.
-        if (i > 0) learned = String((await getConfig("ai"))?.learned || "");
+        if (i > 0) learned = working(await getConfig("ai"));
         const full = learned.length > MAX_LEARNED * 0.8;
         const numbered = noteLines(learned).map((l, n) => `${n + 1}. ${l.replace(/^-\s*/, "")}`).join("\n");
         let out;
@@ -427,12 +453,16 @@ export async function learnPending({ budgetMs = 30000, maxBatches = 20, models =
         learned = result.text;
         run.added += result.added;
         run.changed += result.changed;
+        draftChanged = result.added + result.changed > 0;
       }
       cursor = batch[batch.length - 1].timestamp;
       total += batch.length;
       run.read += batch.length;
       // Saved after every batch, so a later failure loses nothing.
-      await setConfig("ai", { learned, learnedAt: Date.now(), learnedUpTo: cursor, learnedCount: total });
+      // Into the draft only: the owner approves it before replies use it.
+      const patch = { learnedAt: Date.now(), learnedUpTo: cursor, learnedCount: total };
+      if (draftChanged) patch.learnedDraft = learned;
+      await setConfig("ai", patch);
       await claimLock(LEARN_LOCK, 0);
     }
     teamCache.at = 0;
@@ -443,10 +473,18 @@ export async function learnPending({ budgetMs = 30000, maxBatches = 20, models =
   return { ...settings, run: { ...run, pending: settings.learnPending } };
 }
 
+// The owner's save is the approval: these notes are used in replies from now
+// on, and any draft of new notes is settled by it.
 export async function saveLearned(text) {
   const learned = String(text || "");
   if (learned.length > MAX_LEARNED) throw new Error(`ტექსტი ძალიან გრძელია (მაქს. ${MAX_LEARNED} სიმბოლო).`);
-  await setConfig("ai", { learned });
+  await setConfig("ai", { learned, learnedDraft: null, learnedApprovedAt: Date.now() });
+  return getAiSettings();
+}
+
+// Drops the notes the assistant proposed since the last approval.
+export async function discardLearnedDraft() {
+  await setConfig("ai", { learnedDraft: null });
   return getAiSettings();
 }
 
@@ -682,7 +720,10 @@ async function relayManagerReply(managerId, settings) {
   const ok = !how.startsWith("ვერ");
   if (ok) {
     await markRequestAnswered(target.channel, target.id).catch(() => {});
-    await sendWhatsApp({ to: managerId, text: "✅ თქვენი პასუხი კლიენტს გადავეცით. მისი პასუხი რომ მოვა, მოგწერთ.", source: "ai" }).catch(() => {});
+    // A draft has not reached the customer yet, so the manager is not told it did.
+    if (settings.mode === "auto") {
+      await sendWhatsApp({ to: managerId, text: "✅ თქვენი პასუხი კლიენტს გადავეცით. მისი პასუხი რომ მოვა, მოგწერთ.", source: "ai" }).catch(() => {});
+    }
   }
   await sendTelegram(
     `${ok ? "↩️" : "⚠️"} ${managerLabel}-ის პასუხი ${how} — ${CHANNEL_LABELS[target.channel]}, ${name}\n\n` +
@@ -691,6 +732,22 @@ async function relayManagerReply(managerId, settings) {
       `\n\nადმინი: ${SITE_URL}/admin`,
     "inbox-ai"
   );
+}
+
+// The admin's "forward" button on a request draft (pilot mode): sends the
+// request, as the admin may have corrected it, on to the manager.
+export async function forwardRequestDraft(channel, id, summary) {
+  const conversation = await getConversation(channel, id);
+  const draft = conversation?.requestDraft;
+  if (!draft) throw new Error("გადასაგზავნი მოთხოვნა აღარ არის.");
+  const details = String(summary ?? draft.summary ?? "").trim().slice(0, 2000);
+  if (!details) throw new Error("მოთხოვნის ტექსტი ცარიელია.");
+  const name = conversation.profileName || (channel === "whatsapp" ? `+${id}` : "მომხმარებელი");
+  const result = await forwardTourRequest({ channel, id, name, summary: details, customerText: draft.customerText || "", language: draft.language || "" });
+  if (!result) throw new Error("არ გაიგზავნა: მენეჯერთან გადაგზავნა გამორთულია, ან იგივე მოთხოვნა ბოლო 24 საათში უკვე გაიგზავნა.");
+  if (!result.ok) throw new Error(result.how);
+  await setRequestDraft(channel, id, null);
+  return result;
 }
 
 // Answers the latest customer message of one chat, if the settings allow.
@@ -741,15 +798,28 @@ async function answerChat(channel, id) {
   } else {
     await setAiDraft(channel, id, reply);
   }
-  // A complete request goes on to the manager (only when the assistant
-  // answers by itself; a draft waits for the admin).
-  if (settings.mode === "auto" && out.requestReady) {
+  // A complete request goes on to the manager when the assistant answers by
+  // itself. With drafts (and always in the pilot) it waits in the chat for
+  // the admin's "forward" button instead, and the owner is told.
+  if (out.requestReady) {
     const recent = messages
       .filter((m) => m.direction === "in" && Date.now() - m.timestamp < 24 * 60 * 60 * 1000)
       .map((m) => m.text)
       .join("\n");
-    await forwardTourRequest({ channel, id, name, summary: out.requestSummary, customerText: recent, language: out.language });
-    return;
+    const request = { channel, id, name, summary: out.requestSummary, customerText: recent, language: out.language };
+    if (settings.mode === "auto") {
+      await forwardTourRequest(request);
+      return;
+    }
+    if (String(out.requestSummary || "").trim()) {
+      await setRequestDraft(channel, id, { summary: String(out.requestSummary).trim(), language: out.language || "", customerText: recent.slice(0, 3000), at: Date.now() });
+      await sendTelegram(
+        `📝 მზა მოთხოვნა ელოდება თქვენს დადასტურებას — ${CHANNEL_LABELS[channel]}, ${name}\n\n` +
+          `${out.requestSummary}\n\nმენეჯერთან გადასაგზავნად გახსენით ჩატი: ${SITE_URL}/admin`,
+        "inbox-ai"
+      );
+      return;
+    }
   }
   if (handoff) {
     await sendTelegram(

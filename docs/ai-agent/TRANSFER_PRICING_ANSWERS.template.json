@@ -1,0 +1,2721 @@
+{
+  "$schema_note": "GeorgiaTrips transfer pricing questionnaire answers. Fill `value` and set `status` (answered | unknown | not_applicable | same_as_general). Do not change IDs. Save as TRANSFER_PRICING_ANSWERS.json.",
+  "meta": {
+    "questionnaireVersion": "1.0",
+    "generatedAt": "2026-12-19",
+    "filledBy": null,
+    "filledAt": null,
+    "approvedBy": null,
+    "approvedAt": null,
+    "currency": "GEL"
+  },
+  "answers": {
+    "A01": {
+      "section": "A",
+      "question": "საბაზო ვალუტა, რომელშიც ფასები ითვლება",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "GEL",
+        "USD",
+        "EUR"
+      ]
+    },
+    "A02": {
+      "section": "A",
+      "question": "რომელ ვალუტებში შეიძლება ფასის ჩვენება მომხმარებლისთვის",
+      "type": "multi",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "GEL",
+        "USD",
+        "EUR",
+        "RUB",
+        "TRY",
+        "სხვა"
+      ]
+    },
+    "A03": {
+      "section": "A",
+      "question": "გაცვლითი კურსის წყარო",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "NBG ოფიციალური",
+        "კონკრეტული ბანკი",
+        "ფიქსირებული კურსი, რომელსაც ხელით ვცვლით"
+      ]
+    },
+    "A04": {
+      "section": "A",
+      "question": "კურსზე დამატებითი მარჟა (რისკისთვის)",
+      "type": "percent",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A05": {
+      "section": "A",
+      "question": "კურსის განახლების სიხშირე",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ყოველდღე",
+        "კვირაში ერთხელ",
+        "ხელით"
+      ]
+    },
+    "A06": {
+      "section": "A",
+      "question": "ფასის დამრგვალების წესი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A07": {
+      "section": "A",
+      "question": "კომპანია დღგ-ს გადამხდელია? ფასი შეიცავს დღგ-ს?",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A08": {
+      "section": "A",
+      "question": "ბარათით გადახდის საკომისიო (თუ მომხმარებელს ეკისრება)",
+      "type": "percent",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A09": {
+      "section": "A",
+      "question": "სასურველი მოგების მარჟა ხარჯზე (cost-plus)",
+      "type": "percent",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A10": {
+      "section": "A",
+      "question": "მინიმალური მოგება ერთ მგზავრობაზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A11": {
+      "section": "A",
+      "question": "კომპანიის თვიური საოპერაციო ხარჯი (ოფისი, მარკეტინგი, პროგრამები, ოპერატორები)",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A12": {
+      "section": "A",
+      "question": "მგზავრობების საშუალო რაოდენობა თვეში (overhead-ის გასანაწილებლად)",
+      "type": "number",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A13": {
+      "section": "A",
+      "question": "ან: overhead პროცენტად ფასზე (A11/A12-ის ნაცვლად)",
+      "type": "percent",
+      "required": false,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A14": {
+      "section": "A",
+      "question": "გადახდის მეთოდები",
+      "type": "multi",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ნაღდი მძღოლთან",
+        "ბარათი მძღოლთან (POS)",
+        "ონლაინ ბარათი",
+        "საბანკო გადარიცხვა",
+        "სხვა"
+      ]
+    },
+    "A15": {
+      "section": "A",
+      "question": "წინასწარი გადახდა/დეპოზიტი: როდის საჭიროა და რამდენი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A16": {
+      "section": "A",
+      "question": "მინიმალური დრო ჯავშნამდე ტრანსფერზე (საათი)",
+      "type": "number",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A17": {
+      "section": "A",
+      "question": "გაუქმების პოლიტიკა: ვადები და ჯარიმები",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A18": {
+      "section": "A",
+      "question": "ფასის შეთავაზების ვალიდურობა (რამდენი დღე/საათი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A19": {
+      "section": "A",
+      "question": "ცვლილების პოლიტიკა (თარიღი, დრო, მგზავრების რაოდენობა)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A20": {
+      "section": "A",
+      "question": "ღამის საათები (დან–მდე)",
+      "type": "range",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A21": {
+      "section": "A",
+      "question": "ღამის დანამატი: % ან ₾, და რას ეხება (აყვანის დრო? მგზავრობის ნაწილი?)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A22": {
+      "section": "A",
+      "question": "დღესასწაულები დანამატით (თარიღები) და დანამატის ოდენობა",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A23": {
+      "section": "A",
+      "question": "უფასო ლოდინი აეროპორტში (წუთი, ფრენის რეალური დაჯდომიდან)",
+      "type": "number",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A24": {
+      "section": "A",
+      "question": "უფასო ლოდინი სხვა მისამართზე (წუთი)",
+      "type": "number",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A25": {
+      "section": "A",
+      "question": "ფრენის დაგვიანების წესი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A26": {
+      "section": "A",
+      "question": "შუალედური გაჩერებები: რამდენია უფასო და რა ხანგრძლივობის",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A27": {
+      "section": "A",
+      "question": "დამატებითი გაჩერების ფასი",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A28": {
+      "section": "A",
+      "question": "მარშრუტიდან გადახვევა (detour): როგორ ითვლება",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A29": {
+      "section": "A",
+      "question": "ორმხრივი იმავე დღეს: როგორ ითვლება (2 × ცალმხრივი? ფასდაკლება? ლოდინის საათები?)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A30": {
+      "section": "A",
+      "question": "ორმხრივი სხვადასხვა დღეს: ფასდაკლება %",
+      "type": "percent",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A31": {
+      "section": "A",
+      "question": "ცარიელი დაბრუნება: ითვლება? რომელ შემთხვევაში და რა ტარიფით",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A32": {
+      "section": "A",
+      "question": "საბაზო ქალაქები, საიდანაც ავტომობილები გადის (ცარიელი მისვლა/დაბრუნება ამათგან ითვლება)",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A33": {
+      "section": "A",
+      "question": "მძღოლის ღამისთევა: როდის ხდება საჭირო (კმ / საათები / დაბრუნების დრო)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A34": {
+      "section": "A",
+      "question": "მძღოლის ღამისთევის ხარჯი (სასტუმრო + კვება) ერთ ღამეზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A35": {
+      "section": "A",
+      "question": "მძღოლის მაქსიმალური სამუშაო საათები დღეში; როდის საჭიროა მეორე მძღოლი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A36": {
+      "section": "A",
+      "question": "საწვავის ფასის წყარო (მაგ. რომელი ქსელი) და საბაზო ფასი ლიტრზე",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A37": {
+      "section": "A",
+      "question": "როდის გადაითვლება ფასები საწვავის ცვლილებისას (ზღვარი %)",
+      "type": "percent",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A38": {
+      "section": "A",
+      "question": "აეროპორტის პარკინგი/შესვლა: ფასი და ვინ იხდის",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A39": {
+      "section": "A",
+      "question": "ქალაქის პარკინგი (ბათუმი, თბილისი) ფასში შედის?",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A40": {
+      "section": "A",
+      "question": "სხვა გზის/შესვლის გადასახადები (თუ არის)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A41": {
+      "section": "A",
+      "question": "საზღვრის გადაკვეთა (სარფი/თურქეთი, სომხეთი, აზერბაიჯანი): ვთავაზობთ? დანამატი, დაზღვევა, დოკუმენტები, ლოდინი საზღვარზე",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A42": {
+      "section": "A",
+      "question": "„სტანდარტული ჩანთის“ განსაზღვრა (ზომა/წონა)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A43": {
+      "section": "A",
+      "question": "ხელბარგი ითვლება ბარგად?",
+      "type": "bool",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A44": {
+      "section": "A",
+      "question": "დიდი/სპეციალური ბარგი (თხილამური, სნოუბორდი, ველოსიპედი, ეტლი) და დანამატი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A45": {
+      "section": "A",
+      "question": "ბავშვები და ჩვილები ითვლება ადგილად?",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A46": {
+      "section": "A",
+      "question": "ბავშვის სავარძელი: ხელმისაწვდომობა და ფასი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A47": {
+      "section": "A",
+      "question": "შინაური ცხოველები: დაშვებულია? დანამატი?",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A48": {
+      "section": "A",
+      "question": "დამატებითი მომსახურებები და ფასები (meet & greet დაფით, გიდი, წყალი, SIM, ...)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A49": {
+      "section": "A",
+      "question": "როცა მგზავრები ერთ ავტომობილში ვერ ეტევა: ორი პატარა ავტომობილი თუ ერთი დიდი? ვინ წყვეტს?",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A50": {
+      "section": "A",
+      "question": "ტურისტული სააგენტოების/პარტნიორების ტარიფი (ფასდაკლება % ან ცალკე ცხრილი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A51": {
+      "section": "A",
+      "question": "სასტუმროების საკომისიო (თუ ვუხდით)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A52": {
+      "section": "A",
+      "question": "კორპორაციული / ჯგუფური / ხშირი კლიენტის ფასდაკლება",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A53": {
+      "section": "A",
+      "question": "შეუძლია თუ არა AI-ს ფასდაკლების შეთავაზება? (რეკომენდაცია: არა)",
+      "type": "bool",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A54": {
+      "section": "A",
+      "question": "ფასის ზღვარი, რომლის ზემოთ ოპერატორი ყოველთვის ამოწმებს",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A55": {
+      "section": "A",
+      "question": "ვინ ამტკიცებს ფასის კონფიგურაციას (სახელი/როლი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A56": {
+      "section": "A",
+      "question": "რა შედის ფასში (მომხმარებლისთვის ჩამოსათვლელი სია)",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "A57": {
+      "section": "A",
+      "question": "რა არ შედის ფასში",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "B01": {
+      "section": "B",
+      "question": "ეთანხმებით კლასებს? ასფალტის ტრასა / ქალაქი / მთის ასფალტი / გრუნტი / უგზოობა (off-road). დაამატეთ ან შეცვალეთ",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "B02": {
+      "section": "B",
+      "question": "საშუალო სიჩქარე თითო კლასზე (კმ/სთ), დროის გამოსათვლელად",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "ტრასა": null,
+          "ქალაქი": null,
+          "მთის ასფალტი": null,
+          "გრუნტი": null,
+          "უგზოობა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "ტრასა",
+        "ქალაქი",
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "B03": {
+      "section": "B",
+      "question": "ფასის კოეფიციენტი ან დანამატი თითო კლასზე (თუ ავტომობილზე არ არის დამოკიდებული)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "ტრასა": null,
+          "ქალაქი": null,
+          "მთის ასფალტი": null,
+          "გრუნტი": null,
+          "უგზოობა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "ტრასა",
+        "ქალაქი",
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "B04": {
+      "section": "B",
+      "question": "სეზონების თარიღები (მაღალი / საშუალო / დაბალი / ზამთრის სამთო-სათხილამურო)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "სეზონი": null,
+          "დან": null,
+          "მდე": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "სეზონი",
+        "დან",
+        "მდე"
+      ]
+    },
+    "B05": {
+      "section": "B",
+      "question": "სეზონური კოეფიციენტი ან დანამატი თითო სეზონზე",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "სეზონი": null,
+          "კოეფიციენტი ან %": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "სეზონი",
+        "კოეფიციენტი ან %"
+      ]
+    },
+    "B06": {
+      "section": "B",
+      "question": "ზამთრის/თოვლის დანამატი: როდის მოქმედებს (თარიღები ან პირობა), რომელ გზებზე, რამდენი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "B07": {
+      "section": "B",
+      "question": "მარშრუტები, სადაც ზამთრის საბურავები ან ჯაჭვები სავალდებულოა",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "B08": {
+      "section": "B",
+      "question": "სეზონურად დახურული ან შეზღუდული მარშრუტები და თვეები (მაგალითისთვის: ომალო/თუშეთი, უშგული, გოდერძის უღელტეხილი, შატილი; დაადასტურეთ ან შეასწორეთ)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "მარშრუტი": null,
+          "დახურულია (თვეები)": null,
+          "მხოლოდ 4x4 (თვეები)": null,
+          "შენიშვნა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "მარშრუტი",
+        "დახურულია (თვეები)",
+        "მხოლოდ 4x4 (თვეები)",
+        "შენიშვნა"
+      ]
+    },
+    "B09": {
+      "section": "B",
+      "question": "ამინდის ან გზის დაკეტვის გამო გაუქმების ან გადადების პოლიტიკა",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "B10": {
+      "section": "B",
+      "question": "ვინ აწვდის აგენტს ინფორმაციას გზის მიმდინარე მდგომარეობაზე და რამდენად ხშირად",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "B11": {
+      "section": "B",
+      "question": "რეგიონები ან მარშრუტები, სადაც AI-მ ფასი **არასდროს** უნდა თქვას ოპერატორის გარეშე",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "C01": {
+      "section": "C",
+      "question": "ზონები, რომლებიც ერთ წერტილად ითვლება (მაგ. „ბათუმი: ნებისმიერი სასტუმრო გონიოდან მახინჯაურამდე“). თითოეულის საზღვარი",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "ზონა": null,
+          "საზღვრები / რადიუსი": null,
+          "შენიშვნა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "ზონა",
+        "საზღვრები / რადიუსი",
+        "შენიშვნა"
+      ]
+    },
+    "C02": {
+      "section": "C",
+      "question": "ქალაქის შიგნით მგზავრობის ფიქსირებული ფასი თითო ზონაში",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "ზონა": null,
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "ზონა",
+        "სედანი",
+        "მინივენი",
+        "SUV",
+        "Sprinter"
+      ]
+    },
+    "C03": {
+      "section": "C",
+      "question": "ზონის გარეთ აყვანის დანამატი (₾/კმ ზონის საზღვრიდან ან ფიქსირებული)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "C04": {
+      "section": "C",
+      "question": "ფიქსირებული ფასების ცხრილი. ცარიელი უჯრა ნიშნავს „ფორმულით“. ფასი ორივე მიმართულებით ერთია? თუ არა, დაამატეთ ცალკე რიგი",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "მარშრუტი": "ბათუმის აეროპორტი → ბათუმი (ქალაქი)",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → თბილისი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → თბილისის აეროპორტი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → ქუთაისის აეროპორტი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → ქუთაისი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → გუდაური",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → ყაზბეგი (სტეფანწმინდა)",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → ბორჯომი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → ბაკურიანი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → მესტია",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → მარტვილი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → ქობულეთი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → ურეკი/შეკვეთილი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ბათუმი → სარფის საზღვარი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ქუთაისის აეროპორტი → ბათუმი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ქუთაისის აეროპორტი → თბილისი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ქუთაისის აეროპორტი → ქუთაისი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ქუთაისის აეროპორტი → მესტია",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "ქუთაისის აეროპორტი → ბაკურიანი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "თბილისის აეროპორტი → თბილისი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "თბილისის აეროპორტი → ბათუმი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "თბილისის აეროპორტი → გუდაური",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "თბილისის აეროპორტი → ყაზბეგი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "თბილისი → გუდაური",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "თბილისი → ყაზბეგი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "თბილისი → სიღნაღი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "თბილისი → ბორჯომი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        },
+        {
+          "მარშრუტი": "თბილისი → ბაკურიანი",
+          "სედანი": null,
+          "მინივენი": null,
+          "SUV": null,
+          "Sprinter": null,
+          "ორივე მიმართ.?": null,
+          "შენიშვნა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "მარშრუტი",
+        "სედანი",
+        "მინივენი",
+        "SUV",
+        "Sprinter",
+        "ორივე მიმართ.?",
+        "შენიშვნა"
+      ]
+    },
+    "C05": {
+      "section": "C",
+      "question": "ფიქსირებულ ფასში შედის: ღამე? სეზონი? ლოდინი? (ანუ რომელი დანამატები ემატება ფიქსირებულ ფასს)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "C06": {
+      "section": "C",
+      "question": "მარშრუტები ან რეგიონები, რომლებსაც საერთოდ არ ვემსახურებით",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED01": {
+      "section": "SED",
+      "question": "საკუთარი ავტომობილების რაოდენობა",
+      "type": "number",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED02": {
+      "section": "SED",
+      "question": "პარტნიორის/დაქირავებული ავტომობილები: ხელმისაწვდომია? რამდენი? რა ფასად გვიჯდება (თუ ცნობილია)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED03": {
+      "section": "SED",
+      "question": "მოდელები და გამოშვების წლები",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED04": {
+      "section": "SED",
+      "question": "მგზავრების ოფიციალური მაქსიმუმი / კომფორტული მაქსიმუმი ბარგით",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED05": {
+      "section": "SED",
+      "question": "ბარგი: სტანდარტული ჩანთების მაქსიმუმი სრული მგზავრებით; ნაკლები მგზავრით",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED06": {
+      "section": "SED",
+      "question": "რომელი მგზავრების რაოდენობისთვის ვთავაზობთ ამ ავტომობილს ავტომატურად",
+      "type": "range",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED07": {
+      "section": "SED",
+      "question": "კომფორტი (კონდიციონერი, Wi-Fi, USB, წყალი, ...)",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED08": {
+      "section": "SED",
+      "question": "საწვავის ტიპი",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ბენზინი",
+        "დიზელი",
+        "გაზი (CNG/LPG)",
+        "ჰიბრიდი",
+        "ელექტრო"
+      ]
+    },
+    "SED09": {
+      "section": "SED",
+      "question": "საწვავის ხარჯი ლ/100კმ: ტრასა / ქალაქი / მთა",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "ტრასა": null,
+          "ქალაქი": null,
+          "მთა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "ტრასა",
+        "ქალაქი",
+        "მთა"
+      ]
+    },
+    "SED10": {
+      "section": "SED",
+      "question": "ცვეთა/ამორტიზაცია ₾/კმ (ან ავტომობილის ღირებულება + მომსახურების ვადა წლებში + წლიური გარბენი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED11": {
+      "section": "SED",
+      "question": "მომსახურება, საბურავები, ზეთი, რემონტი ₾/კმ (ან წლიური ჯამი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED12": {
+      "section": "SED",
+      "question": "დაზღვევა, ტექ. დათვალიერება, ნებართვები ₾/წელი",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED13": {
+      "section": "SED",
+      "question": "მძღოლის ანაზღაურება: ₾/საათი, ₾/დღე, ან % მგზავრობიდან",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED14": {
+      "section": "SED",
+      "question": "მძღოლის კვება/დღიური გასვლაზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED15": {
+      "section": "SED",
+      "question": "მინიმალური ფასი ნებისმიერ მგზავრობაზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED16": {
+      "section": "SED",
+      "question": "თუ ინარჩუნებთ კილომეტრულ ტარიფს: ₾/კმ თითო მანძილის დიაპაზონზე (ან „არსებული ცხრილი სწორია“)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "0–15": null,
+          "16–29": null,
+          "30–49": null,
+          "50–99": null,
+          "100–149": null,
+          "150–299": null,
+          "300+": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "0–15",
+        "16–29",
+        "30–49",
+        "50–99",
+        "100–149",
+        "150–299",
+        "300+"
+      ]
+    },
+    "SED17": {
+      "section": "SED",
+      "question": "ფასიანი ლოდინი ₾/საათი (უფასო ლოდინის შემდეგ)",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED18": {
+      "section": "SED",
+      "question": "ორმხრივი იმავე დღეს: ლოდინის საათის ფასი (თუ განსხვავდება)",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED19": {
+      "section": "SED",
+      "question": "მრავალდღიანი დაქირავება: დღიური ფასი, კმ ლიმიტი დღეში, ზედმეტი კმ-ის ფასი",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "დღიური ფასი": null,
+          "კმ/დღე": null,
+          "ზედმეტი კმ ₾": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "დღიური ფასი",
+        "კმ/დღე",
+        "ზედმეტი კმ ₾"
+      ]
+    },
+    "SED20": {
+      "section": "SED",
+      "question": "ღამის დანამატი ამ ავტომობილზე (თუ A21-ისგან განსხვავდება)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED21": {
+      "section": "SED",
+      "question": "რომელ გზის კლასებზე დაშვებულია (B01)",
+      "type": "multi",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ტრასა",
+        "ქალაქი",
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "SED22": {
+      "section": "SED",
+      "question": "მთის/გრუნტის/უგზოობის კოეფიციენტი ამ ავტომობილზე (თუ B03-ისგან განსხვავდება)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "მთის ასფალტი": null,
+          "გრუნტი": null,
+          "უგზოობა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "SED23": {
+      "section": "SED",
+      "question": "ზამთრის აღჭურვილობა (4x4, ზამთრის საბურავები, ჯაჭვები)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED24": {
+      "section": "SED",
+      "question": "მარშრუტები, სადაც ეს ავტომობილი **არ** მიდის",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED25": {
+      "section": "SED",
+      "question": "სეზონური ხელმისაწვდომობა და რამდენი ხნით ადრე უნდა დაიჯავშნოს მაღალ სეზონში",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED26": {
+      "section": "SED",
+      "question": "დეპოზიტი/წინასწარი გადახდა ამ ავტომობილზე (თუ A15-ისგან განსხვავდება)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED27": {
+      "section": "SED",
+      "question": "სედანის ქვეკლასები (ეკონომი / კომფორტი / ბიზნეს, მაგ. Mercedes E): არის? ფასის სხვაობა",
+      "type": "text",
+      "required": false,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SED28": {
+      "section": "SED",
+      "question": "3 მგზავრი + 3 დიდი ჩანთა: ეტევა? თუ არა, რას ვთავაზობთ",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN01": {
+      "section": "MIN",
+      "question": "საკუთარი ავტომობილების რაოდენობა",
+      "type": "number",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN02": {
+      "section": "MIN",
+      "question": "პარტნიორის/დაქირავებული ავტომობილები: ხელმისაწვდომია? რამდენი? რა ფასად გვიჯდება (თუ ცნობილია)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN03": {
+      "section": "MIN",
+      "question": "მოდელები და გამოშვების წლები",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN04": {
+      "section": "MIN",
+      "question": "მგზავრების ოფიციალური მაქსიმუმი / კომფორტული მაქსიმუმი ბარგით",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN05": {
+      "section": "MIN",
+      "question": "ბარგი: სტანდარტული ჩანთების მაქსიმუმი სრული მგზავრებით; ნაკლები მგზავრით",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN06": {
+      "section": "MIN",
+      "question": "რომელი მგზავრების რაოდენობისთვის ვთავაზობთ ამ ავტომობილს ავტომატურად",
+      "type": "range",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN07": {
+      "section": "MIN",
+      "question": "კომფორტი (კონდიციონერი, Wi-Fi, USB, წყალი, ...)",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN08": {
+      "section": "MIN",
+      "question": "საწვავის ტიპი",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ბენზინი",
+        "დიზელი",
+        "გაზი (CNG/LPG)",
+        "ჰიბრიდი",
+        "ელექტრო"
+      ]
+    },
+    "MIN09": {
+      "section": "MIN",
+      "question": "საწვავის ხარჯი ლ/100კმ: ტრასა / ქალაქი / მთა",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "ტრასა": null,
+          "ქალაქი": null,
+          "მთა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "ტრასა",
+        "ქალაქი",
+        "მთა"
+      ]
+    },
+    "MIN10": {
+      "section": "MIN",
+      "question": "ცვეთა/ამორტიზაცია ₾/კმ (ან ავტომობილის ღირებულება + მომსახურების ვადა წლებში + წლიური გარბენი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN11": {
+      "section": "MIN",
+      "question": "მომსახურება, საბურავები, ზეთი, რემონტი ₾/კმ (ან წლიური ჯამი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN12": {
+      "section": "MIN",
+      "question": "დაზღვევა, ტექ. დათვალიერება, ნებართვები ₾/წელი",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN13": {
+      "section": "MIN",
+      "question": "მძღოლის ანაზღაურება: ₾/საათი, ₾/დღე, ან % მგზავრობიდან",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN14": {
+      "section": "MIN",
+      "question": "მძღოლის კვება/დღიური გასვლაზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN15": {
+      "section": "MIN",
+      "question": "მინიმალური ფასი ნებისმიერ მგზავრობაზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN16": {
+      "section": "MIN",
+      "question": "თუ ინარჩუნებთ კილომეტრულ ტარიფს: ₾/კმ თითო მანძილის დიაპაზონზე (ან „არსებული ცხრილი სწორია“)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "0–15": null,
+          "16–29": null,
+          "30–49": null,
+          "50–99": null,
+          "100–149": null,
+          "150–299": null,
+          "300+": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "0–15",
+        "16–29",
+        "30–49",
+        "50–99",
+        "100–149",
+        "150–299",
+        "300+"
+      ]
+    },
+    "MIN17": {
+      "section": "MIN",
+      "question": "ფასიანი ლოდინი ₾/საათი (უფასო ლოდინის შემდეგ)",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN18": {
+      "section": "MIN",
+      "question": "ორმხრივი იმავე დღეს: ლოდინის საათის ფასი (თუ განსხვავდება)",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN19": {
+      "section": "MIN",
+      "question": "მრავალდღიანი დაქირავება: დღიური ფასი, კმ ლიმიტი დღეში, ზედმეტი კმ-ის ფასი",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "დღიური ფასი": null,
+          "კმ/დღე": null,
+          "ზედმეტი კმ ₾": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "დღიური ფასი",
+        "კმ/დღე",
+        "ზედმეტი კმ ₾"
+      ]
+    },
+    "MIN20": {
+      "section": "MIN",
+      "question": "ღამის დანამატი ამ ავტომობილზე (თუ A21-ისგან განსხვავდება)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN21": {
+      "section": "MIN",
+      "question": "რომელ გზის კლასებზე დაშვებულია (B01)",
+      "type": "multi",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ტრასა",
+        "ქალაქი",
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "MIN22": {
+      "section": "MIN",
+      "question": "მთის/გრუნტის/უგზოობის კოეფიციენტი ამ ავტომობილზე (თუ B03-ისგან განსხვავდება)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "მთის ასფალტი": null,
+          "გრუნტი": null,
+          "უგზოობა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "MIN23": {
+      "section": "MIN",
+      "question": "ზამთრის აღჭურვილობა (4x4, ზამთრის საბურავები, ჯაჭვები)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN24": {
+      "section": "MIN",
+      "question": "მარშრუტები, სადაც ეს ავტომობილი **არ** მიდის",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN25": {
+      "section": "MIN",
+      "question": "სეზონური ხელმისაწვდომობა და რამდენი ხნით ადრე უნდა დაიჯავშნოს მაღალ სეზონში",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN26": {
+      "section": "MIN",
+      "question": "დეპოზიტი/წინასწარი გადახდა ამ ავტომობილზე (თუ A15-ისგან განსხვავდება)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN27": {
+      "section": "MIN",
+      "question": "ბავშვის სავარძლების მაქსიმალური რაოდენობა ერთ მინივენში",
+      "type": "number",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN28": {
+      "section": "MIN",
+      "question": "6 მგზავრი + 6 დიდი ჩანთა: ეტევა? საჭიროა სახურავის ბარგი ან მისაბმელი?",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "MIN29": {
+      "section": "MIN",
+      "question": "7+ ადგილიანი ვარიანტი არსებობს?",
+      "type": "text",
+      "required": false,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV01": {
+      "section": "SUV",
+      "question": "საკუთარი ავტომობილების რაოდენობა",
+      "type": "number",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV02": {
+      "section": "SUV",
+      "question": "პარტნიორის/დაქირავებული ავტომობილები: ხელმისაწვდომია? რამდენი? რა ფასად გვიჯდება (თუ ცნობილია)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV03": {
+      "section": "SUV",
+      "question": "მოდელები და გამოშვების წლები",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV04": {
+      "section": "SUV",
+      "question": "მგზავრების ოფიციალური მაქსიმუმი / კომფორტული მაქსიმუმი ბარგით",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV05": {
+      "section": "SUV",
+      "question": "ბარგი: სტანდარტული ჩანთების მაქსიმუმი სრული მგზავრებით; ნაკლები მგზავრით",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV06": {
+      "section": "SUV",
+      "question": "რომელი მგზავრების რაოდენობისთვის ვთავაზობთ ამ ავტომობილს ავტომატურად",
+      "type": "range",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV07": {
+      "section": "SUV",
+      "question": "კომფორტი (კონდიციონერი, Wi-Fi, USB, წყალი, ...)",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV08": {
+      "section": "SUV",
+      "question": "საწვავის ტიპი",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ბენზინი",
+        "დიზელი",
+        "გაზი (CNG/LPG)",
+        "ჰიბრიდი",
+        "ელექტრო"
+      ]
+    },
+    "SUV09": {
+      "section": "SUV",
+      "question": "საწვავის ხარჯი ლ/100კმ: ტრასა / ქალაქი / მთა",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "ტრასა": null,
+          "ქალაქი": null,
+          "მთა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "ტრასა",
+        "ქალაქი",
+        "მთა"
+      ]
+    },
+    "SUV10": {
+      "section": "SUV",
+      "question": "ცვეთა/ამორტიზაცია ₾/კმ (ან ავტომობილის ღირებულება + მომსახურების ვადა წლებში + წლიური გარბენი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV11": {
+      "section": "SUV",
+      "question": "მომსახურება, საბურავები, ზეთი, რემონტი ₾/კმ (ან წლიური ჯამი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV12": {
+      "section": "SUV",
+      "question": "დაზღვევა, ტექ. დათვალიერება, ნებართვები ₾/წელი",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV13": {
+      "section": "SUV",
+      "question": "მძღოლის ანაზღაურება: ₾/საათი, ₾/დღე, ან % მგზავრობიდან",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV14": {
+      "section": "SUV",
+      "question": "მძღოლის კვება/დღიური გასვლაზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV15": {
+      "section": "SUV",
+      "question": "მინიმალური ფასი ნებისმიერ მგზავრობაზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV16": {
+      "section": "SUV",
+      "question": "თუ ინარჩუნებთ კილომეტრულ ტარიფს: ₾/კმ თითო მანძილის დიაპაზონზე (ან „არსებული ცხრილი სწორია“)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "0–15": null,
+          "16–29": null,
+          "30–49": null,
+          "50–99": null,
+          "100–149": null,
+          "150–299": null,
+          "300+": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "0–15",
+        "16–29",
+        "30–49",
+        "50–99",
+        "100–149",
+        "150–299",
+        "300+"
+      ]
+    },
+    "SUV17": {
+      "section": "SUV",
+      "question": "ფასიანი ლოდინი ₾/საათი (უფასო ლოდინის შემდეგ)",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV18": {
+      "section": "SUV",
+      "question": "ორმხრივი იმავე დღეს: ლოდინის საათის ფასი (თუ განსხვავდება)",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV19": {
+      "section": "SUV",
+      "question": "მრავალდღიანი დაქირავება: დღიური ფასი, კმ ლიმიტი დღეში, ზედმეტი კმ-ის ფასი",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "დღიური ფასი": null,
+          "კმ/დღე": null,
+          "ზედმეტი კმ ₾": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "დღიური ფასი",
+        "კმ/დღე",
+        "ზედმეტი კმ ₾"
+      ]
+    },
+    "SUV20": {
+      "section": "SUV",
+      "question": "ღამის დანამატი ამ ავტომობილზე (თუ A21-ისგან განსხვავდება)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV21": {
+      "section": "SUV",
+      "question": "რომელ გზის კლასებზე დაშვებულია (B01)",
+      "type": "multi",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ტრასა",
+        "ქალაქი",
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "SUV22": {
+      "section": "SUV",
+      "question": "მთის/გრუნტის/უგზოობის კოეფიციენტი ამ ავტომობილზე (თუ B03-ისგან განსხვავდება)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "მთის ასფალტი": null,
+          "გრუნტი": null,
+          "უგზოობა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "SUV23": {
+      "section": "SUV",
+      "question": "ზამთრის აღჭურვილობა (4x4, ზამთრის საბურავები, ჯაჭვები)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV24": {
+      "section": "SUV",
+      "question": "მარშრუტები, სადაც ეს ავტომობილი **არ** მიდის",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV25": {
+      "section": "SUV",
+      "question": "სეზონური ხელმისაწვდომობა და რამდენი ხნით ადრე უნდა დაიჯავშნოს მაღალ სეზონში",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV26": {
+      "section": "SUV",
+      "question": "დეპოზიტი/წინასწარი გადახდა ამ ავტომობილზე (თუ A15-ისგან განსხვავდება)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV27": {
+      "section": "SUV",
+      "question": "3 მგზავრი თუ 4 მგზავრი: როდის რომელი (ბარგის მიხედვით)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SUV28": {
+      "section": "SUV",
+      "question": "უგზოობის მარშრუტების სია, სადაც მხოლოდ SUV/4x4 მიდის, და ფასის წესი თითოეულზე (მაგ. ომალო, უშგული, შატილი; დაადასტურეთ)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "მარშრუტი": null,
+          "ფიქსირებული ფასი ან წესი": null,
+          "სეზონი": null,
+          "შენიშვნა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "მარშრუტი",
+        "ფიქსირებული ფასი ან წესი",
+        "სეზონი",
+        "შენიშვნა"
+      ]
+    },
+    "SUV29": {
+      "section": "SUV",
+      "question": "მძღოლის სპეციალური გამოცდილება ან დაზღვევა უგზოობაზე",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR01": {
+      "section": "SPR",
+      "question": "საკუთარი ავტომობილების რაოდენობა",
+      "type": "number",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR02": {
+      "section": "SPR",
+      "question": "პარტნიორის/დაქირავებული ავტომობილები: ხელმისაწვდომია? რამდენი? რა ფასად გვიჯდება (თუ ცნობილია)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR03": {
+      "section": "SPR",
+      "question": "მოდელები და გამოშვების წლები",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR04": {
+      "section": "SPR",
+      "question": "მგზავრების ოფიციალური მაქსიმუმი / კომფორტული მაქსიმუმი ბარგით",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR05": {
+      "section": "SPR",
+      "question": "ბარგი: სტანდარტული ჩანთების მაქსიმუმი სრული მგზავრებით; ნაკლები მგზავრით",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR06": {
+      "section": "SPR",
+      "question": "რომელი მგზავრების რაოდენობისთვის ვთავაზობთ ამ ავტომობილს ავტომატურად",
+      "type": "range",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR07": {
+      "section": "SPR",
+      "question": "კომფორტი (კონდიციონერი, Wi-Fi, USB, წყალი, ...)",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR08": {
+      "section": "SPR",
+      "question": "საწვავის ტიპი",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ბენზინი",
+        "დიზელი",
+        "გაზი (CNG/LPG)",
+        "ჰიბრიდი",
+        "ელექტრო"
+      ]
+    },
+    "SPR09": {
+      "section": "SPR",
+      "question": "საწვავის ხარჯი ლ/100კმ: ტრასა / ქალაქი / მთა",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "ტრასა": null,
+          "ქალაქი": null,
+          "მთა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "ტრასა",
+        "ქალაქი",
+        "მთა"
+      ]
+    },
+    "SPR10": {
+      "section": "SPR",
+      "question": "ცვეთა/ამორტიზაცია ₾/კმ (ან ავტომობილის ღირებულება + მომსახურების ვადა წლებში + წლიური გარბენი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR11": {
+      "section": "SPR",
+      "question": "მომსახურება, საბურავები, ზეთი, რემონტი ₾/კმ (ან წლიური ჯამი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR12": {
+      "section": "SPR",
+      "question": "დაზღვევა, ტექ. დათვალიერება, ნებართვები ₾/წელი",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR13": {
+      "section": "SPR",
+      "question": "მძღოლის ანაზღაურება: ₾/საათი, ₾/დღე, ან % მგზავრობიდან",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR14": {
+      "section": "SPR",
+      "question": "მძღოლის კვება/დღიური გასვლაზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR15": {
+      "section": "SPR",
+      "question": "მინიმალური ფასი ნებისმიერ მგზავრობაზე",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR16": {
+      "section": "SPR",
+      "question": "თუ ინარჩუნებთ კილომეტრულ ტარიფს: ₾/კმ თითო მანძილის დიაპაზონზე (ან „არსებული ცხრილი სწორია“)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "0–15": null,
+          "16–29": null,
+          "30–49": null,
+          "50–99": null,
+          "100–149": null,
+          "150–299": null,
+          "300+": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "0–15",
+        "16–29",
+        "30–49",
+        "50–99",
+        "100–149",
+        "150–299",
+        "300+"
+      ]
+    },
+    "SPR17": {
+      "section": "SPR",
+      "question": "ფასიანი ლოდინი ₾/საათი (უფასო ლოდინის შემდეგ)",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR18": {
+      "section": "SPR",
+      "question": "ორმხრივი იმავე დღეს: ლოდინის საათის ფასი (თუ განსხვავდება)",
+      "type": "money",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR19": {
+      "section": "SPR",
+      "question": "მრავალდღიანი დაქირავება: დღიური ფასი, კმ ლიმიტი დღეში, ზედმეტი კმ-ის ფასი",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "დღიური ფასი": null,
+          "კმ/დღე": null,
+          "ზედმეტი კმ ₾": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "დღიური ფასი",
+        "კმ/დღე",
+        "ზედმეტი კმ ₾"
+      ]
+    },
+    "SPR20": {
+      "section": "SPR",
+      "question": "ღამის დანამატი ამ ავტომობილზე (თუ A21-ისგან განსხვავდება)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR21": {
+      "section": "SPR",
+      "question": "რომელ გზის კლასებზე დაშვებულია (B01)",
+      "type": "multi",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ტრასა",
+        "ქალაქი",
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "SPR22": {
+      "section": "SPR",
+      "question": "მთის/გრუნტის/უგზოობის კოეფიციენტი ამ ავტომობილზე (თუ B03-ისგან განსხვავდება)",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "მთის ასფალტი": null,
+          "გრუნტი": null,
+          "უგზოობა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "მთის ასფალტი",
+        "გრუნტი",
+        "უგზოობა"
+      ]
+    },
+    "SPR23": {
+      "section": "SPR",
+      "question": "ზამთრის აღჭურვილობა (4x4, ზამთრის საბურავები, ჯაჭვები)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR24": {
+      "section": "SPR",
+      "question": "მარშრუტები, სადაც ეს ავტომობილი **არ** მიდის",
+      "type": "list",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR25": {
+      "section": "SPR",
+      "question": "სეზონური ხელმისაწვდომობა და რამდენი ხნით ადრე უნდა დაიჯავშნოს მაღალ სეზონში",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR26": {
+      "section": "SPR",
+      "question": "დეპოზიტი/წინასწარი გადახდა ამ ავტომობილზე (თუ A15-ისგან განსხვავდება)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR27": {
+      "section": "SPR",
+      "question": "მძღოლის კატეგორია/ნებართვა (D კატეგორია, ტურისტული გადაყვანის ლიცენზია)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR28": {
+      "section": "SPR",
+      "question": "ზომის/წონის შეზღუდვები: მთის გზები, ხიდები, ვიწრო ქუჩები, ძველი თბილისი, ბათუმის ცენტრი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR29": {
+      "section": "SPR",
+      "question": "ბარგი 19 მგზავრით: ეტევა? მისაბმელი არის? ფასი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR30": {
+      "section": "SPR",
+      "question": "გიდის ადგილი, მიკროფონი, სხვა აღჭურვილობა",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR31": {
+      "section": "SPR",
+      "question": "Sprinter-ის მინიმალური ჯავშნის ვადა წინასწარ",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "SPR32": {
+      "section": "SPR",
+      "question": "პარკინგის/ლოდინის განსაკუთრებული ხარჯები დიდ ავტომობილზე",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "H01": {
+      "section": "H",
+      "question": "ფასის მოდელი",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "1. არსებული: კმ × საბაზო ტარიფი × (1 + მარკაპი% მანძილის დიაპაზონით) + დანამატები",
+        "2. ხარჯი + მარჟა (cost-plus): საწვავი + მძღოლი + ცვეთა + ცარიელი დაბრუნება + ღამისთევა + გადასახადები + overhead, შემდეგ × (1 + მარჟა)",
+        "3. ჰიბრიდი (რეკომენდებული): ფიქსირებული ცხრილი (C04), დანარჩენზე მოდელი 1 ან 2, და შედარება ცხრილთან",
+        "4. სხვა (აღწერეთ)"
+      ]
+    },
+    "H02": {
+      "section": "H",
+      "question": "თუ ჰიბრიდია: ცხრილს გარეთ რომელი მოდელი (1 თუ 2)?",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "1 (band-markup)",
+        "2 (cost-plus)"
+      ]
+    },
+    "H03": {
+      "section": "H",
+      "question": "ეთანხმებით შემოთავაზებულ სტრუქტურას (§H-ის ბოლოს)? შეასწორეთ რიგი ან კომპონენტები",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "H04": {
+      "section": "H",
+      "question": "არსებული band-markup ცხრილის ანომალია (99 კმ > 100 კმ ფასით): ასე დარჩეს თუ გასწორდეს (მაგ. „ფასი არასდროს მცირდება მანძილის ზრდით“)?",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "H05": {
+      "section": "H",
+      "question": "მანძილის წყაროს თანმიმდევრობა (რეკომენდაცია: ჩვენი ცხრილი → OSRM რუკა → ოპერატორი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "H06": {
+      "section": "H",
+      "question": "თუ მანძილი მხოლოდ სავარაუდოა (ადგილი ზუსტად ვერ მოიძებნა): AI-მ (ა) არ თქვას ფასი, (ბ) თქვას დიაპაზონი, (გ) თქვას სავარაუდო ფასი ოპერატორის დადასტურებით?",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ა",
+        "ბ",
+        "გ"
+      ]
+    },
+    "H07": {
+      "section": "H",
+      "question": "ფიქსირებული ცხრილისა და ფორმულის შეუსაბამობისას რომელი იმარჯვებს?",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ფიქსირებული ცხრილი",
+        "ფორმულა",
+        "ოპერატორი წყვეტს"
+      ]
+    },
+    "H08": {
+      "section": "H",
+      "question": "ფორმულის შედეგი რამდენი %-ით შეიძლება განსხვავდებოდეს მსგავს ფიქსირებულ მარშრუტზე ₾/კმ-ისგან, ვიდრე ოპერატორთან გადავა",
+      "type": "percent",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "H09": {
+      "section": "H",
+      "question": "პილოტის შემდეგ AI-ს შეუძლია `verified` ფასის თქმა ოპერატორის გარეშე?",
+      "type": "bool",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "H10": {
+      "section": "H",
+      "question": "პილოტის შემდეგ AI-ს შეუძლია `calculated` ფასის თქმა ოპერატორის გარეშე? რა ზღვრამდე (₾)?",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "H11": {
+      "section": "H",
+      "question": "ფასი ზუსტი რიცხვით თუ დიაპაზონით („220–250 ₾“) ითქმება `calculated` შემთხვევაში?",
+      "type": "select",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": "",
+      "options": [
+        "ზუსტი",
+        "დიაპაზონი",
+        "ზუსტი, „დაახლოებით“-ით"
+      ]
+    },
+    "H12": {
+      "section": "H",
+      "question": "რა უნდა თქვას AI-მ, როცა ფასი ოპერატორს სჭირდება (ტექსტის იდეა)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "T01": {
+      "section": "T",
+      "question": "სატესტო მგზავრობების ცხრილი",
+      "type": "table",
+      "required": true,
+      "status": "unanswered",
+      "value": [
+        {
+          "#": 1,
+          "სცენარი": "ბათუმის აეროპორტი → ბათუმი, ცენტრის სასტუმრო, 14:00, ივლისი, 2 მგზ, 2 ჩანთა",
+          "ავტომობილი": "სედანი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 2,
+          "სცენარი": "ბათუმი → თბილისი, ცალმხრივი, 09:00, აგვისტო, 5 მგზ, 5 ჩანთა",
+          "ავტომობილი": "მინივენი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 3,
+          "სცენარი": "ბათუმი → თბილისი, ცალმხრივი, 02:00 (ღამე), ნოემბერი, 1 მგზ",
+          "ავტომობილი": "სედანი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 4,
+          "სცენარი": "ქუთაისის აეროპორტი → გუდაური, 23:30, იანვარი, 4 მგზ + 4 თხილამური",
+          "ავტომობილი": "SUV",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 5,
+          "სცენარი": "ქუთაისის აეროპორტი → მესტია, 10:00, თებერვალი, 3 მგზ",
+          "ავტომობილი": "SUV",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 6,
+          "სცენარი": "თბილისი → ყაზბეგი და უკან იმავე დღეს, 4 სთ ლოდინი, მაისი, 3 მგზ",
+          "ავტომობილი": "სედანი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 7,
+          "სცენარი": "ბათუმი → გოდერძი (სათხილამურო), იანვარი, 4 მგზ, 4 თხილამური",
+          "ავტომობილი": "SUV",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 8,
+          "სცენარი": "ბათუმი → ვარძია, გოდერძის გავლით, ივნისი, 6 მგზ",
+          "ავტომობილი": "მინივენი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 9,
+          "სცენარი": "ბათუმი → სარფის საზღვარი, 18:00, ივლისი, 3 მგზ",
+          "ავტომობილი": "სედანი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 10,
+          "სცენარი": "თბილისის აეროპორტი → სიღნაღი, 03:00, სექტემბერი, 2 მგზ",
+          "ავტომობილი": "სედანი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 11,
+          "სცენარი": "ბათუმი → ქობულეთი, 6 მგზ, 8 ჩანთა, ივლისი",
+          "ავტომობილი": "მინივენი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 12,
+          "სცენარი": "ბათუმი → თბილისის აეროპორტი, 1 მგზ + 2 თხილამური, დეკემბერი",
+          "ავტომობილი": "სედანი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 13,
+          "სცენარი": "ქუთაისი → მარტვილის კანიონი და უკან, 3 სთ ლოდინი, ოქტომბერი, 2 მგზ",
+          "ავტომობილი": "სედანი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 14,
+          "სცენარი": "ბათუმი → თბილისი → ყაზბეგი → თბილისი, 3 დღე, 15 მგზ, აგვისტო",
+          "ავტომობილი": "Sprinter",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 15,
+          "სცენარი": "ბათუმის აეროპორტი → ბათუმი, 18 მგზ, 18 ჩანთა, 01:00",
+          "ავტომობილი": "Sprinter",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 16,
+          "სცენარი": "თბილისი → ომალო (თუშეთი), ივლისი, 3 მგზ (თუ ვემსახურებით)",
+          "ავტომობილი": "SUV",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 17,
+          "სცენარი": "ბათუმი → უშგული, აგვისტო, 4 მგზ (თუ ვემსახურებით)",
+          "ავტომობილი": "SUV",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        },
+        {
+          "#": 18,
+          "სცენარი": "სააგენტოს ჯავშანი: ბათუმი → თბილისი, ივლისი, 3 მგზ",
+          "ავტომობილი": "სედანი",
+          "თქვენი ფასი ₾": null,
+          "რა შედის / შენიშვნა": null
+        }
+      ],
+      "note": "",
+      "columns": [
+        "#",
+        "სცენარი",
+        "ავტომობილი",
+        "თქვენი ფასი ₾",
+        "რა შედის / შენიშვნა"
+      ]
+    },
+    "Z01": {
+      "section": "Z",
+      "question": "შეავსო (სახელი, როლი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "Z02": {
+      "section": "Z",
+      "question": "შევსების თარიღი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "Z03": {
+      "section": "Z",
+      "question": "დაამტკიცა (სახელი, როლი)",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "Z04": {
+      "section": "Z",
+      "question": "ფასების მოქმედების დაწყების თარიღი",
+      "type": "text",
+      "required": true,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    },
+    "Z05": {
+      "section": "Z",
+      "question": "დამატებითი შენიშვნები, რაც კითხვარში ვერ მოხვდა",
+      "type": "text",
+      "required": false,
+      "status": "unanswered",
+      "value": null,
+      "note": ""
+    }
+  }
+}

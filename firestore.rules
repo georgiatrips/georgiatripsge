@@ -91,8 +91,10 @@ service cloud.firestore {
     // messenger_config holds the Page token: no client access at all.
 
     // Global Site / Coupon Settings
+    // transfer_pricing holds the fare formula (base rate, markups): admins only.
+    // The public pages get finished prices from the server (Admin SDK).
     match /settings/{settingId} {
-      allow read: if true;
+      allow read: if settingId != 'transfer_pricing' || isAdmin();
       allow write: if isAdmin();
     }
 
