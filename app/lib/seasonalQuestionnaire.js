@@ -45,6 +45,29 @@ function question(id, label, prices) {
   };
 }
 
+// Rules (section "წესები"): what the assistant needs to price any trip,
+// not only the listed routes. Short on purpose. Saved into table.rules.
+const ONE_ROW = (label) => ({
+  type: "table",
+  columns: ["", ...PRICE_VEHICLE_KEYS.map((k) => VEHICLE_COLS[k])],
+  rows: [{ "": label }],
+  fixedRows: true,
+  numeric: true,
+});
+const RULE_QUESTIONS = [
+  { id: "R01", text: "ქალაქის საზღვარი: ცენტრიდან რამდენ კმ-მდე ითვლება ქალაქად (თბილისი, ბათუმი, ქუთაისი)?", type: "number", required: true, example: "10" },
+  { id: "R02", text: "ქალაქის გარეთ აყვანა ან ჩასვლა: დამატებითი ფასი ყოველ კმ-ზე ქალაქის საზღვრიდან", ...ONE_ROW("₾ / კმ"), required: true, note: "მაგ. თბილისის აეროპორტი → მცხეთა = აეროპორტი–თბილისის ფასი + დამატებითი კმ × ეს ფასი." },
+  { id: "R03", text: "მინიმალური ფასი ნებისმიერ მგზავრობაზე", ...ONE_ROW("მინიმუმი ₾"), required: true },
+  { id: "R04", text: "ორმხრივი მგზავრობა იმავე დღეს: ფასდაკლება ორ ცალმხრივ ფასზე", type: "percent", required: true, example: "15" },
+  { id: "R05", text: "ორმხრივის დროს ლოდინი: ფასი 1 საათზე", type: "money", required: true, example: "40" },
+  { id: "R06", text: "მძღოლი მთელი დღით (8 საათი): ფასი", ...ONE_ROW("დღის ფასი ₾"), required: true },
+  { id: "R07", text: "დღის ფასში რამდენი კმ შედის და რა ღირს ზედმეტი კმ?", type: "text", required: true, example: "200 კმ, ზედმეტი 1.5 ₾/კმ" },
+  { id: "R08", text: "დღესასწაულებზე ფასი იცვლება? რომელ დღეებში და რამდენით?", type: "text", required: true, example: "31 დეკ – 2 იან: +20%" },
+  { id: "R09", text: "ჯგუფი ერთ მანქანაში არ ეტევა: როგორ ითვლება?", type: "select", required: true, options: ["ორი მანქანის ფასი ჯამში", "ორი მანქანა, ფასდაკლებით", "მენეჯერი წყვეტს"] },
+  { id: "R10", text: "სიაში არარსებულ მარშრუტზე სავარაუდო ფასს AI ასისტენტი თავად ადასტურებს?", type: "select", required: true, options: ["კი, ყოველთვის", "კი, თუ ფასი ლიმიტამდეა", "არა, მენეჯერი ადასტურებს"] },
+  { id: "R11", text: "თუ ლიმიტით: მაქსიმუმ რა ფასამდე ადასტურებს AI თავად?", type: "money", required: false, example: "500" },
+];
+
 // Question id of a route: S-<slug> for a route page, S-<from>--<to> otherwise.
 const pageId = (slug) => `S-${slug}`;
 const pairId = (from, to) => `S-${from}--${to}`;
@@ -77,8 +100,14 @@ function buildQuestionnaire() {
       },
     ],
   }));
+  sections.push({
+    id: "R",
+    title: "წესები. ნებისმიერი ტრანსფერის ფასისთვის",
+    intro: "ამ პასუხებით AI ასისტენტი და კალკულატორი ითვლის ფასს იმ მგზავრობაზეც, რომელიც ზემოთ სიაში არ არის.",
+    groups: [{ title: "ფასის წესები", questions: RULE_QUESTIONS }],
+  });
   return {
-    version: "seasonal-1.0",
+    version: "seasonal-1.1",
     title: "ტრანსფერის სეზონური ფასების კითხვარი",
     lead: "ყველა მარშრუტზე ჩაწერეთ ფასი ოთხივე სეზონზე (ზამთარი, გაზაფხული, ზაფხული, შემოდგომა) და ოთხივე მანქანაზე (სედანი, მინივენი, ჯიპი, სპრინტერი). ყოველი პასუხი ავტომატურად ინახება, შეგიძლიათ დახუროთ და მოგვიანებით გააგრძელოთ.",
     sections,
@@ -121,5 +150,42 @@ export function seasonalAnswersToTable(answers = {}, base = null) {
       }
     });
   }
-  return { table: normalizeTransferPrices(table), cells };
+  const rules = rulesFromAnswers(answers, table.rules);
+  cells += rules.count;
+  return { table: normalizeTransferPrices({ ...table, rules: rules.rules }), cells };
+}
+
+const toNum = (v) => {
+  const n = Number(String(v ?? "").replace(",", ".").replace(/[^\d.]/g, ""));
+  return n > 0 ? n : null;
+};
+
+// The answered rules over the saved ones.
+function rulesFromAnswers(answers, base = {}) {
+  const rules = { ...base };
+  let count = 0;
+  const got = (id) => (answers[id]?.status === "answered" ? answers[id].value : null);
+  const set = (key, value) => {
+    if (value == null || value === "" || (typeof value === "object" && !Object.values(value).some((x) => x != null))) return;
+    rules[key] = value;
+    count++;
+  };
+  const vehicles = (id) => {
+    const row = Array.isArray(got(id)) ? got(id)[0] || {} : null;
+    return row ? Object.fromEntries(PRICE_VEHICLE_KEYS.map((k) => [k, toNum(row[VEHICLE_COLS[k]])])) : null;
+  };
+  set("cityRadiusKm", toNum(got("R01")));
+  set("outsideKmRate", vehicles("R02"));
+  set("minFare", vehicles("R03"));
+  set("returnDiscountPct", toNum(got("R04")));
+  set("waitingPerHour", toNum(got("R05")));
+  set("dayRate", vehicles("R06"));
+  set("dayKm", got("R07") ? String(got("R07")) : null);
+  set("holidays", got("R08") ? String(got("R08")) : null);
+  const group = { "ორი მანქანის ფასი ჯამში": "sum", "ორი მანქანა, ფასდაკლებით": "discount", "მენეჯერი წყვეტს": "manager" }[got("R09")];
+  set("bigGroup", group || null);
+  const ai = { "კი, ყოველთვის": "always", "კი, თუ ფასი ლიმიტამდეა": "limit", "არა, მენეჯერი ადასტურებს": "never" }[got("R10")];
+  set("aiConfirm", ai || null);
+  set("aiConfirmLimit", toNum(got("R11")));
+  return { rules, count };
 }

@@ -8,7 +8,7 @@ import { COMPANY_PROFILE } from "../companyProfile";
 import { getPrivateVehiclePrices as getPrices, VEHICLE_KEYS, VEHICLES as VEHICLE_SPECS } from "../vehicles";
 import { listedRoutes, locationName, routePagePath } from "../transfers/routePages";
 import { routeFaresText, transferRulesText } from "../transfers/priceList";
-import { pricesForSeason, seasonalFaresText, seasonOf, seasonRulesText, transferPricesVersion } from "../transfers/seasonalPrices";
+import { ownerRulesText, pricesForSeason, seasonalFaresText, seasonOf, seasonRulesText, transferPricesVersion } from "../transfers/seasonalPrices";
 import { tripPricesText } from "../transfers/tripEstimate";
 import { articleCards, articlePath } from "../blog";
 import { entryText, LANGS, type KnowledgeEntry } from "./knowledgeEntry.ts";
@@ -133,7 +133,7 @@ function hotelChunks(hotels: any[]): Chunk[] {
 // so waiting, luggage and cancellation answers have a source).
 function transferChunks(): Chunk[] {
   const city = pricesForSeason(seasonOf()).city;
-  const rules: Chunk = { id: "transfer:rules", kind: "transfer", always: true, text: `${transferRulesText(city)}\n${seasonRulesText()}` };
+  const rules: Chunk = { id: "transfer:rules", kind: "transfer", always: true, text: [transferRulesText(city), seasonRulesText(), ownerRulesText()].filter(Boolean).join("\n") };
   const routes = listedRoutes().map((route: any): Chunk => {
     const names = LANGS.flatMap((l) => [locationName(route.from, l), locationName(route.to, l)]).join(" ");
     const link = route.page ? ` (${en(routePagePath(route.page))})` : "";

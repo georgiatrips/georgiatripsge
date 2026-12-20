@@ -12,6 +12,7 @@
  *     city:   { winter: Fares, spring: Fares, summer: Fares, autumn: Fares },   // rides inside Batumi
  *     routes: { [routePages slug]: { note, seasons: { winter: Fares, … } } },  // the route pages
  *     custom: [ { from, to, note, seasons: { winter: Fares, … } } ],          // routes added in the admin
+ *     rules:  { cityRadiusKm, outsideKmRate, minFare, … },                   // seasonal questionnaire "R"
  *   }
  *   Fares = { sedan, minivan, minivan7, jeep, sprinter }, GEL per vehicle, null = no price.
  *
@@ -84,7 +85,46 @@ export function defaultTransferPrices() {
     city: allSeasons(BATUMI_CITY_PRICES),
     routes,
     custom: EXTRA_MAIN_ROUTES.map((r) => ({ ...r, note: "", seasons: allSeasons(emptyFares()) })),
+    rules: {},
   };
+}
+
+const posNum = (v, max = 100000) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 && n <= max ? n : null;
+};
+const vehicleNums = (v, max) => {
+  if (!v || typeof v !== "object") return null;
+  const out = Object.fromEntries(PRICE_VEHICLE_KEYS.map((k) => [k, posNum(v[k], max)]));
+  return Object.values(out).some((x) => x != null) ? out : null;
+};
+const text = (v) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 300) : null);
+
+/**
+ * The owner's pricing rules (seasonal questionnaire, section R):
+ *   cityRadiusKm      km from a city centre that still count as the city
+ *   outsideKmRate     ₾ per km beyond that, per vehicle (added to the city's route price)
+ *   minFare           lowest price of any trip, per vehicle
+ *   returnDiscountPct, waitingPerHour, dayRate (per vehicle), dayKm, holidays (text)
+ *   bigGroup          "sum" | "discount" | "manager"
+ *   aiConfirm         "always" | "limit" | "never"; aiConfirmLimit ₾
+ */
+export function normalizeRules(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const out = {
+    cityRadiusKm: posNum(r.cityRadiusKm, 60),
+    outsideKmRate: vehicleNums(r.outsideKmRate, 50),
+    minFare: vehicleNums(r.minFare, 5000),
+    returnDiscountPct: posNum(r.returnDiscountPct, 90),
+    waitingPerHour: posNum(r.waitingPerHour, 1000),
+    dayRate: vehicleNums(r.dayRate, 20000),
+    dayKm: text(r.dayKm),
+    holidays: text(r.holidays),
+    bigGroup: ["sum", "discount", "manager"].includes(r.bigGroup) ? r.bigGroup : null,
+    aiConfirm: ["always", "limit", "never"].includes(r.aiConfirm) ? r.aiConfirm : null,
+    aiConfirmLimit: posNum(r.aiConfirmLimit, 100000),
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v != null));
 }
 
 const cleanSeasons = (src, fallback) =>
@@ -115,7 +155,7 @@ export function normalizeTransferPrices(raw) {
     seen.add(key);
     custom.push({ from, to, note: String(r.note || "").slice(0, 300), seasons: cleanSeasons(r.seasons) });
   }
-  return { model: TRANSFER_PRICES_MODEL, city: cleanSeasons(raw.city, def.city), routes, custom };
+  return { model: TRANSFER_PRICES_MODEL, city: cleanSeasons(raw.city, def.city), routes, custom, rules: normalizeRules(raw.rules) };
 }
 
 const MONTH_FMT = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tbilisi", month: "numeric" });
@@ -170,6 +210,7 @@ export function pricesForSeason(season) {
   for (const [slug, r] of Object.entries(table.routes)) routes[slug] = { ...r.seasons[s], note: r.note };
   const flat = {
     season: s,
+    rules: table.rules,
     city: table.city[s],
     routes,
     custom: table.custom.map((r) => ({ from: r.from, to: r.to, note: r.note, fares: r.seasons[s] })),
@@ -203,4 +244,34 @@ export function seasonRulesText() {
   const now = seasonOf();
   const list = SEASON_KEYS.map((s) => `${SEASONS[s].en} ${SEASONS[s].range.en}`).join(", ");
   return `- Transfer prices can depend on the season of the TRAVEL DATE: ${list}. Today is in ${SEASONS[now].en}. If the customer has not said when they travel and the prices differ by season, give the price for the season of their date or ask for the date.`;
+}
+
+/** May the assistant confirm this estimated price itself (owner's rule R10/R11)? */
+export function aiMayConfirm(price) {
+  const r = getTransferPrices().rules;
+  if (r.aiConfirm === "always") return true;
+  if (r.aiConfirm === "limit") return r.aiConfirmLimit != null && price != null && price <= r.aiConfirmLimit;
+  return false;
+}
+
+const vehText = (v) =>
+  PRICE_VEHICLE_KEYS.filter((k) => v?.[k] != null).map((k) => `${{ sedan: "sedan", minivan: "minivan", jeep: "4x4 SUV", sprinter: "Sprinter" }[k]} ${v[k]} ₾`).join(", ");
+
+/** The owner's answered rules, for a prompt ("" when none are answered). */
+export function ownerRulesText() {
+  const r = getTransferPrices().rules;
+  const lines = [];
+  if (r.cityRadiusKm) lines.push(`Up to ${r.cityRadiusKm} km from a city centre counts as the city (same price as the city).`);
+  if (r.outsideKmRate) lines.push(`Pickup or drop-off outside the city: the city's route price plus, per km beyond the city: ${vehText(r.outsideKmRate)} (already included in the prices computed for the places in this chat).`);
+  if (r.minFare) lines.push(`Minimum price of any trip: ${vehText(r.minFare)}.`);
+  if (r.returnDiscountPct) lines.push(`Return trip the same day: ${r.returnDiscountPct}% off the two one-way prices.`);
+  if (r.waitingPerHour) lines.push(`Waiting during a return trip: ${r.waitingPerHour} ₾ per hour.`);
+  if (r.dayRate) lines.push(`Driver for a full day (8 hours): ${vehText(r.dayRate)}${r.dayKm ? `; km included / extra km: ${r.dayKm}` : ""}.`);
+  if (r.holidays) lines.push(`Holidays: ${r.holidays}`);
+  if (r.bigGroup === "sum") lines.push("A group that does not fit one vehicle: two vehicles, the two prices added up.");
+  if (r.bigGroup === "discount") lines.push("A group that does not fit one vehicle: two vehicles, with a discount the team gives.");
+  if (r.aiConfirm === "always") lines.push("The owner lets you confirm estimated prices yourself (no manager needed for the price).");
+  if (r.aiConfirm === "limit" && r.aiConfirmLimit) lines.push(`The owner lets you confirm an estimated price yourself when it is at most ${r.aiConfirmLimit} ₾; above that the team confirms it.`);
+  if (!lines.length) return "";
+  return ["## Owner's transfer pricing rules (these replace the general rules where they differ)", ...lines.map((l) => `- ${l}`)].join("\n");
 }

@@ -7,7 +7,7 @@ import { COMPANY_PROFILE } from "../companyProfile";
 import { getPrivateVehiclePrices, VEHICLE_KEYS, VEHICLES } from "../vehicles";
 import { listedRoutes, locationName, routePagePath } from "../transfers/routePages";
 import { routeFaresText, transferRulesText } from "../transfers/priceList";
-import { pricesForSeason, seasonalFaresText, seasonOf, seasonRulesText } from "../transfers/seasonalPrices";
+import { ownerRulesText, pricesForSeason, seasonalFaresText, seasonOf, seasonRulesText } from "../transfers/seasonalPrices";
 import { articleCards, articlePath } from "../blog";
 
 // Plain-text brief of the company: tours, prices, transfer routes, guides.
@@ -86,7 +86,7 @@ export async function buildSiteBrief({ vehiclePrices = false, transferRules = fa
     }),
     "- Any other route in Georgia: the team sends the price on request.",
     "",
-    ...(transferRules ? [transferRulesText(pricesForSeason(seasonOf()).city), seasonRulesText(), ""] : []),
+    ...(transferRules ? [...[transferRulesText(pricesForSeason(seasonOf()).city), seasonRulesText(), ownerRulesText()].filter(Boolean), ""] : []),
     "## Guides",
     `- [Tours from Batumi](${en("/tours-from-batumi")}): day trips with hotel pickup`,
     `- [Private tours from Batumi](${en("/private-tours-batumi")}): own car and driver-guide, price per vehicle`,

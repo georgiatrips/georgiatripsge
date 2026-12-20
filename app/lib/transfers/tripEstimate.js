@@ -15,6 +15,7 @@ import ROWS from "./data/osm-places.json";
 import { looseLatin } from "./osmSearch";
 import { TRANSFER_LOCATIONS } from "./routeCalculator";
 import { quoteTransfer } from "./transferQuote";
+import { aiMayConfirm } from "./seasonalPrices";
 
 const PLACE_TYPES = { city: 0, airport: 0, region: 50, village: 55, sight: 60 };
 // Words that are also names of small places.
@@ -151,6 +152,10 @@ export function tripPricesText(texts) {
     const trip = `${a.name} → ${b.name}`;
     if (q.kind === "fixed") {
       lines.push(`- ${trip}: listed price per vehicle, one way${q.season ? ` (${q.season} season; another season can differ)` : ""}: ${faresText(q, "")}${q.minivan7 ? ` (minivan 7–8 passengers ${q.minivan7} ₾)` : ""}${q.area ? ` [${q.area}]` : ""}.`);
+    } else if (q.kind === "estimate" && aiMayConfirm(Math.max(...Object.values(q.fares).filter((f) => f != null)))) {
+      lines.push(
+        `- ${trip}: not a listed route; priced by the owner's rules, about ${Math.round(q.distanceKm)} km${q.terrain.length ? `, mountain roads (${q.terrain.join(", ")})` : ""}, per vehicle, one way: ${faresText(q, "")}. The owner lets you confirm this price yourself: give it as the price, needsOperator false.`
+      );
     } else if (q.kind === "estimate") {
       lines.push(
         `- ${trip}: NOT in the price list. Estimate from the owner's price list, about ${Math.round(q.distanceKm)} km${q.terrain.length ? `, mountain roads (${q.terrain.join(", ")})` : ""}, per vehicle, one way: ${faresText(q, "~")}. Quote it as an approximate price ("about"), say the team confirms the final price, needsOperator true.`

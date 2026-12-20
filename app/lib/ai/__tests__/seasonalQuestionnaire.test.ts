@@ -5,7 +5,8 @@ import { SEASONAL_QUESTIONNAIRE, seasonalAnswersToTable } from "../../seasonalQu
 import { ROUTE_PAGES } from "../../transfers/routePages.js";
 import { EXTRA_MAIN_ROUTES } from "../../transfers/seasonalPrices.js";
 
-const questions = SEASONAL_QUESTIONNAIRE.sections.flatMap((s: any) => s.groups.flatMap((g: any) => g.questions));
+const all = SEASONAL_QUESTIONNAIRE.sections.flatMap((s: any) => s.groups.flatMap((g: any) => g.questions));
+const questions = all.filter((q: any) => q.id.startsWith("S-"));
 
 test("seasonal questionnaire: one 4 seasons × 4 vehicles table per route, Batumi city included", () => {
   assert.equal(questions.length, ROUTE_PAGES.length + EXTRA_MAIN_ROUTES.length + 1);
@@ -16,6 +17,7 @@ test("seasonal questionnaire: one 4 seasons × 4 vehicles table per route, Batum
     assert.deepEqual(q.columns.slice(1), ["სედანი ₾", "მინივენი ₾", "ჯიპი / SUV ₾", "სპრინტერი ₾"]);
   }
   assert.ok(questions.some((q: any) => q.id === "S-tbilisi-airport-to-tbilisi"));
+  assert.equal(all.length - questions.length, 11); // the rules section
 });
 
 test("seasonal answers fill only the cells that were given", () => {
@@ -36,4 +38,32 @@ test("seasonal answers fill only the cells that were given", () => {
   assert.equal(table.routes["batumi-to-tbilisi"].seasons.winter.sedan, 500); // "unknown" is not applied
   const kut = table.custom.find((r: any) => r.from === "kutaisi_airport" && r.to === "gudauri");
   assert.equal(kut?.seasons.autumn.sedan, 560);
+});
+
+test("rules: outside-city km, minimum price and AI confirmation reach the quote and the prompt", async () => {
+  const sp: any = await import("../../transfers/seasonalPrices.js");
+  const { quoteTransfer } = await import("../../transfers/transferQuote.js");
+  const { tripPricesText } = await import("../../transfers/tripEstimate.js");
+  const one = (label: string, v: string) => [{ "": label, "სედანი ₾": v, "მინივენი ₾": v, "ჯიპი / SUV ₾": v, "სპრინტერი ₾": v }];
+  const answers = {
+    R01: { status: "answered", value: "10" },
+    R02: { status: "answered", value: one("₾ / კმ", "2") },
+    R03: { status: "answered", value: one("მინიმუმი ₾", "60") },
+    R10: { status: "answered", value: "კი, ყოველთვის" },
+  };
+  const { table }: any = seasonalAnswersToTable(answers, null);
+  assert.equal(table.rules.cityRadiusKm, 10);
+  assert.equal(table.rules.outsideKmRate.sedan, 2);
+  sp.setTransferPrices(table);
+  try {
+    // Mtskheta, ~20 km from central Tbilisi: Tbilisi Airport → Tbilisi price + extra km × 2 ₾.
+    const q: any = quoteTransfer({ id: "tbilisi_airport" }, { lat: 41.8456, lng: 44.7208 });
+    assert.equal(q.kind, "fixed");
+    assert.ok(q.fares.minivan > 150, String(q.fares.minivan));
+    assert.match(sp.ownerRulesText(), /Minimum price of any trip: sedan 60 ₾/);
+    assert.equal(sp.aiMayConfirm(900), true);
+    assert.match(tripPricesText(["Batumi to Vardzia"]), /confirm this price yourself|listed price/);
+  } finally {
+    sp.setTransferPrices(null);
+  }
 });

@@ -88,16 +88,42 @@ function routeForPair(P, idA, idB) {
 }
 
 /** The listed place a point counts as, or null. */
-export function snapToKnown(point) {
+// The owner's city radius (rule R01) replaces the built-in one for the cities.
+const CITY_IDS = new Set(["tbilisi_city", "batumi_city", "kutaisi_city"]);
+const snapKm = (id, rules) => (rules?.cityRadiusKm && CITY_IDS.has(id) ? rules.cityRadiusKm : SNAP_KM[id] ?? DEFAULT_SNAP_KM);
+
+export function snapToKnown(point, rules = null) {
   if (!point) return null;
   if (point.id && LOCATION_BY_ID[point.id]) return point.id;
   if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
   let best = null;
   for (const loc of Object.values(LOCATION_BY_ID)) {
     const d = km(point, loc);
-    if (d <= (SNAP_KM[loc.id] ?? DEFAULT_SNAP_KM) && (!best || d < best.d)) best = { id: loc.id, d };
+    if (d <= snapKm(loc.id, rules) && (!best || d < best.d)) best = { id: loc.id, d };
   }
   return best?.id || null;
+}
+
+// Rule R02: a point outside a listed place counts as that place plus the
+// road km beyond its edge (straight line × 1.3). Only up to 60 km away.
+const OUTSIDE_MAX_KM = 60;
+const ROAD_FACTOR = 1.3;
+function nearestOutside(point, rules) {
+  let best = null;
+  for (const loc of Object.values(LOCATION_BY_ID)) {
+    const d = km(point, loc);
+    if (d <= OUTSIDE_MAX_KM && (!best || d < best.d)) best = { id: loc.id, d };
+  }
+  if (!best) return null;
+  return { id: best.id, extraKm: Math.max(0, best.d * ROAD_FACTOR - snapKm(best.id, rules)) };
+}
+
+// Rule R03: no trip below the owner's minimum.
+function withMinimum(fares, rules) {
+  if (!rules?.minFare) return fares;
+  const out = {};
+  for (const [v, f] of Object.entries(fares)) out[v] = f != null && rules.minFare[v] != null ? Math.max(f, rules.minFare[v]) : f;
+  return out;
 }
 
 // price ≈ a × km^b per vehicle, fitted (least squares on logs) to the listed
@@ -195,8 +221,8 @@ function quoteWith(P, from, to, distanceKm) {
   const operatorOnly = areaOf(OPERATOR_ONLY, a, b);
   if (operatorOnly) return { kind: "operator", fares: empty, minivan7: null, slug: null, area: operatorOnly, terrain: [], distanceKm };
 
-  const idA = snapToKnown(a);
-  const idB = snapToKnown(b);
+  const idA = snapToKnown(a, P.rules);
+  const idB = snapToKnown(b, P.rules);
   const batumi = LOCATION_BY_ID.batumi_city;
   const inZone = (p) => km(p, batumi) <= BATUMI_ZONE_KM;
 
@@ -227,6 +253,23 @@ function quoteWith(P, from, to, distanceKm) {
     return { kind: "fixed", fares, minivan7: p.minivan7 != null ? round10(p.minivan7 * 1.1) : null, slug: null, area: "Batumi zone (+10%)", terrain: [], distanceKm };
   }
 
+  // Outside a listed place: its route price + the km beyond the edge (R02).
+  const rate = P.rules?.outsideKmRate;
+  if (rate && (!idA || !idB)) {
+    const endA = idA ? { id: idA, extraKm: 0 } : nearestOutside(a, P.rules);
+    const endB = idB ? { id: idB, extraKm: 0 } : nearestOutside(b, P.rules);
+    const route = endA && endB && endA.id !== endB.id ? routeForPair(P, endA.id, endB.id) : null;
+    if (route) {
+      const extra = Math.round(endA.extraKm + endB.extraKm);
+      const fares = {};
+      for (const v of QUOTE_VEHICLE_KEYS) {
+        const base = route.fares[v];
+        fares[v] = base == null ? null : rate[v] == null ? null : round10(base + extra * rate[v]);
+      }
+      return { kind: "fixed", fares: withMinimum(fares, P.rules), minivan7: null, slug: route.slug, area: `outside the city, +${extra} km`, terrain: [], distanceKm };
+    }
+  }
+
   // Points off the list get their own ids: estimateRouteDistance reads two
   // equal ids as "the same place".
   const asLoc = (id, p) => (id ? LOCATION_BY_ID[id] : { ...p, id: `pt:${p.lat},${p.lng}` });
@@ -243,7 +286,7 @@ function quoteWith(P, from, to, distanceKm) {
     const raw = c[v].a * dist ** c[v].b * (1 + terrain.pct / 100);
     fares[v] = Math.max(P.city[v] || 0, round10(raw));
   }
-  return { kind: "estimate", fares, minivan7: null, slug: null, area: null, terrain: terrain.names, distanceKm: dist };
+  return { kind: "estimate", fares: withMinimum(fares, P.rules), minivan7: null, slug: null, area: null, terrain: terrain.names, distanceKm: dist };
 }
 
 /**

@@ -41,6 +41,8 @@ function toForm(table) {
     city: seasons(t.city),
     routes: Object.fromEntries(Object.entries(t.routes).map(([slug, r]) => [slug, { note: r.note, seasons: seasons(r.seasons) }])),
     custom: t.custom.map((r) => ({ from: r.from, to: r.to, note: r.note, seasons: seasons(r.seasons) })),
+    // The pricing rules come from the seasonal questionnaire; kept as they are.
+    rules: t.rules,
   };
 }
 
@@ -244,7 +246,7 @@ export default function TransferPricingManager() {
 
   const handleDefaults = () => {
     if (!confirm("დავაბრუნო საწყისი ფასების სია (ყველა სეზონზე ერთნაირი)? შეუნახავი ცვლილებები დაიკარგება.")) return;
-    setForm(toForm(defaultTransferPrices()));
+    setForm((f) => ({ ...toForm(defaultTransferPrices()), rules: f.rules }));
   };
 
   const q = search.trim().toLowerCase();
