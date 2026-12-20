@@ -992,7 +992,7 @@ export default function AdminPage() {
     mail: ["მეილები", "Gmail-ის შემოსული წერილები ქართულად შეჯამებული: რა არის, რას გვთხოვენ, რატომ არის მნიშვნელოვანი და რა გავაკეთოთ — მნიშვნელოვანი ზემოთ."],
     coupons: ["კუპონები", "ფასდაკლების კოდები და IP შეზღუდვები."],
     transfers: ["ტრანსფერის ფასები", "ფასები მანძილისა და ავტომობილის მიხედვით."],
-    pricingForm: ["ფასების კითხვარი", "ტრანსფერის ფასების კითხვარი: ბმული შესავსებად, რამდენი პროცენტია შევსებული და პასუხების ჩამოტვირთვა."],
+    pricingForm: ["ფასების კითხვარი", "ტრანსფერის ფასების კითხვარები: სეზონური ფასები (მარშრუტი × 4 სეზონი × 4 მანქანა) და ზოგადი კითხვარი. ბმული შესავსებად, პროგრესი, პასუხების ჩამოტვირთვა."],
     marketplaces: ["ტურები სხვა საიტზე", "GetYourGuide და Tripster: ყველა ველი, რასაც ტურის ატვირთვისას ითხოვენ — თითო ველს აწერია, რომელ საიტს სჭირდება. ფასები მანქანების მიხედვით, ჯგუფური ტურები ცალკე და ატვირთვის ვადები."],
     tours: ["ტურები", "ტურის დამატება, რედაქტირება და კატალოგი."],
     hotels: ["სასტუმროები", "სასტუმროების სია საიტზე."],
@@ -2358,7 +2358,12 @@ export default function AdminPage() {
           {activeTab === "mail" && <MailManager />}
 
           {/* TAB: TRANSFER PRICING QUESTIONNAIRE (/pricing-form/<token>) */}
-          {activeTab === "pricingForm" && <PricingQuestionnaireManager />}
+          {activeTab === "pricingForm" && (
+            <>
+              <PricingQuestionnaireManager form="seasonal" />
+              <PricingQuestionnaireManager form="main" />
+            </>
+          )}
 
           {/* TAB: AI ASSISTANT (knowledge base + test chat) */}
           {activeTab === "assistant" && <AssistantManager />}

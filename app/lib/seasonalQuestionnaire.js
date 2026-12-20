@@ -1,0 +1,125 @@
+/**
+ * The seasonal transfer price questionnaire: for every route, the price of
+ * each vehicle in each season, e.g. "Tbilisi Airport → Tbilisi, spring,
+ * sedan". Filled in on /pricing-form/<token> like the main questionnaire
+ * (server/pricingQuestionnaire.js, key "pricing_questionnaire_seasonal");
+ * the admin panel turns the answers into the transfer price table
+ * (seasonalPrices.js, settings/transfer_prices).
+ *
+ * One question per route: a table, rows = the four seasons, columns = the
+ * four vehicles. Built from the route pages and the extra main routes, so
+ * every route the site prices is asked about.
+ */
+
+import { ROUTE_PAGES } from "./transfers/routePages";
+import { LOCATION_BY_ID } from "./transfers/routeCalculator";
+import { ROUTE_PRICES, BATUMI_CITY_PRICES } from "./transfers/priceList";
+import { EXTRA_MAIN_ROUTES, PRICE_VEHICLE_KEYS, SEASONS, SEASON_KEYS, normalizeTransferPrices } from "./transfers/seasonalPrices";
+
+export const SEASONAL_QUESTIONNAIRE_KEY = "pricing_questionnaire_seasonal";
+
+const SEASON_COL = "სეზონი";
+const VEHICLE_COLS = { sedan: "სედანი ₾", minivan: "მინივენი ₾", jeep: "ჯიპი / SUV ₾", sprinter: "სპრინტერი ₾" };
+const COLUMNS = [SEASON_COL, ...PRICE_VEHICLE_KEYS.map((k) => VEHICLE_COLS[k])];
+const ROWS = SEASON_KEYS.map((s) => ({ [SEASON_COL]: `${SEASONS[s].ka} (${SEASONS[s].range.ka})` }));
+
+const name = (id) => LOCATION_BY_ID[id]?.names?.ka || id;
+
+function currentText(prices) {
+  if (!prices) return "ამ მარშრუტს ფასი ჯერ არ აქვს (საიტი სავარაუდოდ ითვლის).";
+  const parts = PRICE_VEHICLE_KEYS.map((k) => `${VEHICLE_COLS[k].replace(" ₾", "")} ${prices[k] != null ? `${prices[k]} ₾` : "—"}`);
+  return `ახლანდელი ფასი (ყველა სეზონზე ერთნაირი): ${parts.join(", ")}.`;
+}
+
+function question(id, label, prices) {
+  return {
+    id,
+    text: `${label}: ფასი თითოეულ სეზონზე და მანქანაზე (ერთ მანქანაზე, ცალმხრივი, ₾)`,
+    type: "table",
+    required: true,
+    columns: COLUMNS,
+    rows: ROWS,
+    fixedRows: true,
+    numeric: true,
+    note: currentText(prices),
+  };
+}
+
+// Question id of a route: S-<slug> for a route page, S-<from>--<to> otherwise.
+const pageId = (slug) => `S-${slug}`;
+const pairId = (from, to) => `S-${from}--${to}`;
+
+const ORIGINS = [
+  { key: "batumi", title: "ბათუმი. მარშრუტები ბათუმიდან და ბათუმის აეროპორტიდან", ids: ["batumi_city", "batumi_airport"] },
+  { key: "tbs", title: "თბილისის აეროპორტი. მარშრუტები თბილისის აეროპორტიდან", ids: ["tbilisi_airport"] },
+  { key: "tbilisi", title: "თბილისი. მარშრუტები თბილისიდან", ids: ["tbilisi_city"] },
+  { key: "kut", title: "ქუთაისის აეროპორტი. მარშრუტები ქუთაისის აეროპორტიდან", ids: ["kutaisi_airport"] },
+];
+
+function buildQuestionnaire() {
+  const routes = [
+    ...ROUTE_PAGES.map((r) => ({ id: pageId(r.slug), from: r.from, to: r.to, prices: ROUTE_PRICES[r.slug] })),
+    ...EXTRA_MAIN_ROUTES.map((r) => ({ id: pairId(r.from, r.to), from: r.from, to: r.to, prices: null })),
+  ];
+  const sections = ORIGINS.map((o) => ({
+    id: o.key.toUpperCase(),
+    title: o.title,
+    intro: "ყველა ფასი ერთ მანქანაზეა, ლარში, ერთი მიმართულებით (უკან იგივე ფასი). თუ ფასი ყველა სეზონში ერთია, ოთხივე რიგში ერთი და იგივე ჩაწერეთ. თუ რომელიმე მანქანით ამ მარშრუტზე არ მუშაობთ, უჯრა ცარიელი დატოვეთ.",
+    groups: [
+      {
+        title: o.title.split(". ")[1],
+        questions: [
+          ...(o.key === "batumi" ? [question("S-batumi-city", "ბათუმის შიგნით (10–15 კმ)", BATUMI_CITY_PRICES)] : []),
+          ...routes
+            .filter((r) => o.ids.includes(r.from))
+            .map((r) => question(r.id, `${name(r.from)} → ${name(r.to)}`, r.prices)),
+        ],
+      },
+    ],
+  }));
+  return {
+    version: "seasonal-1.0",
+    title: "ტრანსფერის სეზონური ფასების კითხვარი",
+    lead: "ყველა მარშრუტზე ჩაწერეთ ფასი ოთხივე სეზონზე (ზამთარი, გაზაფხული, ზაფხული, შემოდგომა) და ოთხივე მანქანაზე (სედანი, მინივენი, ჯიპი, სპრინტერი). ყოველი პასუხი ავტომატურად ინახება, შეგიძლიათ დახუროთ და მოგვიანებით გააგრძელოთ.",
+    sections,
+  };
+}
+
+export const SEASONAL_QUESTIONNAIRE = buildQuestionnaire();
+
+/**
+ * The answers as the transfer price table: every filled cell overwrites the
+ * same cell of `base` (the saved table); empty cells keep it. Returns
+ * { table, cells } where cells is how many prices came from the answers.
+ */
+export function seasonalAnswersToTable(answers = {}, base = null) {
+  const table = normalizeTransferPrices(base);
+  const byId = new Map();
+  byId.set("S-batumi-city", table.city);
+  for (const r of ROUTE_PAGES) if (table.routes[r.slug]) byId.set(pageId(r.slug), table.routes[r.slug].seasons);
+  for (const r of EXTRA_MAIN_ROUTES) {
+    let entry = table.custom.find((c) => (c.from === r.from && c.to === r.to) || (c.from === r.to && c.to === r.from));
+    if (!entry) {
+      const empty = { sedan: null, minivan: null, minivan7: null, jeep: null, sprinter: null };
+      entry = { from: r.from, to: r.to, note: "", seasons: Object.fromEntries(SEASON_KEYS.map((s) => [s, { ...empty }])) };
+      table.custom.push(entry);
+    }
+    byId.set(pairId(r.from, r.to), entry.seasons);
+  }
+  let cells = 0;
+  for (const [id, seasons] of byId) {
+    const a = answers[id];
+    if (a?.status !== "answered" || !Array.isArray(a.value)) continue;
+    SEASON_KEYS.forEach((s, i) => {
+      const row = a.value[i] || {};
+      for (const k of PRICE_VEHICLE_KEYS) {
+        const n = Number(String(row[VEHICLE_COLS[k]] ?? "").replace(/[^\d.]/g, ""));
+        if (n > 0) {
+          seasons[s] = { ...seasons[s], [k]: Math.round(n) };
+          cells++;
+        }
+      }
+    });
+  }
+  return { table: normalizeTransferPrices(table), cells };
+}

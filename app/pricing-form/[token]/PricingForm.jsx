@@ -56,7 +56,7 @@ function TableInput({ q, value, onChange, onCommit }) {
                     <td key={c} className="pf-cell-fixed">{row[c]}</td>
                   ) : (
                     <td key={c}>
-                      <input value={row[c] || ""} onChange={(e) => setCell(i, c, e.target.value)} onBlur={() => onCommit()} aria-label={`${c}, რიგი ${i + 1}`} />
+                      <input value={row[c] || ""} inputMode={q.numeric ? "numeric" : undefined} placeholder={q.numeric ? "₾" : undefined} onChange={(e) => setCell(i, c, e.target.value)} onBlur={() => onCommit()} aria-label={`${c}, ${q.fixedRows ? row[q.columns[0]] : `რიგი ${i + 1}`}`} />
                     </td>
                   )
                 )}
@@ -65,7 +65,7 @@ function TableInput({ q, value, onChange, onCommit }) {
           })}
         </tbody>
       </table>
-      <button type="button" className="pf-link-btn" onClick={addRow}>+ რიგის დამატება</button>
+      {!q.fixedRows && <button type="button" className="pf-link-btn" onClick={addRow}>+ რიგის დამატება</button>}
     </div>
   );
 }
@@ -257,11 +257,15 @@ export default function PricingForm({ token, questionnaire, initialAnswers }) {
   return (
     <main className="pf-page">
       <header className="pf-top">
-        <h1>ტრანსფერის ფასების კითხვარი</h1>
-        <p className="pf-lead">
-          ამ პასუხებით გამოითვლება ტრანსფერის ფასი საქართველოს ნებისმიერ მიმართულებაზე. ყოველი პასუხი <strong>ავტომატურად ინახება</strong>,
-          შეგიძლიათ დახუროთ და მოგვიანებით გააგრძელოთ. თუ ზუსტად არ იცით, დააჭირეთ „არ ვიცი“. ნუ ჩაწერთ სავარაუდო რიცხვს.
-        </p>
+        <h1>{questionnaire.title || "ტრანსფერის ფასების კითხვარი"}</h1>
+        {questionnaire.lead ? (
+          <p className="pf-lead">{questionnaire.lead} თუ ზუსტად არ იცით, დააჭირეთ „არ ვიცი“.</p>
+        ) : (
+          <p className="pf-lead">
+            ამ პასუხებით გამოითვლება ტრანსფერის ფასი საქართველოს ნებისმიერ მიმართულებაზე. ყოველი პასუხი <strong>ავტომატურად ინახება</strong>,
+            შეგიძლიათ დახუროთ და მოგვიანებით გააგრძელოთ. თუ ზუსტად არ იცით, დააჭირეთ „არ ვიცი“. ნუ ჩაწერთ სავარაუდო რიცხვს.
+          </p>
+        )}
         <div className="pf-progress" aria-label={`შევსებულია ${percent}%`}>
           <div className="pf-progress-bar"><span style={{ width: `${percent}%` }} /></div>
           <p>

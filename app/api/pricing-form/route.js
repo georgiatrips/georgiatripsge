@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { FormError, saveAnswer, tokenIsValid } from "../../lib/server/pricingQuestionnaire";
+import { FormError, formForToken } from "../../lib/server/pricingQuestionnaire";
 import { readJsonBody, RequestError } from "../../lib/server/requestGuards";
 
 // Saves one answer of the transfer pricing questionnaire (/pricing-form/<token>).
@@ -17,8 +17,9 @@ export async function POST(request) {
     if (!body || typeof body !== "object" || Array.isArray(body) || JSON.stringify(body).length > 60000) {
       throw new FormError("bad_request");
     }
-    if (!(await tokenIsValid(body.token))) throw new FormError("not_found", 404);
-    const entry = await saveAnswer(body);
+    const form = await formForToken(body.token);
+    if (!form) throw new FormError("not_found", 404);
+    const entry = await form.saveAnswer(body);
     return NextResponse.json({ ok: true, entry });
   } catch (err) {
     if (!(err instanceof FormError)) console.error("[pricing-form]", err);

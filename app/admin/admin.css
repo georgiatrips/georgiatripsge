@@ -1764,3 +1764,4 @@
   position: sticky; bottom: 0; z-index: 5; background: rgba(255, 255, 255, 0.95);
   padding: 0.8rem 1rem; border-top: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 -6px 20px -12px rgba(0,0,0,.2);
 }
+.pqm + .pqm { margin-top: 2rem; padding-top: 2rem; border-top: 2px dashed #e2e8f0; }
