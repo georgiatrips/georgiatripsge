@@ -12,6 +12,7 @@
 
 import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS, quoteTransfer } from "../transfers/transferQuote";
 import { findLocation } from "../transfers/routeCalculator";
+import { loadTransferPrices } from "./cachedData";
 
 const COORDS = /[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/;
 
@@ -38,7 +39,7 @@ export function straightKm(a, b) {
  *          "unverified" not enough data to price it again
  * Prices come from the owner's price list (transferQuote.js), as in the form.
  */
-export async function checkTransferPrice({ vehicle, distanceKm, clientPrice, pickup, dropoff }) {
+export async function checkTransferPrice({ vehicle, distanceKm, clientPrice, pickup, dropoff, date = null }) {
   const reasons = [];
   const km = Number(distanceKm);
   const sent = Number(clientPrice) || 0;
@@ -55,7 +56,9 @@ export async function checkTransferPrice({ vehicle, distanceKm, clientPrice, pic
 
   // Like the form: a map place by its coordinates, a listed place by its name.
   const place = (text, point) => point || findLocation(String(text || "").split(" — http")[0]);
-  const quote = quoteTransfer(place(pickup, a), place(dropoff, b), { distanceKm: km });
+  // The admin's seasonal prices, for the season of the trip date.
+  await loadTransferPrices();
+  const quote = quoteTransfer(place(pickup, a), place(dropoff, b), { distanceKm: km, date });
   const serverPrice = quote?.fares[vehicle] ?? null;
   if (serverPrice == null) return { ...base, status: "unverified", reasons: [...reasons, "no_tariff"] };
   if (serverPrice !== sent) reasons.push("price_differs");

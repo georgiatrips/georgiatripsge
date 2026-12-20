@@ -1,141 +1,221 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "../lib/firebase";
 import { adminFetch } from "../lib/apiClient";
-import { getTransferPricing, saveTransferPricing } from "../lib/transfers/pricingFirestore";
+import { ROUTE_PAGES } from "../lib/transfers/routePages";
+import { TRANSFER_LOCATIONS, LOCATION_BY_ID } from "../lib/transfers/routeCalculator";
 import {
-  DEFAULT_TRANSFER_PRICING,
-  TRANSFER_PRICING_MODEL,
-  TRANSFER_VEHICLE_KEYS,
-  findFareDrops,
-  getMarkupPct,
-  getRatePerKm,
-  getTransferFare,
-  normalizeTransferPricing,
-  rateFromMarkup,
-} from "../lib/transfers/pricing";
+  SEASONS,
+  SEASON_KEYS,
+  TRANSFER_PRICES_MODEL,
+  defaultTransferPrices,
+  hasAnyFare,
+  normalizeTransferPrices,
+  seasonOf,
+} from "../lib/transfers/seasonalPrices";
 
-const VEHICLE_LABELS = {
-  sedan: { icon: "🚗", name: "სედანი" },
-  minivan: { icon: "🚐", name: "მინივენი" },
-  jeep: { icon: "🚙", name: "ჯიპი / SUV" },
-  sprinter: { icon: "🚌", name: "სპრინტერი" },
-};
+// Seasonal transfer prices: every route, four seasons × four vehicles.
+// Saved to settings/transfer_prices; the calculator, the route pages, the
+// booking check and both assistants read it (transfers/seasonalPrices.js).
 
+const COLUMNS = [
+  { key: "sedan", name: "სედანი" },
+  { key: "minivan", name: "მინივენი" },
+  { key: "jeep", name: "ჯიპი / SUV" },
+  { key: "sprinter", name: "სპრინტერი" },
+  { key: "minivan7", name: "მინივენი 7–8", optional: true },
+];
+
+const placeName = (id) => LOCATION_BY_ID[id]?.names?.ka || id;
 const str = (v) => (v === null || v === undefined ? "" : String(v));
+const priceRef = () => doc(db, "settings", "transfer_prices");
 
-// Inputs are edited as strings (an empty cell = "not filled yet").
-function toForm(pricing) {
-  const p = normalizeTransferPricing(pricing);
-  const vehicles = {};
-  for (const key of TRANSFER_VEHICLE_KEYS) {
-    vehicles[key] = { markups: p.vehicles[key].markups.map(str), minFare: str(p.vehicles[key].minFare) };
-  }
+// The form keeps every price as a string ("" = no price).
+function toForm(table) {
+  const t = normalizeTransferPrices(table);
+  const seasons = (src) =>
+    Object.fromEntries(SEASON_KEYS.map((s) => [s, Object.fromEntries(COLUMNS.map((c) => [c.key, str(src[s][c.key])]))]));
   return {
-    baseRatePerKm: str(p.baseRatePerKm),
-    bands: p.bands.map(str),
-    vehicles,
-    svanetiSurchargePct: str(p.svanetiSurchargePct),
+    city: seasons(t.city),
+    routes: Object.fromEntries(Object.entries(t.routes).map(([slug, r]) => [slug, { note: r.note, seasons: seasons(r.seasons) }])),
+    custom: t.custom.map((r) => ({ from: r.from, to: r.to, note: r.note, seasons: seasons(r.seasons) })),
   };
 }
 
-function fromForm(form) {
-  return normalizeTransferPricing({ ...form, model: TRANSFER_PRICING_MODEL });
+const fromForm = (form) => normalizeTransferPrices({ model: TRANSFER_PRICES_MODEL, ...form });
+
+function summary(seasons) {
+  const vals = SEASON_KEYS.map((s) => Number(seasons[s].sedan)).filter((n) => n > 0);
+  if (!vals.length) {
+    const any = SEASON_KEYS.some((s) => COLUMNS.some((c) => seasons[s][c.key] !== ""));
+    return any ? "სედანი: ფასი არ არის" : "ფასი ჯერ არ არის — ითვლება სავარაუდოდ";
+  }
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  return `სედანი ${min === max ? min : `${min}–${max}`} ₾`;
 }
 
-function bandsProblem(bands) {
-  const nums = bands.map(Number);
-  if (nums.some((n) => !Number.isFinite(n) || n <= 0)) return "კილომეტრის ყველა ზღვარი უნდა იყოს დადებითი რიცხვი.";
-  for (let i = 1; i < nums.length; i++) {
-    if (nums[i] <= nums[i - 1]) return "კილომეტრის ზღვრები უნდა იზრდებოდეს ზემოდან ქვემოთ (მაგ: 30, 50, 100…).";
-  }
-  return null;
+function SeasonGrid({ seasons, onChange, label }) {
+  const current = seasonOf();
+  const copyToAll = (from) => {
+    for (const s of SEASON_KEYS) if (s !== from) for (const c of COLUMNS) onChange(s, c.key, seasons[from][c.key]);
+  };
+  return (
+    <div className="tp-table-scroll">
+      <table className="tp-table tp-season-table">
+        <thead>
+          <tr>
+            <th className="tp-band-col">სეზონი</th>
+            {COLUMNS.map((c) => (
+              <th key={c.key}>
+                {c.name}
+                <small>{c.optional ? "არასავალდებულო, ₾" : "₾"}</small>
+              </th>
+            ))}
+            <th aria-label="ყველა სეზონზე" />
+          </tr>
+        </thead>
+        <tbody>
+          {SEASON_KEYS.map((s) => (
+            <tr key={s} className={s === current ? "tp-season-now" : ""}>
+              <td className="tp-band-col">
+                {SEASONS[s].ka}
+                <small className="tp-season-range">
+                  {SEASONS[s].range.ka}
+                  {s === current ? " · ახლა" : ""}
+                </small>
+              </td>
+              {COLUMNS.map((c) => (
+                <td key={c.key}>
+                  <input
+                    type="number"
+                    min="0"
+                    step="5"
+                    inputMode="numeric"
+                    placeholder="—"
+                    value={seasons[s][c.key]}
+                    onChange={(e) => onChange(s, c.key, e.target.value)}
+                    className={`tp-input${seasons[s][c.key] === "" ? " is-empty" : ""}`}
+                    aria-label={`${label}, ${SEASONS[s].ka}, ${c.name}`}
+                  />
+                </td>
+              ))}
+              <td>
+                <button
+                  type="button"
+                  className="tp-copy"
+                  onClick={() => copyToAll(s)}
+                  title={`${SEASONS[s].ka}: ფასების გადატანა ყველა სეზონზე`}
+                  aria-label={`${SEASONS[s].ka}: ფასების გადატანა ყველა სეზონზე`}
+                >
+                  ⇅ ყველაზე
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 export default function TransferPricingManager() {
   const [form, setForm] = useState(null);
+  const [saved, setSaved] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
-  const [previewKm, setPreviewKm] = useState("120");
-  const [previewSvaneti, setPreviewSvaneti] = useState(false);
+  const [search, setSearch] = useState("");
+  const [newFrom, setNewFrom] = useState("");
+  const [newTo, setNewTo] = useState("");
 
   const showMsg = (type, text) => {
     setMessage({ type, text });
-    setTimeout(() => setMessage(null), 5000);
+    setTimeout(() => setMessage(null), 6000);
   };
 
   useEffect(() => {
-    getTransferPricing()
-      .then((p) => setForm(toForm(p)))
+    getDoc(priceRef())
+      .then((snap) => {
+        const f = toForm(snap.exists() ? snap.data() : null);
+        setForm(f);
+        setSaved(JSON.stringify(f));
+        if (!snap.exists()) showMsg("success", "ფასები ჯერ არ შეგინახავთ: ნაჩვენებია ახლანდელი ფასების სია, ყველა სეზონზე ერთნაირად.");
+      })
       .catch((err) => {
-        console.error("Transfer pricing load failed:", err);
-        setForm(toForm(DEFAULT_TRANSFER_PRICING));
-        showMsg("error", "ფასების ჩატვირთვა ვერ მოხერხდა — ნაჩვენებია ნაგულისხმევი ფასები.");
+        console.error("Transfer prices load failed:", err);
+        const f = toForm(null);
+        setForm(f);
+        setSaved(JSON.stringify(f));
+        showMsg("error", "ფასების ჩატვირთვა ვერ მოხერხდა — ნაჩვენებია საწყისი ფასები.");
       })
       .finally(() => setLoading(false));
   }, []);
 
-  const problem = form ? bandsProblem(form.bands) : null;
-  const pricing = useMemo(() => (form && !problem ? fromForm(form) : null), [form, problem]);
+  const dirty = form && JSON.stringify(form) !== saved;
 
-  const setMarkup = (key, idx, value) => {
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const setCity = (s, key, value) =>
+    setForm((f) => ({ ...f, city: { ...f.city, [s]: { ...f.city[s], [key]: value } } }));
+  const setRoute = (slug, s, key, value) =>
     setForm((f) => {
-      const markups = [...f.vehicles[key].markups];
-      markups[idx] = value;
-      return { ...f, vehicles: { ...f.vehicles, [key]: { ...f.vehicles[key], markups } } };
+      const r = f.routes[slug];
+      return { ...f, routes: { ...f.routes, [slug]: { ...r, seasons: { ...r.seasons, [s]: { ...r.seasons[s], [key]: value } } } } };
     });
+  const setCustom = (idx, s, key, value) =>
+    setForm((f) => {
+      const custom = [...f.custom];
+      const r = custom[idx];
+      custom[idx] = { ...r, seasons: { ...r.seasons, [s]: { ...r.seasons[s], [key]: value } } };
+      return { ...f, custom };
+    });
+
+  const pairTaken = (a, b) =>
+    ROUTE_PAGES.some((r) => (r.from === a && r.to === b) || (r.from === b && r.to === a)) ||
+    form.custom.some((r) => (r.from === a && r.to === b) || (r.from === b && r.to === a));
+
+  const addRoute = () => {
+    if (!newFrom || !newTo || newFrom === newTo) {
+      showMsg("error", "აირჩიეთ ორი სხვადასხვა ადგილი.");
+      return;
+    }
+    if (pairTaken(newFrom, newTo)) {
+      showMsg("error", "ეს მარშრუტი სიაში უკვე არის (ფასი ორივე მიმართულებით ერთია).");
+      return;
+    }
+    const empty = Object.fromEntries(SEASON_KEYS.map((s) => [s, Object.fromEntries(COLUMNS.map((c) => [c.key, ""]))]));
+    setForm((f) => ({ ...f, custom: [{ from: newFrom, to: newTo, note: "", seasons: empty }, ...f.custom] }));
+    setNewFrom("");
+    setNewTo("");
+    setSearch("");
+    showMsg("success", `დაემატა: ${placeName(newFrom)} → ${placeName(newTo)}. შეავსეთ ფასები და შეინახეთ.`);
   };
 
-  const setMinFare = (key, value) => {
-    setForm((f) => ({ ...f, vehicles: { ...f.vehicles, [key]: { ...f.vehicles[key], minFare: value } } }));
-  };
-
-  // Row idx starts at bands[idx - 1] km (row 0 starts at 0).
-  const setRowStart = (idx, value) => {
-    setForm((f) => {
-      const bands = [...f.bands];
-      bands[idx - 1] = value;
-      return { ...f, bands };
-    });
-  };
-
-  // New band goes right before the open-ended "X+ km" row, with empty
-  // markups; the open-ended row keeps its markups and starts 100 km later.
-  const addBand = () => {
-    setForm((f) => {
-      const last = Number(f.bands[f.bands.length - 1]) || 0;
-      const vehicles = {};
-      for (const key of TRANSFER_VEHICLE_KEYS) {
-        const markups = [...f.vehicles[key].markups];
-        markups.splice(f.bands.length, 0, "");
-        vehicles[key] = { ...f.vehicles[key], markups };
-      }
-      return { ...f, bands: [...f.bands, String(last + 100)], vehicles };
-    });
-  };
-
-  // Removing row idx (never the first) hands its distances to the row above.
-  const removeRow = (idx) => {
-    setForm((f) => {
-      const vehicles = {};
-      for (const key of TRANSFER_VEHICLE_KEYS) {
-        const markups = f.vehicles[key].markups.filter((_, i) => i !== idx);
-        vehicles[key] = { ...f.vehicles[key], markups };
-      }
-      return { ...f, bands: f.bands.filter((_, i) => i !== idx - 1), vehicles };
-    });
+  const removeCustom = (idx) => {
+    const r = form.custom[idx];
+    if (!confirm(`წავშალო მარშრუტი ${placeName(r.from)} → ${placeName(r.to)}?`)) return;
+    setForm((f) => ({ ...f, custom: f.custom.filter((_, i) => i !== idx) }));
   };
 
   const handleSave = async () => {
-    if (problem) {
-      showMsg("error", problem);
-      return;
-    }
     setSaving(true);
     try {
-      const saved = await saveTransferPricing(fromForm(form));
-      setForm(toForm(saved));
+      const clean = fromForm(form);
+      await setDoc(priceRef(), { ...clean, updatedAt: serverTimestamp() });
+      const f = toForm(clean);
+      setForm(f);
+      setSaved(JSON.stringify(f));
       let refreshed = false;
       try {
         const res = await adminFetch("/api/admin/revalidate", {
@@ -145,16 +225,16 @@ export default function TransferPricingManager() {
         });
         refreshed = res.ok;
       } catch (err) {
-        console.warn("Transfer pricing revalidate failed:", err);
+        console.warn("Transfer prices revalidate failed:", err);
       }
       showMsg(
         "success",
         refreshed
           ? "✓ ტრანსფერის ფასები შენახულია და საიტზე განახლდა."
-          : "✓ ფასები შენახულია. საიტზე 1 წუთში განახლდება (ქეშის მყისიერი განახლება ვერ მოხერხდა)."
+          : "✓ ფასები შენახულია, მაგრამ საიტის ქეში ვერ განახლდა — სცადეთ კიდევ ერთხელ შენახვა."
       );
     } catch (err) {
-      console.error("Transfer pricing save failed:", err);
+      console.error("Transfer prices save failed:", err);
       const reason = err?.code === "permission-denied" ? "ამ ანგარიშს ადმინის უფლება არ აქვს" : err?.message || String(err);
       showMsg("error", `შენახვა ვერ მოხერხდა: ${reason}`);
     } finally {
@@ -162,245 +242,142 @@ export default function TransferPricingManager() {
     }
   };
 
-  const handleFillDefaults = () => {
-    if (!confirm("შევავსო ცხრილი საწყისი ფასებით? შეუნახავი ცვლილებები დაიკარგება.")) return;
-    setForm(toForm(DEFAULT_TRANSFER_PRICING));
+  const handleDefaults = () => {
+    if (!confirm("დავაბრუნო საწყისი ფასების სია (ყველა სეზონზე ერთნაირი)? შეუნახავი ცვლილებები დაიკარგება.")) return;
+    setForm(toForm(defaultTransferPrices()));
   };
+
+  const q = search.trim().toLowerCase();
+  const matches = (from, to) => {
+    if (!q) return true;
+    const names = [from, to].flatMap((id) => Object.values(LOCATION_BY_ID[id]?.names || {})).join(" ").toLowerCase();
+    return names.includes(q) || `${from} ${to}`.includes(q);
+  };
+
+  const places = useMemo(
+    () => [...TRANSFER_LOCATIONS].sort((a, b) => (a.category === b.category ? 0 : a.category === "airport" ? -1 : 1)),
+    []
+  );
 
   if (loading || !form) {
     return <div className="tp-wrap"><p className="admin-hint">ფასები იტვირთება...</p></div>;
   }
 
-  // Bounds where the next band's lower markup makes a longer trip cheaper.
-  const drops = pricing
-    ? TRANSFER_VEHICLE_KEYS.flatMap((key) => findFareDrops(pricing, key).map((d) => ({ key, ...d })))
-    : [];
-  const rowCount = form.bands.length + 1;
-  const km = Number(previewKm) || 0;
-  const base = pricing?.baseRatePerKm ?? null;
+  const pageRoutes = ROUTE_PAGES.filter((r) => form.routes[r.slug] && matches(r.from, r.to));
+  const customRoutes = form.custom.map((r, idx) => ({ ...r, idx })).filter((r) => matches(r.from, r.to));
+  const emptyCustom = form.custom.filter((r) => !SEASON_KEYS.some((s) => hasAnyFare(r.seasons[s]))).length;
 
   return (
     <div className="tp-wrap">
       {message && (
-        <div className={`admin-alert ${message.type}`} role="status" style={{ marginBottom: "1.25rem" }}>
+        <div className={`admin-alert ${message.type}`} role="status" style={{ marginBottom: "0.5rem" }}>
           {message.text}
         </div>
       )}
 
       <div className="tp-card">
         <div className="tp-head">
-          <div>
-            <h2 className="tp-title">ტრანსფერის ფასები კილომეტრის მიხედვით</h2>
-            <p className="admin-hint" style={{ margin: 0 }}>
-              ფორმულა: ფასი = კმ × საბაზო ფასი × (1 + დანამატი %). მაგ: სედანი, 20 კმ, +320% → 20 × 1 ₾ × 4.2 = 84 ₾.
-              დანამატი აიღება იმ დიაპაზონიდან, რომელშიც მთელი მანძილი ხვდება. ფორმულა მხოლოდ აქ ჩანს — საიტზე
-              კლიენტი მხოლოდ საბოლოო ფასს ხედავს. „მინიმალური ფასი“ არასავალდებულოა: ამაზე იაფი მგზავრობა არ
-              იქნება. ცარიელი უჯრა იღებს უახლოეს შევსებულ დანამატს.
-            </p>
-          </div>
+          <h2 className="tp-title">ტრანსფერის ფასები — 4 სეზონი × 4 მანქანა</h2>
+          <p className="admin-hint" style={{ margin: 0 }}>
+            ფასი ერთ მანქანაზეა, ლარში, ერთი მიმართულებით (უკან იგივე ფასია). სეზონი ირჩევა მგზავრობის თარიღით:
+            ზამთარი დეკ–თებ, გაზაფხული მარ–მაი, ზაფხული ივნ–აგვ, შემოდგომა სექ–ნოე. ცარიელი უჯრა = ამ მანქანაზე ფასს
+            მენეჯერი ეტყვის. მარშრუტი, რომელსაც ფასი არ აქვს, საიტზე სავარაუდო ფასით ითვლება („~“). ეს ფასები
+            გამოიყენება კალკულატორში, მარშრუტების გვერდებზე, ჯავშნის შემოწმებაში და AI ასისტენტებში.
+          </p>
         </div>
-
-        <div className="tp-table-scroll">
-          <table className="tp-table">
-            <thead>
-              <tr>
-                <th className="tp-band-col">მანძილი (კმ)</th>
-                {TRANSFER_VEHICLE_KEYS.map((key) => (
-                  <th key={key}>
-                    {VEHICLE_LABELS[key].name}
-                    <small>დანამატი %</small>
-                  </th>
-                ))}
-                <th aria-label="წაშლა" />
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: rowCount }, (_, idx) => {
-                const isLast = idx === rowCount - 1;
-                const end = Number(form.bands[idx]);
-                const to = isLast ? "+" : end ? `–${end - 1}` : "–?";
-                const label = `${idx === 0 ? 0 : form.bands[idx - 1] || "?"}${to} კმ`;
-                return (
-                  <tr key={idx}>
-                    <td className="tp-band-col">
-                      {idx === 0 ? (
-                        <span className="tp-band-static">{label}</span>
-                      ) : (
-                        <span className="tp-band-edit">
-                          <input
-                            type="number"
-                            min="1"
-                            inputMode="numeric"
-                            value={form.bands[idx - 1]}
-                            onChange={(e) => setRowStart(idx, e.target.value)}
-                            className="tp-input tp-input--band"
-                            aria-label={`დიაპაზონის დასაწყისი, სტრიქონი ${idx + 1}`}
-                          />
-                          <span>{to} კმ</span>
-                        </span>
-                      )}
-                    </td>
-                    {TRANSFER_VEHICLE_KEYS.map((key) => {
-                      const value = form.vehicles[key].markups[idx] ?? "";
-                      const rate = value === "" || base == null ? null : rateFromMarkup(base, Number(value));
-                      return (
-                        <td key={key}>
-                          <span className="tp-cell">
-                            +
-                            <input
-                              type="number"
-                              min="0"
-                              step="1"
-                              inputMode="decimal"
-                              placeholder="—"
-                              value={value}
-                              onChange={(e) => setMarkup(key, idx, e.target.value)}
-                              className={`tp-input tp-input--pct${value === "" ? " is-empty" : ""}`}
-                              aria-label={`${VEHICLE_LABELS[key].name}, ${label}, დანამატი %`}
-                            />
-                            %
-                          </span>
-                          <span className="tp-cell-rate">{rate != null ? `= ${rate} ₾/კმ` : " "}</span>
-                        </td>
-                      );
-                    })}
-                    <td>
-                      {idx > 0 && (
-                        <button
-                          type="button"
-                          className="tp-remove"
-                          onClick={() => removeRow(idx)}
-                          title="დიაპაზონის წაშლა"
-                          aria-label="დიაპაზონის წაშლა"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="tp-min-row">
-                <td className="tp-band-col">მინიმალური ფასი (₾)</td>
-                {TRANSFER_VEHICLE_KEYS.map((key) => (
-                  <td key={key}>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      inputMode="numeric"
-                      placeholder="—"
-                      value={form.vehicles[key].minFare ?? ""}
-                      onChange={(e) => setMinFare(key, e.target.value)}
-                      className="tp-input"
-                      aria-label={`${VEHICLE_LABELS[key].name}, მინიმალური ფასი`}
-                    />
-                  </td>
-                ))}
-                <td />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-
-        {problem && <p className="tp-problem">{problem}</p>}
-
-        {drops.length > 0 && (
-          <details className="tp-info">
-            <summary>ℹ დიაპაზონის საზღვარზე გრძელი მგზავრობა მოკლეზე იაფი გამოდის (ასე მუშაობს ფორმულა)</summary>
-            <ul>
-              {[...new Set(drops.map((d) => d.bound))].map((bound) => (
-                <li key={bound}>
-                  {bound - 1} → {bound} კმ:{" "}
-                  {drops
-                    .filter((d) => d.bound === bound)
-                    .map((d) => `${VEHICLE_LABELS[d.key].name} ${d.prevFare} → ${d.fare} ₾`)
-                    .join(", ")}
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
 
         <div className="tp-controls">
-          <button type="button" className="tp-btn-outline" onClick={addBand}>
-            დიაპაზონის დამატება
-          </button>
-          <label className="tp-surcharge">
-            <span>საბაზო ფასი 1 კმ-ზე</span>
-            <input
-              type="number"
-              min="0"
-              step="0.05"
-              inputMode="decimal"
-              value={form.baseRatePerKm}
-              onChange={(e) => setForm((f) => ({ ...f, baseRatePerKm: e.target.value }))}
-              className="tp-input tp-input--base"
-            />
-            <span>₾</span>
-          </label>
-          <label className="tp-surcharge">
-            <span>სვანეთის დანამატი</span>
-            <input
-              type="number"
-              min="0"
-              max="100"
-              value={form.svanetiSurchargePct}
-              onChange={(e) => setForm((f) => ({ ...f, svanetiSurchargePct: e.target.value }))}
-              className="tp-input tp-input--pct"
-            />
-            <span>%</span>
-          </label>
-        </div>
-
-        <div className="admin-form-actions tp-actions">
-          <button type="button" className="admin-btn-primary" onClick={handleSave} disabled={saving || !!problem}>
-            {saving ? "ინახება..." : "ფასების შენახვა"}
-          </button>
-          <button type="button" className="admin-btn-ghost" onClick={handleFillDefaults} disabled={saving}>
-            ↺ საწყისი ფასებით შევსება
-          </button>
+          <input
+            type="search"
+            className="tp-input tp-search"
+            placeholder="მოძებნე მარშრუტი (მაგ: გუდაური)"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="მარშრუტის ძებნა"
+          />
         </div>
       </div>
 
       <div className="tp-card">
-        <h3 className="tp-subtitle">ფასის შემოწმება</h3>
-        <p className="admin-hint">შეიყვანეთ მანძილი და ნახეთ, რა ფასს დაინახავს კლიენტი ამ ცხრილით (შენახვამდეც).</p>
-        <div className="tp-preview-inputs">
-          <label className="tp-surcharge">
-            <span>მანძილი</span>
-            <input
-              type="number"
-              min="1"
-              value={previewKm}
-              onChange={(e) => setPreviewKm(e.target.value)}
-              className="tp-input tp-input--band"
+        <h3 className="tp-subtitle">➕ ახალი მარშრუტის დამატება</h3>
+        <div className="tp-add-route">
+          <select className="tp-input tp-select" value={newFrom} onChange={(e) => setNewFrom(e.target.value)} aria-label="საიდან">
+            <option value="">საიდან…</option>
+            {places.map((l) => (
+              <option key={l.id} value={l.id}>{l.icon} {l.names.ka}</option>
+            ))}
+          </select>
+          <span aria-hidden="true">→</span>
+          <select className="tp-input tp-select" value={newTo} onChange={(e) => setNewTo(e.target.value)} aria-label="სად">
+            <option value="">სად…</option>
+            {places.map((l) => (
+              <option key={l.id} value={l.id}>{l.icon} {l.names.ka}</option>
+            ))}
+          </select>
+          <button type="button" className="tp-btn-outline" onClick={addRoute}>დამატება</button>
+        </div>
+      </div>
+
+      {matches("batumi_city", "batumi_city") ? (
+        <details className="tp-card tp-route" open={!!q}>
+          <summary>
+            <span className="tp-route-name">🏙️ ბათუმის შიგნით (10–15 კმ)</span>
+            <span className="tp-route-sum">{summary(form.city)}</span>
+          </summary>
+          <SeasonGrid seasons={form.city} label="ბათუმის შიგნით" onChange={setCity} />
+        </details>
+      ) : null}
+
+      {customRoutes.length > 0 && (
+        <div className="tp-group">
+          <h3 className="tp-subtitle">
+            დამატებითი მთავარი მარშრუტები
+            {emptyCustom ? <small className="tp-group-hint"> · {emptyCustom} მარშრუტს ფასი ჯერ არ აქვს</small> : null}
+          </h3>
+          {customRoutes.map((r) => (
+            <details key={`${r.from}|${r.to}`} className="tp-card tp-route" open={!!q}>
+              <summary>
+                <span className="tp-route-name">{placeName(r.from)} → {placeName(r.to)}</span>
+                <span className="tp-route-sum">{summary(r.seasons)}</span>
+              </summary>
+              <SeasonGrid
+                seasons={r.seasons}
+                label={`${placeName(r.from)} → ${placeName(r.to)}`}
+                onChange={(s, key, value) => setCustom(r.idx, s, key, value)}
+              />
+              <button type="button" className="tp-remove-route" onClick={() => removeCustom(r.idx)}>
+                ✕ მარშრუტის წაშლა
+              </button>
+            </details>
+          ))}
+        </div>
+      )}
+
+      <div className="tp-group">
+        <h3 className="tp-subtitle">მარშრუტები საიტის გვერდებით</h3>
+        {pageRoutes.length === 0 && <p className="admin-hint">ვერაფერი მოიძებნა.</p>}
+        {pageRoutes.map((r) => (
+          <details key={r.slug} className="tp-card tp-route" open={!!q}>
+            <summary>
+              <span className="tp-route-name">{placeName(r.from)} → {placeName(r.to)}</span>
+              <span className="tp-route-sum">{summary(form.routes[r.slug].seasons)}</span>
+            </summary>
+            <SeasonGrid
+              seasons={form.routes[r.slug].seasons}
+              label={`${placeName(r.from)} → ${placeName(r.to)}`}
+              onChange={(s, key, value) => setRoute(r.slug, s, key, value)}
             />
-            <span>კმ</span>
-          </label>
-          <label className="tp-check">
-            <input type="checkbox" checked={previewSvaneti} onChange={(e) => setPreviewSvaneti(e.target.checked)} />
-            <span>სვანეთის მარშრუტი</span>
-          </label>
-        </div>
-        <div className="tp-preview-grid">
-          {TRANSFER_VEHICLE_KEYS.map((key) => {
-            const fare = pricing ? getTransferFare(pricing, key, km, { isSvaneti: previewSvaneti }) : null;
-            const rate = pricing ? getRatePerKm(pricing, key, km) : null;
-            const markup = pricing ? getMarkupPct(pricing, key, km) : null;
-            return (
-              <div key={key} className="tp-preview-item">
-                <span className="tp-preview-name">{VEHICLE_LABELS[key].name}</span>
-                <strong className="tp-preview-price">{fare != null ? `${fare} ₾` : "—"}</strong>
-                <span className="tp-preview-rate">
-                  {rate != null ? `${km} კმ × ${rate} ₾ (+${markup}%)` : "ტარიფი არ არის"}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+          </details>
+        ))}
+      </div>
+
+      <div className="admin-form-actions tp-actions tp-sticky-actions">
+        <button type="button" className="admin-btn-primary" onClick={handleSave} disabled={saving || !dirty}>
+          {saving ? "ინახება..." : dirty ? "ფასების შენახვა" : "✓ შენახულია"}
+        </button>
+        <button type="button" className="admin-btn-ghost" onClick={handleDefaults} disabled={saving}>
+          ↺ საწყისი ფასების სია
+        </button>
       </div>
     </div>
   );

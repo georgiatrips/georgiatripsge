@@ -1730,3 +1730,37 @@
 .aim-meta details { margin-top: 0.15rem; word-break: break-word; }
 .aim-input { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .aim-input input { flex: 1 1 260px; }
+
+/* Seasonal transfer prices (TransferPricingManager) */
+.tp-group { display: grid; gap: 0.6rem; }
+.tp-group-hint { font-size: 0.8rem; font-weight: 600; color: #b45309; }
+.tp-route { padding: 0.9rem 1.1rem; }
+.tp-route > summary {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem;
+  cursor: pointer; list-style: none; font-weight: 800; color: #0f172a;
+}
+.tp-route > summary::-webkit-details-marker { display: none; }
+.tp-route > summary::before { content: "▸"; color: #64748b; margin-right: 0.4rem; transition: transform 0.15s; }
+.tp-route[open] > summary::before { transform: rotate(90deg); }
+.tp-route-name { flex: 1; }
+.tp-route-sum { font-size: 0.85rem; font-weight: 700; color: #475569; }
+.tp-route[open] > summary { margin-bottom: 0.8rem; }
+.tp-season-table { min-width: 720px; }
+.tp-season-table .tp-input { max-width: 96px; margin: 0 auto; display: block; }
+.tp-season-range { display: block; font-size: 0.72rem; font-weight: 600; color: #64748b; }
+.tp-season-now td { background: #f0fdf4; }
+.tp-copy {
+  border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 0.35rem 0.55rem;
+  font: inherit; font-size: 0.75rem; font-weight: 700; color: #334155; cursor: pointer; white-space: nowrap;
+}
+.tp-copy:hover { background: #f1f5f9; }
+.tp-search { max-width: 360px; }
+.tp-add-route { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
+.tp-select { max-width: 260px; }
+.tp-remove-route {
+  margin-top: 0.8rem; border: none; background: none; color: #dc2626; font: inherit; font-weight: 700; cursor: pointer;
+}
+.tp-sticky-actions {
+  position: sticky; bottom: 0; z-index: 5; background: rgba(255, 255, 255, 0.95);
+  padding: 0.8rem 1rem; border-top: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 -6px 20px -12px rgba(0,0,0,.2);
+}

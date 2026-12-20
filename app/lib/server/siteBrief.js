@@ -1,12 +1,13 @@
-import { getCachedTours, getCachedPlaces } from "./cachedData";
+import { getCachedTours, getCachedPlaces, loadTransferPrices } from "./cachedData";
 import { toTourViews } from "../tourView";
 import { tourPath } from "../slugs";
 import { SITE_URL } from "../siteConfig";
 import { EMAIL, PHONE_DISPLAY, SOCIAL_PROFILES, WA_LINK } from "../shared";
 import { COMPANY_PROFILE } from "../companyProfile";
 import { getPrivateVehiclePrices, VEHICLE_KEYS, VEHICLES } from "../vehicles";
-import { ROUTE_PAGES, locationName, routePagePath } from "../transfers/routePages";
-import { ROUTE_PRICES, routeFaresText, transferRulesText } from "../transfers/priceList";
+import { listedRoutes, locationName, routePagePath } from "../transfers/routePages";
+import { routeFaresText, transferRulesText } from "../transfers/priceList";
+import { pricesForSeason, seasonalFaresText, seasonOf, seasonRulesText } from "../transfers/seasonalPrices";
 import { articleCards, articlePath } from "../blog";
 
 // Plain-text brief of the company: tours, prices, transfer routes, guides.
@@ -43,6 +44,8 @@ export async function buildSiteBrief({ vehiclePrices = false, transferRules = fa
   const [rawTours, places] = await Promise.all([
     getCachedTours().catch(() => []),
     getCachedPlaces().catch(() => []),
+    // The admin's seasonal transfer prices, for the transfer list below.
+    loadTransferPrices().catch(() => null),
   ]);
   const rawById = new Map((rawTours || []).map((t) => [t.id, t]));
   const views = toTourViews(rawTours, "en", places);
@@ -76,14 +79,14 @@ export async function buildSiteBrief({ vehiclePrices = false, transferRules = fa
 
   lines.push(
     "## Private transfers (fixed price per vehicle, same price in both directions)",
-    ...ROUTE_PAGES.map((route) => {
-      const prices = ROUTE_PRICES[route.slug];
-      if (!prices) return null;
-      return `- [${locationName(route.from, "en")} → ${locationName(route.to, "en")}](${en(routePagePath(route))}): ${routeFaresText(prices)}${prices.note ? `. ${prices.note}` : ""}`;
-    }).filter(Boolean),
+    ...listedRoutes().map((route) => {
+      const name = `${locationName(route.from, "en")} → ${locationName(route.to, "en")}`;
+      const title = route.page ? `[${name}](${en(routePagePath(route.page))})` : name;
+      return `- ${title}: ${seasonalFaresText(route.seasons, (f) => routeFaresText(f))}${route.note ? `. ${route.note}` : ""}`;
+    }),
     "- Any other route in Georgia: the team sends the price on request.",
     "",
-    ...(transferRules ? [transferRulesText(), ""] : []),
+    ...(transferRules ? [transferRulesText(pricesForSeason(seasonOf()).city), seasonRulesText(), ""] : []),
     "## Guides",
     `- [Tours from Batumi](${en("/tours-from-batumi")}): day trips with hotel pickup`,
     `- [Private tours from Batumi](${en("/private-tours-batumi")}): own car and driver-guide, price per vehicle`,

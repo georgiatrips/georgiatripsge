@@ -9,22 +9,21 @@ import { listHotels } from "../hotelsFirestore";
 import { findBySlugOrId, getContentSlug } from "../slugs";
 import { itemCacheTag } from "../cacheTags";
 import { listReviews } from "../reviewsFirestore";
-import { getTransferPricing } from "../transfers/pricingFirestore";
 import { getCustomTransferPlaces } from "../transfers/customPlacesFirestore";
-import { DEFAULT_TRANSFER_PRICING, normalizeTransferPricing, toPublicPricing } from "../transfers/pricing";
+import { getTransferPrices, normalizeTransferPrices, setTransferPrices } from "../transfers/seasonalPrices";
 import { getAdminDb } from "./adminAuth";
 
-// settings/transfer_pricing holds the formula (base rate, markups), so the
-// Firestore rules keep it for admins only. The server reads it with the Admin
-// SDK; the public SDK is only a fallback while the rules still allow it.
-async function readTransferPricing() {
+// settings/transfer_prices: the seasonal route prices (admin → ტრანსფერის
+// ფასები). Read with the Admin SDK when configured, else the public SDK (the
+// rules let anyone read it: these are the prices the site shows anyway).
+async function readTransferPrices() {
   const adminDb = getAdminDb();
   if (adminDb) {
-    const snap = await adminDb.doc("settings/transfer_pricing").get();
-    return normalizeTransferPricing(snap.exists ? snap.data() : DEFAULT_TRANSFER_PRICING);
+    const snap = await adminDb.doc("settings/transfer_prices").get();
+    return snap.exists ? snap.data() : null;
   }
-  console.warn("[transfer pricing] Firebase Admin SDK not configured; reading with the public SDK.");
-  return getTransferPricing();
+  const snap = await getDoc(doc(db, "settings", "transfer_prices"));
+  return snap.exists() ? snap.data() : null;
 }
 
 /**
@@ -259,29 +258,36 @@ export const getCachedReviews = unstable_cache(
 );
 
 /**
- * Cached getter for the transfer calculator's distance-band prices, as
- * finished ₾/km rates (the markup formula stays in the admin panel).
- * Cached until an admin save refreshes the tag with 'transfers' (the admin pricing tab revalidates it).
+ * The seasonal transfer price table, normalized (defaults when nothing is
+ * saved). Cached until the admin pricing tab, or the season cron
+ * (/api/cron/transfer-season), refreshes the "transfers" tag.
  */
-export const getCachedTransferPricing = unstable_cache(
+export const getCachedTransferPrices = unstable_cache(
   async () => {
     try {
-      return toPublicPricing(await readTransferPricing());
+      return normalizeTransferPrices(serializeForClient(await readTransferPrices()));
     } catch (err) {
-      // The site would show the built-in default prices: say so loudly.
-      console.error("[getCachedTransferPricing] Error, showing DEFAULT prices:", err);
-      return toPublicPricing(DEFAULT_TRANSFER_PRICING);
+      console.error("[getCachedTransferPrices] Error, showing DEFAULT prices:", err);
+      return normalizeTransferPrices(null);
     }
   },
-  ["transfer-pricing-cache-v3"],
-  {
-    // The admin pricing tab refreshes this tag on save. It was 60 seconds,
-    // which rebuilt all ~150 transfer pages every minute (ISR writes over the
-    // plan limit); a day is enough as a fallback.
-    revalidate: false,
-    tags: ["transfers"],
-  }
+  ["transfer-prices-cache-v1"],
+  { revalidate: false, tags: ["transfers"] }
 );
+
+/**
+ * Loads the saved table into the shared price module, so every quote on
+ * this server (pages, booking check, assistants) uses it. Returns the table,
+ * e.g. for the calculator's props.
+ */
+export async function loadTransferPrices() {
+  try {
+    return setTransferPrices(await getCachedTransferPrices());
+  } catch (err) {
+    console.error("[loadTransferPrices]", err?.message || err);
+    return getTransferPrices();
+  }
+}
 
 /**
  * Places added by hand in the admin panel, searched before OpenStreetMap.

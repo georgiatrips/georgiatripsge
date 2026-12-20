@@ -4,6 +4,7 @@ import TransfersClient from "../../components/transfers/TransfersClient";
 import RouteLinks from "../../components/transfers/RouteLinks";
 import { ROUTE_PAGES, quoteRoutePage, routeCopy } from "../../lib/transfers/routePages";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata } from "../../lib/siteConfig";
+import { loadTransferPrices } from "../../lib/server/cachedData";
 import "./transfers.css";
 import "../../landing.css";
 
@@ -27,6 +28,8 @@ export default async function TransfersPage({ params }) {
   const lang = getRequestLocale(locale);
   const c = COPY[lang] || COPY.en;
   const routes = routeCopy(lang);
+  // The admin's seasonal prices, for the route list and the calculator.
+  const prices = await loadTransferPrices();
   const routeFares = ROUTE_PAGES.map((route) => quoteRoutePage(route, lang))
     .flatMap((q) => (q ? Object.values(q.fares) : []))
     .filter((fare) => fare != null);
@@ -79,7 +82,7 @@ export default async function TransfersPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(transferJsonLd) }}
       />
-      <TransfersClient>
+      <TransfersClient prices={prices}>
         <section id="popular-routes" className="landing-section" aria-labelledby="popular-routes-title">
           <div className="landing-section-header">
             <h2 id="popular-routes-title" className="landing-section-title">{routes.popularTitle}</h2>

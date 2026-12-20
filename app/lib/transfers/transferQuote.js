@@ -17,10 +17,11 @@
  *      coefficients (mountain roads) and rounded to 10 ₾. Shown as "~", and
  *      the team confirms it.
  *
- * Change a price in priceList.js and the estimates follow on the next build.
+ * Prices are by season (./seasonalPrices.js): the season of the trip date,
+ * or of today. The owner edits them in the admin panel; the estimates follow.
  */
 
-import { BATUMI_CITY_PRICES, ROUTE_PRICES } from "./priceList";
+import { pricesForSeason, seasonOf, hasAnyFare } from "./seasonalPrices";
 import { LOCATION_BY_ID, estimateRouteDistance, formatDuration } from "./routeCalculator";
 import { ROUTE_PAGES } from "./routePages";
 
@@ -70,17 +71,20 @@ function km(a, b) {
 
 const round10 = (n) => Math.round(n / 10) * 10;
 
-let pairIndex = null;
-function routeForPair(idA, idB) {
-  if (!pairIndex) {
-    pairIndex = new Map();
-    for (const r of ROUTE_PAGES) {
-      if (!ROUTE_PRICES[r.slug]) continue;
-      pairIndex.set(`${r.from}|${r.to}`, r);
-      if (!pairIndex.has(`${r.to}|${r.from}`)) pairIndex.set(`${r.to}|${r.from}`, r);
-    }
+// The listed route between two places in one season's prices (either
+// direction): { slug, fares } or null. Route pages first, then the routes
+// added in the admin panel; a route without any price does not count.
+function routeForPair(P, idA, idB) {
+  for (const r of ROUTE_PAGES) {
+    const fares = P.routes[r.slug];
+    if (!hasAnyFare(fares)) continue;
+    if ((r.from === idA && r.to === idB) || (r.from === idB && r.to === idA)) return { slug: r.slug, fares };
   }
-  return pairIndex.get(`${idA}|${idB}`) || null;
+  for (const r of P.custom) {
+    if (!hasAnyFare(r.fares)) continue;
+    if ((r.from === idA && r.to === idB) || (r.from === idB && r.to === idA)) return { slug: null, fares: { ...r.fares, note: r.note } };
+  }
+  return null;
 }
 
 /** The listed place a point counts as, or null. */
@@ -97,19 +101,29 @@ export function snapToKnown(point) {
 }
 
 // price ≈ a × km^b per vehicle, fitted (least squares on logs) to the listed
-// routes, with their road distances from the calculator's table.
-let curves = null;
-export function priceCurves() {
-  if (curves) return curves;
-  curves = {};
+// routes of a season, with their road distances from the calculator's table.
+const curvesCache = new WeakMap();
+export function priceCurves(P = pricesForSeason(seasonOf())) {
+  if (curvesCache.has(P)) return curvesCache.get(P);
+  const curves = {};
+  const listed = [
+    ...ROUTE_PAGES.map((r) => ({ from: r.from, to: r.to, fares: P.routes[r.slug] })),
+    ...P.custom,
+  ];
   for (const v of QUOTE_VEHICLE_KEYS) {
     const pts = [];
-    for (const r of ROUTE_PAGES) {
-      const price = ROUTE_PRICES[r.slug]?.[v];
-      const dist = estimateRouteDistance(LOCATION_BY_ID[r.from], LOCATION_BY_ID[r.to]);
+    for (const r of listed) {
+      const price = r.fares?.[v];
+      const a = LOCATION_BY_ID[r.from];
+      const b = LOCATION_BY_ID[r.to];
+      const dist = a && b ? estimateRouteDistance(a, b) : null;
       if (price > 0 && dist?.distanceKm > 0) pts.push([Math.log(dist.distanceKm), Math.log(price)]);
     }
     const n = pts.length;
+    if (n < 2) {
+      curves[v] = null;
+      continue;
+    }
     const mx = pts.reduce((s, p) => s + p[0], 0) / n;
     const my = pts.reduce((s, p) => s + p[1], 0) / n;
     let sxy = 0;
@@ -121,6 +135,7 @@ export function priceCurves() {
     const b = sxx ? sxy / sxx : 1;
     curves[v] = { a: Math.exp(my - b * mx), b };
   }
+  curvesCache.set(P, curves);
   return curves;
 }
 
@@ -148,6 +163,8 @@ const pointOf = (p) => {
 /**
  * Prices for every vehicle between two points ({ id?, lat, lng }).
  * distanceKm: the road distance when known (map route); otherwise estimated.
+ * date: the trip date ("YYYY-MM-DD") picks the season; season: or name it
+ * directly. Neither: today's season.
  *
  * Returns { kind, fares: { sedan, minivan, jeep, sprinter }, minivan7,
  * slug, area, terrain, distanceKm } where kind is
@@ -156,8 +173,18 @@ const pointOf = (p) => {
  *   "operator"   — the team gives the price (area in `area`),
  *   "not_served" — no transfers there.
  * A fare is null when the list has no reliable price for that vehicle.
+ *
+ * @param {any} from
+ * @param {any} to
+ * @param {{ distanceKm?: number | null, date?: string | Date | null, season?: string | null }} [options]
  */
-export function quoteTransfer(from, to, { distanceKm = null } = {}) {
+export function quoteTransfer(from, to, { distanceKm = null, date = null, season = null } = {}) {
+  const P = pricesForSeason(season || seasonOf(date));
+  const q = quoteWith(P, from, to, distanceKm);
+  return q ? { ...q, season: P.season } : q;
+}
+
+function quoteWith(P, from, to, distanceKm) {
   const a = pointOf(from);
   const b = pointOf(to);
   const empty = { sedan: null, minivan: null, jeep: null, sprinter: null };
@@ -174,9 +201,9 @@ export function quoteTransfer(from, to, { distanceKm = null } = {}) {
   const inZone = (p) => km(p, batumi) <= BATUMI_ZONE_KM;
 
   if (idA && idB && idA !== idB) {
-    const route = routeForPair(idA, idB);
+    const route = routeForPair(P, idA, idB);
     if (route) {
-      const p = ROUTE_PRICES[route.slug];
+      const p = route.fares;
       const fares = {};
       for (const v of QUOTE_VEHICLE_KEYS) fares[v] = p[v] ?? null;
       return { kind: "fixed", fares, minivan7: p.minivan7 ?? null, slug: route.slug, area: null, terrain: [], distanceKm, note: p.note || "" };
@@ -186,10 +213,15 @@ export function quoteTransfer(from, to, { distanceKm = null } = {}) {
   // Inside Batumi, and Batumi Airport ↔ the Batumi zone outside the city.
   const cityA = idA === "batumi_city" || (!idA && inZone(a));
   const cityB = idB === "batumi_city" || (!idB && inZone(b));
-  if (cityA && cityB) return { kind: "fixed", fares: { ...BATUMI_CITY_PRICES }, minivan7: null, slug: null, area: "Batumi", terrain: [], distanceKm };
+  if (cityA && cityB && hasAnyFare(P.city)) {
+    const fares = {};
+    for (const v of QUOTE_VEHICLE_KEYS) fares[v] = P.city[v] ?? null;
+    return { kind: "fixed", fares, minivan7: null, slug: null, area: "Batumi", terrain: [], distanceKm };
+  }
   const airportZone = (idA === "batumi_airport" && !idB && inZone(b)) || (idB === "batumi_airport" && !idA && inZone(a));
-  if (airportZone) {
-    const p = ROUTE_PRICES["batumi-airport-to-batumi"];
+  const zoneBase = P.routes["batumi-airport-to-batumi"];
+  if (airportZone && hasAnyFare(zoneBase)) {
+    const p = zoneBase;
     const fares = {};
     for (const v of QUOTE_VEHICLE_KEYS) fares[v] = p[v] != null ? round10(p[v] * 1.1) : null;
     return { kind: "fixed", fares, minivan7: p.minivan7 != null ? round10(p.minivan7 * 1.1) : null, slug: null, area: "Batumi zone (+10%)", terrain: [], distanceKm };
@@ -201,11 +233,15 @@ export function quoteTransfer(from, to, { distanceKm = null } = {}) {
   const dist = distanceKm ?? estimateRouteDistance(asLoc(idA, a), asLoc(idB, b))?.distanceKm;
   if (!(dist > 0)) return null;
   const terrain = terrainFor(a, b);
-  const c = priceCurves();
+  const c = priceCurves(P);
   const fares = {};
   for (const v of QUOTE_VEHICLE_KEYS) {
+    if (!c[v]) {
+      fares[v] = null;
+      continue;
+    }
     const raw = c[v].a * dist ** c[v].b * (1 + terrain.pct / 100);
-    fares[v] = Math.max(BATUMI_CITY_PRICES[v], round10(raw));
+    fares[v] = Math.max(P.city[v] || 0, round10(raw));
   }
   return { kind: "estimate", fares, minivan7: null, slug: null, area: null, terrain: terrain.names, distanceKm: dist };
 }
@@ -214,9 +250,9 @@ export function quoteTransfer(from, to, { distanceKm = null } = {}) {
  * The calculator's quote: route { distanceKm, durationMinutes } between two
  * points, priced with quoteTransfer.
  */
-export function quoteForCalculator(from, to, route, { vehicleKey = "sedan", lang = "ka" } = {}) {
+export function quoteForCalculator(from, to, route, { vehicleKey = "sedan", lang = "ka", date = null } = {}) {
   if (!route) return null;
-  const q = quoteTransfer(from, to, { distanceKm: route.distanceKm });
+  const q = quoteTransfer(from, to, { distanceKm: route.distanceKm, date });
   if (!q) return null;
   return {
     distanceKm: route.distanceKm,
@@ -227,6 +263,7 @@ export function quoteForCalculator(from, to, route, { vehicleKey = "sedan", lang
     priceGEL: q.fares[vehicleKey] ?? null,
     allVehiclePrices: q.fares,
     minivan7: q.minivan7,
+    season: q.season,
     vehicleKey,
   };
 }

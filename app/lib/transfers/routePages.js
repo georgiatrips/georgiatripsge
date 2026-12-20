@@ -11,6 +11,7 @@
 
 import { LOCATION_BY_ID, estimateRouteDistance, formatDuration } from "./routeCalculator";
 import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS, quoteTransfer } from "./transferQuote";
+import { getTransferPrices, hasAnyFare, SEASON_KEYS } from "./seasonalPrices";
 
 export const ROUTE_PAGES = [
   // From Batumi — the team's home base
@@ -72,6 +73,19 @@ export function locationName(id, lang) {
 }
 
 /**
+ * Every route with a price in the live table: the route pages, then the
+ * routes added in the admin panel. [{ slug | null, from, to, note, seasons }]
+ */
+export function listedRoutes() {
+  const table = getTransferPrices();
+  const priced = (seasons) => SEASON_KEYS.some((s) => hasAnyFare(seasons[s]));
+  const pages = ROUTE_PAGES.map((r) => ({ slug: r.slug, from: r.from, to: r.to, ...table.routes[r.slug], page: r }))
+    .filter((r) => r.seasons && priced(r.seasons));
+  const custom = table.custom.filter((r) => priced(r.seasons)).map((r) => ({ slug: null, page: null, ...r }));
+  return [...pages, ...custom];
+}
+
+/**
  * Distance, time and the fare of every vehicle for a route page: road
  * distance from the calculator's table, prices from the owner's price list
  * (transferQuote.js).
@@ -93,6 +107,7 @@ export function quoteRoutePage(route, lang = "en") {
     // The listed prices already include mountain roads.
     isSvaneti: false,
     kind: quote?.kind || null,
+    season: quote?.season || null,
     fares,
     minivan7: quote?.minivan7 ?? null,
     minFare: known.length ? Math.min(...known) : null,

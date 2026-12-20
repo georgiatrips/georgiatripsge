@@ -2334,7 +2334,7 @@ export default function AdminPage() {
             <CouponManager />
           )}
 
-          {/* TAB: TRANSFER PRICES (distance bands per vehicle) */}
+          {/* TAB: TRANSFER PRICES (routes × 4 seasons × 4 vehicles) */}
           {activeTab === "transfers" && (
             <TransferPricingManager />
           )}

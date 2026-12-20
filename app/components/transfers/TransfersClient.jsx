@@ -20,6 +20,7 @@ import {
   estimateRouteDistance,
 } from "../../lib/transfers/routeCalculator";
 import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS, quoteForCalculator } from "../../lib/transfers/transferQuote";
+import { setTransferPrices } from "../../lib/transfers/seasonalPrices";
 
 // Leaflet needs window and is only wanted on this page, so it loads on its own.
 const TransferMap = dynamic(() => import("./TransferMap"), {
@@ -51,7 +52,9 @@ function formatTripDate(iso, lang) {
   }
 }
 
-export default function TransfersClient({ children }) {
+export default function TransfersClient({ children, prices = null }) {
+  // The admin's seasonal prices (from the server), before any quote below.
+  const priceTable = useMemo(() => setTransferPrices(prices), [prices]);
   const { t, lang, isEnglish } = useLanguage();
   const { currency, format: formatCurrency } = useCurrency();
 
@@ -143,9 +146,9 @@ export default function TransfersClient({ children }) {
   // Prices from the owner's price list: a listed route at its fixed price,
   // any other trip estimated from it ("~"), a few areas by the team only.
   const quote = useMemo(
-    () => quoteForCalculator(pickupPoint, dropoffPoint, route, { vehicleKey: selectedVehicleKey, lang }),
+    () => quoteForCalculator(pickupPoint, dropoffPoint, route, { vehicleKey: selectedVehicleKey, lang, date: transferDate }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pickupPoint?.lat, pickupPoint?.lng, pickupPoint?.id, dropoffPoint?.lat, dropoffPoint?.lng, dropoffPoint?.id, route?.distanceKm, route?.durationMinutes, selectedVehicleKey, lang]
+    [pickupPoint?.lat, pickupPoint?.lng, pickupPoint?.id, dropoffPoint?.lat, dropoffPoint?.lng, dropoffPoint?.id, route?.distanceKm, route?.durationMinutes, selectedVehicleKey, lang, transferDate, priceTable]
   );
   const approx = quote?.kind === "estimate" ? "~" : "";
   const priceText = (price) => (price != null ? `${approx}${price} ₾` : "—");

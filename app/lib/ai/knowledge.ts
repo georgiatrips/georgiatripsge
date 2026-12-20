@@ -1,13 +1,14 @@
 import "server-only";
-import { getCachedHotels, getCachedPlaces, getCachedTours } from "../server/cachedData";
+import { getCachedHotels, getCachedPlaces, getCachedTours, loadTransferPrices } from "../server/cachedData";
 import { toTourViews } from "../tourView";
 import { placePath, tourPath } from "../slugs";
 import { SITE_URL } from "../siteConfig";
 import { EMAIL, PHONE_DISPLAY, WA_LINK } from "../shared";
 import { COMPANY_PROFILE } from "../companyProfile";
 import { getPrivateVehiclePrices as getPrices, VEHICLE_KEYS, VEHICLES as VEHICLE_SPECS } from "../vehicles";
-import { ROUTE_PAGES, locationName, routePagePath } from "../transfers/routePages";
-import { PRICE_LIST_VERSION, ROUTE_PRICES, routeFaresText, transferRulesText } from "../transfers/priceList";
+import { listedRoutes, locationName, routePagePath } from "../transfers/routePages";
+import { routeFaresText, transferRulesText } from "../transfers/priceList";
+import { pricesForSeason, seasonalFaresText, seasonOf, seasonRulesText, transferPricesVersion } from "../transfers/seasonalPrices";
 import { tripPricesText } from "../transfers/tripEstimate";
 import { articleCards, articlePath } from "../blog";
 import { entryText, LANGS, type KnowledgeEntry } from "./knowledgeEntry.ts";
@@ -131,18 +132,18 @@ function hotelChunks(hotels: any[]): Chunk[] {
 // The owner's price list: one chunk per route, plus the rules (always shown,
 // so waiting, luggage and cancellation answers have a source).
 function transferChunks(): Chunk[] {
-  const rules: Chunk = { id: "transfer:rules", kind: "transfer", always: true, text: transferRulesText() };
-  const routes = ROUTE_PAGES.map((route: any): Chunk | null => {
-    const prices = (ROUTE_PRICES as Record<string, any>)[route.slug];
-    if (!prices) return null;
+  const city = pricesForSeason(seasonOf()).city;
+  const rules: Chunk = { id: "transfer:rules", kind: "transfer", always: true, text: `${transferRulesText(city)}\n${seasonRulesText()}` };
+  const routes = listedRoutes().map((route: any): Chunk => {
     const names = LANGS.flatMap((l) => [locationName(route.from, l), locationName(route.to, l)]).join(" ");
+    const link = route.page ? ` (${en(routePagePath(route.page))})` : "";
     return {
-      id: `transfer:${route.slug}`,
+      id: `transfer:${route.slug || `${route.from}-${route.to}`}`,
       kind: "transfer",
-      text: `- Transfer ${locationName(route.from, "en")} ↔ ${locationName(route.to, "en")} (${en(routePagePath(route))}), price per vehicle, one way: ${routeFaresText(prices)}${prices.note ? `. ${prices.note}` : ""}`,
+      text: `- Transfer ${locationName(route.from, "en")} ↔ ${locationName(route.to, "en")}${link}, price per vehicle, one way: ${seasonalFaresText(route.seasons, (f: any) => routeFaresText(f))}${route.note ? `. ${route.note}` : ""}`,
       keywords: `${names} transfer ტრანსფერ трансфер transfer نقل`,
     };
-  }).filter((c): c is Chunk => c != null);
+  });
   return [rules, ...routes];
 }
 
@@ -170,7 +171,9 @@ let cached: { key: string; index: Index; at: number } | null = null;
 const INDEX_TTL_MS = 10 * 60 * 1000;
 
 export async function getKnowledgeIndex(): Promise<Index> {
-  const [rawTours, places, hotels, entries] = await Promise.all([
+  const [, rawTours, places, hotels, entries] = await Promise.all([
+    // The admin's seasonal transfer prices, for the transfer chunks below.
+    loadTransferPrices().catch(() => null),
     getCachedTours().catch(() => []),
     getCachedPlaces().catch(() => []),
     getCachedHotels().catch(() => []),
@@ -183,7 +186,8 @@ export async function getKnowledgeIndex(): Promise<Index> {
     (rawTours || []).length,
     (places || []).length,
     (hotels || []).length,
-    PRICE_LIST_VERSION,
+    transferPricesVersion(),
+    seasonOf(),
     entries.map((e) => `${e.id}:${e.version}:${e.pinned}`).join(","),
   ].join("|");
   if (cached && cached.key === key && Date.now() - cached.at < INDEX_TTL_MS) return cached.index;

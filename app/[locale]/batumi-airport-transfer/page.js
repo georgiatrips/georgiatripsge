@@ -4,6 +4,7 @@ import LandingShell from "../../components/site/LandingShell";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata, getLocalizedHref } from "../../lib/siteConfig";
 import { whatsappHref } from "../../lib/shared";
 import { quoteTransfer } from "../../lib/transfers/transferQuote";
+import { loadTransferPrices } from "../../lib/server/cachedData";
 import { LOCATION_BY_ID, estimateRouteDistance, formatDuration } from "../../lib/transfers/routeCalculator";
 import { calculatorHref, routePagePath, getRoutePage } from "../../lib/transfers/routePages";
 import { VEHICLES } from "../../lib/vehicles";
@@ -220,6 +221,7 @@ export default async function BatumiAirportTransferPage({ params }) {
   const ui = landingUi(lang);
 
   // Prices from the owner's price list (listed routes; Gonio by the Batumi zone rule).
+  await loadTransferPrices();
   const airport = LOCATION_BY_ID.batumi_airport;
   const rateRows = DESTINATIONS.map((row) => {
     const loc = row.id ? LOCATION_BY_ID[row.id] : null;

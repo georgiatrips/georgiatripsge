@@ -150,7 +150,7 @@ export function tripPricesText(texts) {
     if (!q) continue;
     const trip = `${a.name} → ${b.name}`;
     if (q.kind === "fixed") {
-      lines.push(`- ${trip}: listed price per vehicle, one way: ${faresText(q, "")}${q.minivan7 ? ` (minivan 7–8 passengers ${q.minivan7} ₾)` : ""}${q.area ? ` [${q.area}]` : ""}.`);
+      lines.push(`- ${trip}: listed price per vehicle, one way${q.season ? ` (${q.season} season; another season can differ)` : ""}: ${faresText(q, "")}${q.minivan7 ? ` (minivan 7–8 passengers ${q.minivan7} ₾)` : ""}${q.area ? ` [${q.area}]` : ""}.`);
     } else if (q.kind === "estimate") {
       lines.push(
         `- ${trip}: NOT in the price list. Estimate from the owner's price list, about ${Math.round(q.distanceKm)} km${q.terrain.length ? `, mountain roads (${q.terrain.join(", ")})` : ""}, per vehicle, one way: ${faresText(q, "~")}. Quote it as an approximate price ("about"), say the team confirms the final price, needsOperator true.`

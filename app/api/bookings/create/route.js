@@ -229,6 +229,7 @@ export async function POST(request) {
         clientPrice: baseTotalPrice,
         pickup: transfer.pickup,
         dropoff: transfer.dropoff,
+        date,
       }).catch((err) => {
         console.error("[bookings/create] transfer price check failed:", err?.message || err);
         return { status: "unverified", reasons: ["check_failed"] };
