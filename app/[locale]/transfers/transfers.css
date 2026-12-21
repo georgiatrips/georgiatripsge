@@ -32,7 +32,7 @@
 .transfers-hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(7, 17, 30, 0.88) 0%, rgba(13, 35, 58, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(7, 17, 30, 0.88) 0%, rgba(6, 44, 82, 0.92) 100%);
   z-index: 1;
 }
 
@@ -47,7 +47,7 @@
 
 .transfers-hero-badge {
   display: inline-block;
-  background: rgba(224, 169, 59, 0.18);
+  background: rgba(255, 174, 20, 0.18);
   border: 1px solid var(--yellow);
   color: var(--yellow);
   font-size: 0.75rem;
@@ -149,7 +149,7 @@
   position: absolute;
   top: 1rem;
   left: 1rem;
-  background: #2a6592;
+  background: #1767ae;
   color: #ffffff;
   font-size: 0.68rem;
   font-weight: 800;
@@ -163,7 +163,7 @@
   position: absolute;
   bottom: 0.85rem;
   right: 1rem;
-  background: rgba(42, 101, 146, 0.9);
+  background: rgba(23, 103, 174, 0.9);
   color: #ffffff;
   font-size: 0.78rem;
   font-weight: 800;
@@ -192,7 +192,7 @@
 .fleet-card-title {
   font-size: 1.3rem;
   font-weight: 800;
-  color: #1f2d3d;
+  color: #0c2740;
 }
 
 .fleet-card-sub {
@@ -204,7 +204,7 @@
 .fleet-card-price {
   font-size: 1.35rem;
   font-weight: 900;
-  color: #2a6592;
+  color: #1767ae;
   white-space: nowrap;
 }
 
@@ -235,7 +235,7 @@
 .btn-fleet-book {
   width: 100%;
   padding: 0.85rem 1.25rem;
-  background: #2a6592;
+  background: #1767ae;
   color: #ffffff;
   font-size: 0.95rem;
   font-weight: 800;
@@ -247,13 +247,13 @@
   justify-content: center;
   gap: 0.5rem;
   transition: all 0.25s ease;
-  box-shadow: 0 4px 14px rgba(42, 101, 146, 0.25);
+  box-shadow: 0 4px 14px rgba(23, 103, 174, 0.25);
 }
 
 .btn-fleet-book:hover {
-  background: linear-gradient(135deg, #2a6592 0%, #3a9296 100%);
+  background: linear-gradient(135deg, #1767ae 0%, #1c9cb4 100%);
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(42, 101, 146, 0.4);
+  box-shadow: 0 8px 20px rgba(23, 103, 174, 0.4);
 }
 
 /* Airport Transfers Section */
@@ -291,7 +291,7 @@
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: rgba(42, 101, 146, 0.1);
+  background: rgba(23, 103, 174, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -305,7 +305,7 @@
   display: inline-block;
   font-size: 0.72rem;
   font-weight: 800;
-  color: #2a6592;
+  color: #1767ae;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin-bottom: 0.3rem;
@@ -314,7 +314,7 @@
 .airport-card-title {
   font-size: 1.05rem;
   font-weight: 800;
-  color: #1f2d3d;
+  color: #0c2740;
   line-height: 1.35;
   margin-bottom: 0.4rem;
 }
@@ -337,12 +337,12 @@
 .airport-price {
   font-size: 1.25rem;
   font-weight: 900;
-  color: #1f2d3d;
+  color: #0c2740;
 }
 
 .btn-airport-book {
   padding: 0.55rem 1.1rem;
-  background: #2a6592;
+  background: #1767ae;
   color: #ffffff;
   font-size: 0.85rem;
   font-weight: 700;
@@ -353,7 +353,7 @@
 }
 
 .btn-airport-book:hover {
-  background: #2a6592;
+  background: #1767ae;
 }
 
 /* Private Routes Section */
@@ -393,11 +393,11 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.95rem;
-  color: #1f2d3d;
+  color: #0c2740;
 }
 
 .route-arrow {
-  color: #2a6592;
+  color: #1767ae;
   font-weight: 900;
 }
 
@@ -417,12 +417,12 @@
 .route-price {
   font-size: 1.1rem;
   font-weight: 800;
-  color: #2a6592;
+  color: #1767ae;
 }
 
 .btn-route-book {
   padding: 0.5rem 0.9rem;
-  background: #2a6592;
+  background: #1767ae;
   color: #ffffff;
   font-size: 0.8rem;
   font-weight: 700;
@@ -434,7 +434,7 @@
 }
 
 .btn-route-book:hover {
-  background: #2a6592;
+  background: #1767ae;
 }
 
 /* Booking Form Section */
@@ -460,7 +460,7 @@
 .transfers-form-header h2 {
   font-size: 1.6rem;
   font-weight: 800;
-  color: #1f2d3d;
+  color: #0c2740;
   margin-bottom: 0.4rem;
 }
 
@@ -501,14 +501,14 @@
   border: 1px solid #cbd5e1;
   border-radius: 10px;
   background: #ffffff;
-  color: #1f2d3d;
+  color: #0c2740;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .tf-input:focus {
-  border-color: #2a6592;
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.14);
+  border-color: #1767ae;
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.14);
 }
 
 .btn-tf-submit {
@@ -517,19 +517,19 @@
   font-size: 1.1rem;
   font-weight: 800;
   color: #ffffff;
-  background: #2a6592;
+  background: #1767ae;
   border: none;
   border-radius: 14px;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 6px 20px rgba(42, 101, 146, 0.3);
+  box-shadow: 0 6px 20px rgba(23, 103, 174, 0.3);
   margin-top: 0.8rem;
 }
 
 .btn-tf-submit:hover {
-  background: linear-gradient(135deg, #2a6592 0%, #3a9296 100%);
+  background: linear-gradient(135deg, #1767ae 0%, #1c9cb4 100%);
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(42, 101, 146, 0.45);
+  box-shadow: 0 10px 28px rgba(23, 103, 174, 0.45);
 }
 
 @media (max-width: 768px) {
@@ -955,7 +955,7 @@
 
 .tf-input-styled:focus {
   border-color: var(--gt-primary);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.15);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.15);
 }
 
 .btn-tf-whatsapp {
@@ -1161,7 +1161,7 @@
   z-index: 20;
   border-color: var(--gt-primary);
   background: var(--gt-white);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.12);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.12);
 }
 
 .tf-field.has-error {
@@ -1553,7 +1553,7 @@
 
 .tf-stepper-wrap:focus-within {
   border-color: var(--gt-primary);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.15);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.15);
 }
 
 .tf-stepper-btn {
@@ -1750,7 +1750,7 @@
 
 .tf-calc-main .tf-input-styled:focus {
   border-color: var(--gt-primary);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.15);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.15);
 }
 
 .tf-calc-main .tf-input-styled.has-error {
@@ -1843,7 +1843,7 @@
 }
 
 .tf-summary-stop--start .tf-summary-dot { border: 3px solid #6fd0d3; }
-.tf-summary-stop--end .tf-summary-dot { background: var(--gt-gold); box-shadow: 0 0 0 3px rgba(224, 169, 59, 0.3); }
+.tf-summary-stop--end .tf-summary-dot { background: var(--gt-gold); box-shadow: 0 0 0 3px rgba(255, 174, 20, 0.3); }
 
 .tf-summary-stop-text { display: flex; flex-direction: column; min-width: 0; }
 
@@ -2053,8 +2053,8 @@
 
 /* ── Route price tables (RouteTables.jsx) ── */
 .transfer-routes-group { max-width: 1040px; margin: 0 auto 2.5rem; scroll-margin-top: 6rem; }
-.transfer-routes-title { font-size: 1.35rem; font-weight: 800; color: var(--gt-ink, #1f2d3d); margin: 0 0 0.4rem; }
-.transfer-routes-note { color: var(--gt-muted, #5f6c7b); line-height: 1.6; margin: 0 0 1rem; }
+.transfer-routes-title { font-size: 1.35rem; font-weight: 800; color: var(--gt-ink, #0c2740); margin: 0 0 0.4rem; }
+.transfer-routes-note { color: var(--gt-muted, #526477); line-height: 1.6; margin: 0 0 1rem; }
 .transfer-routes-group .landing-table-wrap { margin-bottom: 0.75rem; }
 .transfer-routes-table { text-align: start; }
 .transfer-routes-table th,
@@ -2066,14 +2066,14 @@
   font-size: 0.95rem;
   min-width: 13rem;
 }
-.transfer-routes-table tbody th a { color: var(--gt-ink, #1f2d3d); text-decoration: underline; text-decoration-color: rgba(42, 101, 146, 0.35); text-underline-offset: 3px; }
-.transfer-routes-table tbody th a:hover { color: var(--gt-primary, #2a6592); }
-.transfer-routes-table small { display: block; margin-top: 0.2rem; font-weight: 500; color: var(--gt-muted, #5f6c7b); }
+.transfer-routes-table tbody th a { color: var(--gt-ink, #0c2740); text-decoration: underline; text-decoration-color: rgba(23, 103, 174, 0.35); text-underline-offset: 3px; }
+.transfer-routes-table tbody th a:hover { color: var(--gt-primary, #1767ae); }
+.transfer-routes-table small { display: block; margin-top: 0.2rem; font-weight: 500; color: var(--gt-muted, #526477); }
 .transfer-routes-table .price-val { white-space: nowrap; }
 [dir="rtl"] .transfer-routes-table .price-val { text-align: right; }
 .transfer-routes-table tbody tr:last-child > * { border-bottom: 0; }
 .transfer-routes-more { margin: 0; }
-.transfer-routes-more a { color: var(--gt-primary, #2a6592); font-weight: 700; }
+.transfer-routes-more a { color: var(--gt-primary, #1767ae); font-weight: 700; }
 @media (max-width: 560px) {
   .transfer-routes-table th,
   .transfer-routes-table td { padding: 0.7rem 0.6rem; }

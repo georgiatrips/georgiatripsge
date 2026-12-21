@@ -116,7 +116,7 @@ export default async function PlaceDetailPage({ params }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <Suspense fallback={<div style={{ padding: "4rem", textAlign: "center", color: "#1f2d3d" }}>...</div>}>
+      <Suspense fallback={<div style={{ padding: "4rem", textAlign: "center", color: "#0c2740" }}>...</div>}>
         <PlaceDetailClient
           initialPlace={place}
           initialAllPlaces={relatedPlacesFor(place, places)}

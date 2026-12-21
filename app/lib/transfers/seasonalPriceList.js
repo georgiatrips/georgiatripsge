@@ -55,9 +55,9 @@ export const SEASONAL_ROUTE_PRICES = {
   "tbilisi-airport-to-kazbegi": [[300, 400, 600, 750], [300, 350, 550, 750], [320, 450, 550, 758], [300, 350, 550, 750]],
   "tbilisi-to-gudauri": [[250, 350, 550, 700], [250, 300, 500, 700], [270, 400, 500, 700], [250, 300, 500, 700]],
   "tbilisi-to-kazbegi": [[300, 400, 600, 750], [300, 350, 550, 750], [320, 450, 550, 758], [300, 350, 550, 750]],
-  // Only the sedan was given (300); minivan, SUV and Sprinter come from the
-  // first questionnaire's Tbilisi → Sighnaghi answer.
-  "tbilisi-to-sighnaghi": same([300, 400, 500, 700]),
+  // Only the sedan was given (300, the same as Telavi); minivan, SUV and
+  // Sprinter follow the Telavi route, the other Kakheti trip in the answers.
+  "tbilisi-to-sighnaghi": same([300, 400, 400, 700]),
   "tbilisi-to-borjomi": [[300, 450, 500, 750], [300, 450, 450, 750], [300, 450, 450, 750], [300, 450, 450, 750]],
   "tbilisi-to-bakuriani": [[350, 500, 550, 800], [350, 500, 500, 800], [350, 500, 500, 800], [350, 500, 500, 800]],
 
@@ -74,7 +74,7 @@ export const SEASONAL_ROUTE_PRICES = {
 export const SEASONAL_EXTRA_PRICES = [
   { from: "tbilisi_airport", to: "kutaisi_city", seasons: [[350, 450, 500, 700], [350, 450, 500, 700], [400, 500, 500, 800], [350, 450, 500, 700]] },
   { from: "tbilisi_airport", to: "borjomi", seasons: [[300, 450, 500, 750], [300, 450, 450, 750], [300, 450, 450, 750], [300, 450, 450, 750]] },
-  { from: "tbilisi_airport", to: "sighnaghi", seasons: same([300, 400, 500, 700]) },
+  { from: "tbilisi_airport", to: "sighnaghi", seasons: same([300, 400, 400, 700]) },
   { from: "tbilisi_airport", to: "telavi", seasons: same([300, 400, 400, 700]) },
   { from: "tbilisi_airport", to: "mestia", seasons: [[650, 800, 900, 1500], [650, 800, 800, 1500], [700, 850, 800, 1500], [650, 800, 800, 1500]] },
   { from: "kutaisi_airport", to: "tbilisi_airport", seasons: [[350, 450, 500, 700], [350, 450, 500, 700], [400, 500, 500, 800], [350, 450, 500, 700]] },

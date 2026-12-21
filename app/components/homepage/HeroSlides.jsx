@@ -66,8 +66,6 @@ export default function HeroSlides({ slides = [], goLabel = "{place}" }) {
           style={slide.position ? { objectPosition: slide.position } : undefined}
         />
       ))}
-      <div className="gt-hero-scrim" aria-hidden="true" />
-
       <div className="gt-hero-place">
         <LocationIcon size={14} />
         <span key={current.src} className="gt-hero-place-name">{current.name}</span>

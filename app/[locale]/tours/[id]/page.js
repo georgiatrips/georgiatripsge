@@ -219,7 +219,7 @@ export default async function TourDetailPage({ params }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <Suspense fallback={<div style={{ padding: "4rem", textAlign: "center", color: "#1f2d3d" }}>...</div>}>
+      <Suspense fallback={<div style={{ padding: "4rem", textAlign: "center", color: "#0c2740" }}>...</div>}>
         <TourDetailClient
           initialTour={cleanTour}
           initialAllTours={otherTourCandidates(rawTour, cleanAllTours)}

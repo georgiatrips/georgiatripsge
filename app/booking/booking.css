@@ -30,7 +30,7 @@
   border: 1px solid var(--gt-line, #e2e8f0);
   border-radius: var(--gt-radius-xl, 22px);
   background: var(--gt-white, #fff);
-  box-shadow: var(--gt-shadow, 0 12px 40px rgba(13, 35, 58, 0.08));
+  box-shadow: var(--gt-shadow, 0 12px 40px rgba(6, 44, 82, 0.08));
 }
 
 .gt-bk-card--error {
@@ -41,7 +41,7 @@
 .gt-bk-card--error h1 {
   margin: 0 0 0.5rem;
   font-size: 1.4rem;
-  color: var(--gt-ink, #1f2d3d);
+  color: var(--gt-ink, #0c2740);
 }
 
 .gt-bk-card--error p {
@@ -107,7 +107,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 1.3rem;
   letter-spacing: 0.02em;
-  color: var(--gt-ink, #1f2d3d);
+  color: var(--gt-ink, #0c2740);
   direction: ltr;
   unicode-bidi: isolate;
 }
@@ -141,7 +141,7 @@
   margin: 0;
   font-weight: 700;
   text-align: end;
-  color: var(--gt-ink, #1f2d3d);
+  color: var(--gt-ink, #0c2740);
 }
 
 .gt-bk-row--total {
@@ -187,7 +187,7 @@
 .gt-bk-next h2 {
   margin: 0 0 0.6rem;
   font-size: 1.05rem;
-  color: var(--gt-ink, #1f2d3d);
+  color: var(--gt-ink, #0c2740);
 }
 
 .gt-bk-next ol {

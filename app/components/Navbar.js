@@ -16,10 +16,6 @@ const LANGUAGE_NAMES = { ka: "ქართული", en: "English", ru: "Рус
 // the stored preference, never navigates to a non-existent /xx/... URL.
 const UNLOCALIZED_PREFIXES = ["/admin", "/login", "/coupons", "/booking"];
 
-// Pages that open with a full-bleed dark hero can afford a see-through bar at
-// the very top. Detected from the DOM when the page doesn't say explicitly.
-const HERO_SELECTOR = ".gt-hero, .hero, .tours-page-hero, .transfers-hero, .posts-hero, .page-header, .page-hero, .tdp-hero, .tdp-hero2, .hotels-hero, .place-detail-hero";
-
 function isUnlocalizedPath(pathname = "") {
   return UNLOCALIZED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
@@ -44,9 +40,7 @@ function useDismiss(ref, open, onClose) {
 
 // `active` highlights the current top-level item:
 // "home" | "tours" | "places" | "transfers" | "transport" | "posts" | "articles" | "hotels" | "admin"
-// `overlay` forces the transparent-over-hero state on first paint (pages with
-// a hero pass true so the bar never flashes white before hydration).
-export default function Navbar({ active = "home", overlay }) {
+export default function Navbar({ active = "home" }) {
   const pathname = usePathname() || "/";
   const router = useRouter();
   const { lang, setLang, t } = useLanguage();
@@ -55,7 +49,6 @@ export default function Navbar({ active = "home", overlay }) {
 
   const [mounted, setMounted] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [hasHero, setHasHero] = useState(Boolean(overlay));
   const [openMenu, setOpenMenu] = useState(null); // "language" | "currency" | "account" | null
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -75,12 +68,8 @@ export default function Navbar({ active = "home", overlay }) {
 
   useEffect(() => {
     setMounted(true);
-    if (overlay === undefined) setHasHero(Boolean(document.querySelector(HERO_SELECTOR)));
 
-    // Set directly on every scroll: React skips the render when the value does
-    // not change, and without waiting for an animation frame a page opened at
-    // an anchor (/#plan) or a restored position never keeps a see-through
-    // header over light content.
+    // React skips the render when the value does not change.
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -89,7 +78,7 @@ export default function Navbar({ active = "home", overlay }) {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("hashchange", onScroll);
     };
-  }, [overlay]);
+  }, []);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -147,7 +136,6 @@ export default function Navbar({ active = "home", overlay }) {
 
   const toggle = (name) => setOpenMenu((current) => (current === name ? null : name));
 
-  const isTransparent = hasHero && !scrolled && !drawerOpen;
   const displayName = user?.displayName || user?.email?.split("@")[0] || "";
   const showUser = mounted && user;
   const generalWa = whatsappHref(t("site.generalWa"));
@@ -160,8 +148,8 @@ export default function Navbar({ active = "home", overlay }) {
     { key: "posts", label: t("nav.articles"), path: "/posts", match: ["posts", "articles"] },
   ];
 
-  const brand = (light) => (
-    <span className={`gt-brand-text${light ? "" : ""}`}>
+  const brand = () => (
+    <span className="gt-brand-text">
       <span className="gt-brand-word">Georgia<b>Trips</b></span>
       <span className="gt-brand-tag">{t("site.brandTagline")}</span>
     </span>
@@ -170,7 +158,7 @@ export default function Navbar({ active = "home", overlay }) {
   return (
     <>
       <a className="gt-skip-link" href="#gt-content">{t("site.skip")}</a>
-      <header className={`gt-header${isTransparent ? " is-transparent" : ""}${scrolled ? " is-scrolled" : ""}`}>
+      <header className={`gt-header${scrolled ? " is-scrolled" : ""}`}>
         <div className="gt-header-bar">
           <Link href={href("/")} className="gt-brand" aria-label={`GeorgiaTrips — ${t("nav.home")}`}>
             <BrandLogo width={42} height={42} priority />
@@ -308,6 +296,10 @@ export default function Navbar({ active = "home", overlay }) {
               )}
             </div>
 
+            <Link href={href("/#plan")} className="gt-btn gt-btn--gold gt-btn--sm gt-header-cta" prefetch={false}>
+              {t("site.planTrip")}
+            </Link>
+
             <button
               ref={drawerTriggerRef}
               type="button"
@@ -357,6 +349,9 @@ export default function Navbar({ active = "home", overlay }) {
             </nav>
 
             <div className="gt-drawer-section gt-drawer-cta">
+              <Link href={href("/#plan")} className="gt-btn gt-btn--gold gt-btn--block" onClick={() => setDrawerOpen(false)}>
+                {t("site.planTrip")}
+              </Link>
               <a href={generalWa} target="_blank" rel="noopener noreferrer" className="gt-btn gt-btn--wa gt-btn--block">
                 <WhatsAppIcon size={19} /> {t("site.chatWhatsapp")}
               </a>

@@ -29,16 +29,16 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(18, 36, 54, 0.72) 0%, rgba(18, 36, 54, 0.42) 50%, rgba(18, 36, 54, 0.18) 100%),
-    linear-gradient(0deg, rgba(18, 36, 54, 0.58) 0%, rgba(7, 23, 36, 0) 60%),
-    linear-gradient(180deg, rgba(18, 36, 54, 0.4) 0%, rgba(7, 23, 36, 0) 30%);
+    linear-gradient(90deg, rgba(6, 44, 82, 0.72) 0%, rgba(6, 44, 82, 0.42) 50%, rgba(6, 44, 82, 0.18) 100%),
+    linear-gradient(0deg, rgba(6, 44, 82, 0.58) 0%, rgba(4, 30, 58, 0) 60%),
+    linear-gradient(180deg, rgba(6, 44, 82, 0.4) 0%, rgba(4, 30, 58, 0) 30%);
 }
 
 html[dir="rtl"] .page-hero-scrim {
   background:
-    linear-gradient(270deg, rgba(18, 36, 54, 0.72) 0%, rgba(18, 36, 54, 0.42) 50%, rgba(18, 36, 54, 0.18) 100%),
-    linear-gradient(0deg, rgba(18, 36, 54, 0.58) 0%, rgba(7, 23, 36, 0) 60%),
-    linear-gradient(180deg, rgba(18, 36, 54, 0.4) 0%, rgba(7, 23, 36, 0) 30%);
+    linear-gradient(270deg, rgba(6, 44, 82, 0.72) 0%, rgba(6, 44, 82, 0.42) 50%, rgba(6, 44, 82, 0.18) 100%),
+    linear-gradient(0deg, rgba(6, 44, 82, 0.58) 0%, rgba(4, 30, 58, 0) 60%),
+    linear-gradient(180deg, rgba(6, 44, 82, 0.4) 0%, rgba(4, 30, 58, 0) 30%);
 }
 
 .page-hero-inner {
@@ -90,7 +90,7 @@ html[dir="rtl"] .page-hero-scrim {
 .page-hero-content .hm-search {
   min-width: 340px;
   margin-block-start: 1.5rem;
-  background: rgba(13, 35, 58, 0.55);
+  background: rgba(6, 44, 82, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.24);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -100,7 +100,7 @@ html[dir="rtl"] .page-hero-scrim {
 
 .page-hero-content .hm-search input { color: #fff; }
 .page-hero-content .hm-search input::placeholder { color: rgba(255, 255, 255, 0.68); }
-.page-hero-content .hm-search:focus-within { border-color: var(--gt-teal); box-shadow: 0 0 0 3px rgba(58, 146, 150, 0.25), 0 8px 30px rgba(0, 0, 0, 0.2); }
+.page-hero-content .hm-search:focus-within { border-color: var(--gt-teal); box-shadow: 0 0 0 3px rgba(28, 156, 180, 0.25), 0 8px 30px rgba(0, 0, 0, 0.2); }
 
 @media (max-width: 640px) {
   .page-hero { min-height: 300px; padding-block-start: calc(var(--gt-header-h) + 1.75rem); }

@@ -62,7 +62,7 @@ const page = {
   justifyContent: "center",
   padding: "1.5rem",
   background: "#f8fafc",
-  color: "#1f2d3d",
+  color: "#0c2740",
   fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
 };
 const button = {
@@ -99,7 +99,7 @@ export default function GlobalError({ error }) {
                 margin: "0 auto 0.75rem",
                 borderRadius: "50%",
                 border: "3px solid #dbe4ee",
-                borderTopColor: "#2a6592",
+                borderTopColor: "#1767ae",
                 animation: "gt-spin 0.8s linear infinite",
               }}
             />
@@ -124,11 +124,11 @@ export default function GlobalError({ error }) {
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                style={{ ...button, background: "#2a6592", color: "#ffffff", border: "none" }}
+                style={{ ...button, background: "#1767ae", color: "#ffffff", border: "none" }}
               >
                 {t.reload}
               </button>
-              <a href={`/${view.lang}`} style={{ ...button, background: "#ffffff", color: "#2a6592", border: "2px solid #2a6592" }}>
+              <a href={`/${view.lang}`} style={{ ...button, background: "#ffffff", color: "#1767ae", border: "2px solid #1767ae" }}>
                 {t.home}
               </a>
               <a href={WA_LINK} target="_blank" rel="noopener noreferrer" style={{ ...button, background: "#25d366", color: "#ffffff", border: "none" }}>

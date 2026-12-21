@@ -615,7 +615,7 @@ export default function TourDetailClient({
   if (fsLoading && !tour) {
     return (
       <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--gt-paper)" }}>
-        <div style={{ textAlign: "center", color: "#1f2d3d" }}>
+        <div style={{ textAlign: "center", color: "#0c2740" }}>
           <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>🏔️</div>
           <h3>{t("tourDetail.loadingTour") || "ტური იტვირთება..."}</h3>
         </div>
@@ -626,7 +626,7 @@ export default function TourDetailClient({
   if (!tour) {
     return (
       <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--gt-paper)" }}>
-        <div style={{ textAlign: "center", color: "#1f2d3d" }}>
+        <div style={{ textAlign: "center", color: "#0c2740" }}>
           <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>🔍</div>
           <h3>{t("tourDetail.tourNotFound") || "ტური ვერ მოიძებნა"}</h3>
           <Link href={getLocalizedHref("/tours", lang)} style={{ color: "var(--gt-primary)", textDecoration: "underline", marginTop: "1rem", display: "inline-block" }}>

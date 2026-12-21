@@ -94,7 +94,7 @@
 .places-region-select select:focus {
   outline: none;
   border-color: var(--gt-primary);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.15);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.15);
 }
 
 .places-region-select {
@@ -139,7 +139,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 55%, rgba(18, 36, 54, 0.72) 100%);
+  background: linear-gradient(180deg, transparent 55%, rgba(6, 44, 82, 0.72) 100%);
   pointer-events: none;
 }
 
@@ -233,8 +233,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(0deg, rgba(18, 36, 54, 0.66) 0%, rgba(18, 36, 54, 0) 60%),
-    linear-gradient(180deg, rgba(18, 36, 54, 0.4) 0%, rgba(18, 36, 54, 0) 28%);
+    linear-gradient(0deg, rgba(6, 44, 82, 0.66) 0%, rgba(6, 44, 82, 0) 60%),
+    linear-gradient(180deg, rgba(6, 44, 82, 0.4) 0%, rgba(6, 44, 82, 0) 28%);
 }
 
 .place-detail-hero-content {

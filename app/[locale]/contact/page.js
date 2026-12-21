@@ -219,7 +219,7 @@ export default async function ContactPage({ params }) {
               <span className="landing-feature-icon" aria-hidden="true">{ch.icon}</span>
               <h2 style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "0.5rem" }}>{ch.title}</h2>
               <p>{ch.desc}</p>
-              <p style={{ marginTop: "0.75rem", fontWeight: 700, color: "var(--gt-primary, #2a6592)" }} dir="ltr">{ch.value}</p>
+              <p style={{ marginTop: "0.75rem", fontWeight: 700, color: "var(--gt-primary, #1767ae)" }} dir="ltr">{ch.value}</p>
             </a>
           ))}
         </div>

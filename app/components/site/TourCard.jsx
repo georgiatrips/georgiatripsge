@@ -44,7 +44,7 @@ export default function TourCard({ tour, lang, t, headingLevel = 3, eager = fals
         )}
         {(tour.isHotOffer || tour.badge) && (
           <span className="gt-tour-card-badges">
-            {tour.isHotOffer && <span className="gt-chip gt-tour-card-hot">🔥 {t("tourCard.hotOffer")}{hotUntil ? ` · ${hotUntil}` : ""}</span>}
+            {tour.isHotOffer && <span className="gt-chip gt-tour-card-hot">{t("tourCard.hotOffer")}{hotUntil ? ` · ${hotUntil}` : ""}</span>}
             {tour.badge && <span className="gt-chip gt-chip--light">{tour.badge}</span>}
           </span>
         )}
@@ -133,7 +133,7 @@ export default function TourCard({ tour, lang, t, headingLevel = 3, eager = fals
 
           <Link
             href={tourHref}
-            className="gt-btn gt-btn--cta gt-btn--sm gt-tour-card-cta"
+            className="gt-btn gt-btn--soft gt-btn--sm gt-tour-card-cta"
             prefetch={false}
             aria-label={interpolate(t("tourCard.bookAria"), { title: tour.title })}
           >

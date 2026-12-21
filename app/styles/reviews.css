@@ -67,7 +67,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--gt-blue-700, #22557c);
+  color: var(--gt-blue-700, #0f4f8c);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 700;
@@ -75,7 +75,7 @@
 }
 
 .gt-review-more:hover { text-decoration: underline; text-underline-offset: 3px; }
-.gt-review-more:focus-visible { outline: 3px solid var(--gt-teal, #3a9296); outline-offset: 2px; border-radius: 4px; }
+.gt-review-more:focus-visible { outline: 3px solid var(--gt-teal, #1c9cb4); outline-offset: 2px; border-radius: 4px; }
 
 .gt-review-author { display: grid; margin-block-start: auto; }
 .gt-review-author small { color: var(--gt-muted); }

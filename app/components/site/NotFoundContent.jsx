@@ -63,7 +63,7 @@ export default function NotFoundContent() {
           alignItems: "center",
           justifyContent: "center",
           padding: "4rem 1.5rem",
-          background: "linear-gradient(180deg, rgba(13, 35, 58, 0.03) 0%, rgba(41, 178, 183, 0.05) 100%)",
+          background: "linear-gradient(180deg, rgba(6, 44, 82, 0.03) 0%, rgba(41, 178, 183, 0.05) 100%)",
         }}
       >
         <div
@@ -74,8 +74,8 @@ export default function NotFoundContent() {
             background: "#ffffff",
             padding: "3.5rem 2rem",
             borderRadius: "24px",
-            boxShadow: "0 20px 40px rgba(13, 35, 58, 0.08)",
-            border: "1px solid rgba(13, 35, 58, 0.06)",
+            boxShadow: "0 20px 40px rgba(6, 44, 82, 0.08)",
+            border: "1px solid rgba(6, 44, 82, 0.06)",
           }}
         >
           <div
@@ -83,7 +83,7 @@ export default function NotFoundContent() {
               display: "inline-block",
               padding: "0.4rem 1rem",
               background: "rgba(41, 178, 183, 0.12)",
-              color: "var(--gt-primary, #2a6592)",
+              color: "var(--gt-primary, #1767ae)",
               borderRadius: "50px",
               fontWeight: 700,
               fontSize: "0.9rem",
@@ -97,7 +97,7 @@ export default function NotFoundContent() {
             style={{
               fontSize: "clamp(2rem, 5vw, 2.75rem)",
               fontWeight: 800,
-              color: "var(--gt-ink, #1f2d3d)",
+              color: "var(--gt-ink, #0c2740)",
               marginBottom: "1rem",
               lineHeight: 1.2,
             }}
@@ -132,7 +132,7 @@ export default function NotFoundContent() {
                 justifyContent: "center",
                 padding: "0.85rem 1.75rem",
                 borderRadius: "12px",
-                background: "var(--gt-primary, #2a6592)",
+                background: "var(--gt-primary, #1767ae)",
                 color: "#ffffff",
                 fontWeight: 700,
                 fontSize: "0.95rem",
@@ -151,8 +151,8 @@ export default function NotFoundContent() {
                 justifyContent: "center",
                 padding: "0.85rem 1.75rem",
                 borderRadius: "12px",
-                background: "rgba(13, 35, 58, 0.06)",
-                color: "var(--gt-ink, #1f2d3d)",
+                background: "rgba(6, 44, 82, 0.06)",
+                color: "var(--gt-ink, #0c2740)",
                 fontWeight: 700,
                 fontSize: "0.95rem",
                 textDecoration: "none",
@@ -171,8 +171,8 @@ export default function NotFoundContent() {
                 padding: "0.85rem 1.75rem",
                 borderRadius: "12px",
                 background: "transparent",
-                color: "var(--gt-ink, #1f2d3d)",
-                border: "1px solid rgba(13, 35, 58, 0.15)",
+                color: "var(--gt-ink, #0c2740)",
+                border: "1px solid rgba(6, 44, 82, 0.15)",
                 fontWeight: 600,
                 fontSize: "0.95rem",
                 textDecoration: "none",

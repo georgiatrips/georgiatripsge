@@ -1018,7 +1018,7 @@ export const tr = {
     "heroSlideSvaneti": "Svaneti",
     "heroSlideTbilisi": "Tiflis",
     "heroEyebrow": "Turlar · Özel şoför · Transferler",
-    "heroTitle": "*Gürcistan*'ı\nGeorgia Trips ile keşfedin",
+    "heroTitle": "*Gürcistan'ı*\nyerlileriyle keşfedin",
     "heroLead": "Gürcistan'ın her yerinde günübirlik turlar, özel geziler ve transferler.",
     "ctaTours": "Turları görün",
     "ctaPlan": "Özel gezi planla",

@@ -44,7 +44,7 @@
       transparent 0%,
       rgba(10, 15, 30, 0.55) 50%,
       rgba(10, 15, 30, 0.92) 78%,
-      var(--bg-main, #f7f9fb) 100%);
+      var(--bg-main, #f4f9fc) 100%);
 }
 
 .tdp-hero-container {
@@ -97,15 +97,15 @@
 }
 
 .badge-featured {
-  background: linear-gradient(135deg, #e0a93b 0%, #f59e0b 100%);
-  color: #1f2d3d;
+  background: linear-gradient(135deg, #ffae14 0%, #f59e0b 100%);
+  color: #0c2740;
   font-size: 0.72rem;
   font-weight: 800;
   padding: 0.3rem 0.9rem;
   border-radius: 50px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  box-shadow: 0 3px 12px rgba(224, 169, 59, 0.4);
+  box-shadow: 0 3px 12px rgba(255, 174, 20, 0.4);
 }
 
 .badge-type,
@@ -271,7 +271,7 @@
 
 .tdp-jump-link:hover {
   color: var(--blue);
-  background: rgba(42, 101, 146, 0.06);
+  background: rgba(23, 103, 174, 0.06);
 }
 
 .tdp-jump-link.jump-cta {
@@ -289,7 +289,7 @@
 /* 3. Main Grid Layout & Sticky Sidebar */
 .tdp-main-section {
   padding: 2.5rem 0 5rem;
-  background: var(--bg-main, #f7f9fb);
+  background: var(--bg-main, #f4f9fc);
 }
 
 .tdp-grid-layout,
@@ -340,18 +340,18 @@
   background: #ffffff;
   border-radius: 20px;
   border: 1px solid rgba(226, 232, 240, 0.95);
-  box-shadow: 0 16px 40px -10px rgba(13, 35, 58, 0.12), 0 4px 16px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 16px 40px -10px rgba(6, 44, 82, 0.12), 0 4px 16px rgba(0, 0, 0, 0.04);
   overflow: hidden;
   transition: box-shadow 0.3s ease;
 }
 
 .tdp-sticky-card:hover {
-  box-shadow: 0 20px 48px -10px rgba(13, 35, 58, 0.18), 0 6px 20px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 20px 48px -10px rgba(6, 44, 82, 0.18), 0 6px 20px rgba(0, 0, 0, 0.06);
 }
 
 /* Pricing Header Box */
 .tdp-price-box {
-  background: #2a6592;
+  background: #1767ae;
   color: #ffffff;
   padding: 1.5rem 1.6rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -367,7 +367,7 @@
   width: 140px;
   height: 140px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(58, 146, 150, 0.25) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(28, 156, 180, 0.25) 0%, transparent 70%);
   pointer-events: none;
 }
 
@@ -411,8 +411,8 @@
 
 .price-tier-card.is-selected {
   background: rgba(255, 255, 255, 0.22);
-  border-color: #e0a93b;
-  box-shadow: 0 0 18px rgba(224, 169, 59, 0.35);
+  border-color: #ffae14;
+  box-shadow: 0 0 18px rgba(255, 174, 20, 0.35);
 }
 
 .price-tier-card.is-unavailable {
@@ -440,7 +440,7 @@
 .price-tier-card .tier-amount {
   font-size: 1.25rem;
   font-weight: 800;
-  color: #e0a93b;
+  color: #ffae14;
   white-space: nowrap;
 }
 
@@ -467,7 +467,7 @@
   font-size: 1.1rem;
   font-weight: 800;
   color: var(--teal);
-  background: rgba(58, 146, 150, 0.12);
+  background: rgba(28, 156, 180, 0.12);
   width: 44px;
   height: 44px;
   border-radius: 12px;
@@ -507,7 +507,7 @@
 .tdp-highlights-box h3 {
   font-size: 1rem;
   font-weight: 700;
-  color: #2c7477;
+  color: #0c7186;
   margin-bottom: 1rem;
 }
 
@@ -793,7 +793,7 @@
 
 /* Pricing Banner Box */
 .tdp-price-box {
-  background: linear-gradient(135deg, #22557c 0%, #2a6592 100%);
+  background: linear-gradient(135deg, #0f4f8c 0%, #1767ae 100%);
   color: #ffffff;
   padding: 1.5rem;
 }
@@ -846,18 +846,18 @@
 }
 
 .price-tier-card.private {
-  background: rgba(224, 169, 59, 0.2);
-  border-color: rgba(224, 169, 59, 0.4);
+  background: rgba(255, 174, 20, 0.2);
+  border-color: rgba(255, 174, 20, 0.4);
 }
 
 .price-tier-card.private:hover:not(:disabled) {
-  border-color: rgba(224, 169, 59, 0.8);
+  border-color: rgba(255, 174, 20, 0.8);
 }
 
 .price-tier-card.private.is-selected {
-  border-color: #e0a93b;
-  background: rgba(224, 169, 59, 0.32);
-  box-shadow: 0 0 0 2px rgba(224, 169, 59, 0.45);
+  border-color: #ffae14;
+  background: rgba(255, 174, 20, 0.32);
+  box-shadow: 0 0 0 2px rgba(255, 174, 20, 0.45);
 }
 
 /* ---- Tour Type Switch (booking form) ---- */
@@ -893,20 +893,20 @@
 }
 
 .tdp-type-option:hover:not(:disabled) {
-  border-color: #2a6592;
+  border-color: #1767ae;
 }
 
 .tdp-type-option.is-active {
-  border-color: #2a6592;
+  border-color: #1767ae;
   background: #eaf4fa;
 }
 
 .tdp-type-option.is-active strong {
-  color: #22557c;
+  color: #0f4f8c;
 }
 
 .tdp-type-option.is-active small {
-  color: #2a6592;
+  color: #1767ae;
 }
 
 .tdp-type-option.is-disabled {
@@ -928,7 +928,7 @@
 .tdp-type-hint {
   margin-top: 0.4rem;
   font-size: 0.75rem;
-  color: #2c7477;
+  color: #0c7186;
   font-weight: 600;
 }
 
@@ -940,7 +940,7 @@
   gap: 0.75rem;
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  background: #eaf1f7;
+  background: #e6f2fb;
   border: 1px solid #d6e4ef;
   margin-bottom: 0.9rem;
 }
@@ -955,13 +955,13 @@
 .total-price-label small {
   display: block;
   font-size: 0.72rem;
-  color: var(--gt-ink-2, #3e4c5b);
+  color: var(--gt-ink-2, #31475d);
 }
 
 .total-price-amount {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #22557c;
+  color: #0f4f8c;
   white-space: nowrap;
 }
 
@@ -1112,7 +1112,7 @@
 .tdp-form-group select:focus,
 .tdp-form-group textarea:focus {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.12);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.12);
 }
 
 .btn-tdp-submit {
@@ -1122,10 +1122,10 @@
   font-size: 1.05rem;
   font-weight: 800;
   color: #ffffff;
-  background: #2a6592;
+  background: #1767ae;
   border: none;
   border-radius: 14px;
-  box-shadow: 0 6px 22px rgba(42, 101, 146, 0.3);
+  box-shadow: 0 6px 22px rgba(23, 103, 174, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1139,8 +1139,8 @@
 
 .btn-tdp-submit:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(42, 101, 146, 0.45);
-  background: #22557c;
+  box-shadow: 0 10px 28px rgba(23, 103, 174, 0.45);
+  background: #0f4f8c;
 }
 
 .btn-tdp-submit:active {
@@ -1351,14 +1351,14 @@
 }
 
 .dp-trigger--form .dp-trigger-value--placeholder {
-  color: #5f6c7b !important;
+  color: #526477 !important;
   font-weight: 400 !important;
 }
 
 .dp-trigger--form:focus,
 .dp-trigger--form.dp-trigger--open {
   border-color: var(--blue) !important;
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.12) !important;
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.12) !important;
 }
 
 .dp-icon--form {
@@ -1388,11 +1388,11 @@
 }
 
 .dp-day--selected {
-  background: #2a6592 !important;
+  background: #1767ae !important;
   color: #ffffff !important;
   font-weight: 800 !important;
   border-radius: 8px !important;
-  box-shadow: 0 2px 8px rgba(13, 35, 58, 0.4) !important;
+  box-shadow: 0 2px 8px rgba(6, 44, 82, 0.4) !important;
 }
 
 /* The phone booking bar lives in app/styles/book-bar.css (TourMobileBookingBar.jsx). */
@@ -1420,7 +1420,7 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #2c7477;
+  color: #0c7186;
   margin-bottom: 0.6rem;
   background: rgba(15, 118, 110, 0.08);
   padding: 4px 12px;
@@ -1431,7 +1431,7 @@
   font-family: var(--font-head, inherit);
   font-size: clamp(1.6rem, 3vw, 2.2rem);
   font-weight: 800;
-  color: #1f2d3d;
+  color: #0c2740;
   line-height: 1.3;
   margin-bottom: 0.6rem;
 }
@@ -1446,7 +1446,7 @@
 .tdp-faq-gold-line {
   width: 50px;
   height: 3px;
-  background: linear-gradient(90deg, #3a9296, #e0a93b);
+  background: linear-gradient(90deg, #1c9cb4, #ffae14);
   margin: 1.2rem auto 0;
   border-radius: 2px;
 }
@@ -1470,12 +1470,12 @@
 
 .tdp-faq-item:hover {
   border-color: #cbd5e1;
-  box-shadow: 0 4px 16px rgba(13, 35, 58, 0.06);
+  box-shadow: 0 4px 16px rgba(6, 44, 82, 0.06);
 }
 
 .tdp-faq-item.open {
-  border-color: #3a9296;
-  box-shadow: 0 6px 20px rgba(58, 146, 150, 0.12);
+  border-color: #1c9cb4;
+  box-shadow: 0 6px 20px rgba(28, 156, 180, 0.12);
   background: #f8fafc;
 }
 
@@ -1491,28 +1491,28 @@
   text-align: left;
   font-size: 1rem;
   font-weight: 700;
-  color: #1f2d3d;
+  color: #0c2740;
   cursor: pointer;
   transition: color 0.2s ease;
 }
 
 .tdp-faq-question:hover {
-  color: #2a6592;
+  color: #1767ae;
 }
 
 .tdp-faq-item.open .tdp-faq-question {
-  color: #22557c;
+  color: #0f4f8c;
 }
 
 .tdp-faq-chevron {
   flex-shrink: 0;
-  color: #3a9296;
+  color: #1c9cb4;
   transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .tdp-faq-item.open .tdp-faq-chevron {
   transform: rotate(180deg);
-  color: #2a6592;
+  color: #1767ae;
 }
 
 .tdp-faq-answer {
@@ -1601,7 +1601,7 @@
   display: inline-block !important;
   font-size: 0.85rem !important;
   font-weight: 700 !important;
-  color: #2a6592 !important;
+  color: #1767ae !important;
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
   margin-bottom: 0.4rem !important;
@@ -1610,7 +1610,7 @@
 .similar-main-title {
   font-size: clamp(1.6rem, 2.5vw, 2.2rem) !important;
   font-weight: 800 !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   margin: 0 !important;
   font-family: var(--font-main) !important;
 }
@@ -1668,7 +1668,7 @@
   background: #ffffff !important;
   border-radius: 24px !important;
   padding: 2rem 2rem !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06) !important;
   position: relative !important;
   overflow: hidden !important;
@@ -1688,7 +1688,7 @@
 .tdp-promo-badge {
   display: inline-block !important;
   background: #f8fafc !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   font-size: 0.82rem !important;
   font-weight: 700 !important;
   padding: 6px 16px !important;
@@ -1702,7 +1702,7 @@
   font-size: clamp(1.4rem, 2.5vw, 2rem) !important;
   font-weight: 800 !important;
   line-height: 1.4 !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   margin-bottom: 0.8rem !important;
   font-family: var(--font-main) !important;
 }
@@ -1782,7 +1782,7 @@
 
 .tdp-social-val {
   font-size: 1.05rem !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   font-weight: 700 !important;
   white-space: nowrap !important;
   text-overflow: ellipsis !important;
@@ -1797,7 +1797,7 @@
 
 .tdp-social-box:hover .tdp-social-arrow {
   transform: translateX(4px) !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
 }
 
 @media (max-width: 992px) {
@@ -1823,7 +1823,7 @@
   display: inline-block !important;
   font-size: 0.78rem !important;
   font-weight: 700 !important;
-  color: #2a6592 !important;
+  color: #1767ae !important;
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
   margin-bottom: 0.4rem !important;
@@ -1871,7 +1871,7 @@
 
 .blue-glow {
   background: rgba(2, 132, 199, 0.12) !important;
-  color: #2a6592 !important;
+  color: #1767ae !important;
 }
 
 .gold-glow {
@@ -1893,7 +1893,7 @@
   display: inline-block !important;
   font-size: 0.72rem !important;
   font-weight: 700 !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   background: #e2e8f0 !important;
   padding: 2px 10px !important;
   border-radius: 12px !important;
@@ -1904,7 +1904,7 @@
 .vip-card-info h3 {
   font-size: 1.05rem !important;
   font-weight: 800 !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   margin-bottom: 0.35rem !important;
 }
 
@@ -1948,13 +1948,13 @@
 
 .tdp-tab-btn:hover {
   background: #e2e8f0 !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
 }
 
 .tdp-tab-btn.active {
-  background: #2a6592 !important;
+  background: #1767ae !important;
   color: #ffffff !important;
-  border-color: #1f2d3d !important;
+  border-color: #0c2740 !important;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2) !important;
 }
 
@@ -2047,7 +2047,7 @@
 .tip-pill strong {
   display: block !important;
   font-size: 0.9rem !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   margin-bottom: 0.25rem !important;
 }
 
@@ -2064,7 +2064,7 @@
   grid-template-columns: repeat(3, 1fr) !important;
   gap: 1rem !important;
   padding: 1.25rem !important;
-  background: #2a6592 !important;
+  background: #1767ae !important;
   border-radius: 16px !important;
   color: #ffffff !important;
   text-align: center !important;
@@ -2116,7 +2116,7 @@
 .tdp-minimalist-header h2 {
   font-size: 1.25rem !important;
   font-weight: 800 !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   margin-bottom: 1.25rem !important;
   letter-spacing: -0.01em !important;
 }
@@ -2151,7 +2151,7 @@
   border-radius: 12px !important;
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
-  color: #2a6592 !important;
+  color: #1767ae !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -2176,7 +2176,7 @@
 
 .tdp-min-value {
   font-size: 0.95rem !important;
-  color: #1f2d3d !important;
+  color: #0c2740 !important;
   font-weight: 700 !important;
   line-height: 1.35 !important;
 }
@@ -2203,16 +2203,16 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  background: rgba(58, 146, 150, 0.07);
-  border: 1px solid rgba(58, 146, 150, 0.18);
+  background: rgba(28, 156, 180, 0.07);
+  border: 1px solid rgba(28, 156, 180, 0.18);
   border-radius: 10px;
   padding: 8px 10px;
   transition: all 0.2s ease;
 }
 
 .tdp-trust-badge-item:hover {
-  background: rgba(58, 146, 150, 0.13);
-  border-color: rgba(58, 146, 150, 0.35);
+  background: rgba(28, 156, 180, 0.13);
+  border-color: rgba(28, 156, 180, 0.35);
   transform: translateY(-1px);
 }
 
@@ -2226,7 +2226,7 @@
   font-size: 0.77rem;
   font-weight: 600;
   line-height: 1.25;
-  color: var(--text-dark, #1f2d3d);
+  color: var(--text-dark, #0c2740);
 }
 
 @media (max-width: 360px) {
@@ -2397,11 +2397,11 @@
 }
 
 .tdp-vehicle-option:hover:not(:disabled) {
-  border-color: #2a6592;
+  border-color: #1767ae;
 }
 
 .tdp-vehicle-option.is-active {
-  border-color: #2a6592;
+  border-color: #1767ae;
   background: #eaf4fa;
 }
 
@@ -2446,7 +2446,7 @@
 
 .tdp-vehicle-option.is-active .tdp-vehicle-price,
 .tdp-vehicle-option.is-active strong {
-  color: #22557c;
+  color: #0f4f8c;
 }
 
 /* ============================================================
@@ -2469,7 +2469,7 @@
   margin: 0 0 0.6rem;
   font-size: 1rem;
   font-weight: 800;
-  color: #1f2d3d;
+  color: #0c2740;
 }
 
 .tdp-inclusions ul {
@@ -2540,17 +2540,17 @@
   gap: 0.55rem;
   margin: 14px 0;
   padding: 0.7rem 0.9rem;
-  border: 1px dashed rgba(58, 146, 150, 0.45);
+  border: 1px dashed rgba(28, 156, 180, 0.45);
   border-radius: 12px;
-  background: rgba(58, 146, 150, 0.07);
-  color: #2c7477;
+  background: rgba(28, 156, 180, 0.07);
+  color: #0c7186;
   font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
 }
 
 .tdp-coupon-guest:hover {
-  background: rgba(58, 146, 150, 0.14);
+  background: rgba(28, 156, 180, 0.14);
 }
 
 .tdp-wa-book {

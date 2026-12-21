@@ -352,7 +352,8 @@ const EXACT_ROUTES = {
   "batumi_city:bakuriani": { km: 260, mins: 230 },
   "batumi_city:mestia": { km: 260, mins: 290 },
   "batumi_city:martvili": { km: 145, mins: 130 },
-  "akhaltsikhe:batumi_city": { km: 170, mins: 210 },
+  // Over Khashuri: the short road over the Goderdzi pass is closed in winter.
+  "akhaltsikhe:batumi_city": { km: 280, mins: 245 },
 
   // KUTAISI CITY
   "gudauri:kutaisi_city": { km: 345, mins: 295 },
@@ -367,6 +368,92 @@ const EXACT_ROUTES = {
   "gudauri:kazbegi": { km: 35, mins: 40 },
   "bakuriani:borjomi": { km: 30, mins: 35 },
   "sighnaghi:telavi": { km: 60, mins: 55 },
+
+  // THE OTHER PAIRS (approximate, by the main roads). Without them the
+  // straight-line guess crosses mountains: Gudauri → Mestia came out at 215 km.
+  "batumi_airport:sighnaghi": { km: 490, mins: 430 },
+  "batumi_airport:telavi": { km: 470, mins: 415 },
+  "batumi_airport:akhaltsikhe": { km: 290, mins: 255 },
+  "tbilisi_airport:kobuleti": { km: 360, mins: 315 },
+  "tbilisi_airport:shekvetili": { km: 345, mins: 305 },
+  "tbilisi_airport:martvili": { km: 300, mins: 250 },
+  "tbilisi_airport:sarpi": { km: 408, mins: 365 },
+  "kutaisi_airport:sighnaghi": { km: 350, mins: 295 },
+  "kutaisi_airport:telavi": { km: 335, mins: 285 },
+  "kutaisi_airport:akhaltsikhe": { km: 205, mins: 185 },
+  "kutaisi_airport:sarpi": { km: 158, mins: 145 },
+  "tbilisi_city:martvili": { km: 285, mins: 235 },
+  "tbilisi_city:sarpi": { km: 393, mins: 345 },
+  "batumi_city:sighnaghi": { km: 485, mins: 415 },
+  "batumi_city:telavi": { km: 465, mins: 405 },
+  "kutaisi_city:shekvetili": { km: 105, mins: 95 },
+  "kutaisi_city:sighnaghi": { km: 335, mins: 285 },
+  "kutaisi_city:telavi": { km: 320, mins: 275 },
+  "kutaisi_city:akhaltsikhe": { km: 185, mins: 170 },
+  "kutaisi_city:sarpi": { km: 168, mins: 160 },
+  "gudauri:borjomi": { km: 215, mins: 190 },
+  "gudauri:bakuriani": { km: 240, mins: 215 },
+  "gudauri:mestia": { km: 550, mins: 530 },
+  "gudauri:kobuleti": { km: 460, mins: 385 },
+  "gudauri:shekvetili": { km: 445, mins: 375 },
+  "gudauri:sighnaghi": { km: 230, mins: 205 },
+  "gudauri:telavi": { km: 215, mins: 195 },
+  "gudauri:akhaltsikhe": { km: 260, mins: 235 },
+  "gudauri:martvili": { km: 395, mins: 340 },
+  "gudauri:sarpi": { km: 508, mins: 435 },
+  "kazbegi:borjomi": { km: 250, mins: 230 },
+  "kazbegi:bakuriani": { km: 275, mins: 255 },
+  "kazbegi:mestia": { km: 585, mins: 570 },
+  "kazbegi:kobuleti": { km: 495, mins: 425 },
+  "kazbegi:shekvetili": { km: 480, mins: 415 },
+  "kazbegi:sighnaghi": { km: 265, mins: 245 },
+  "kazbegi:telavi": { km: 250, mins: 235 },
+  "kazbegi:akhaltsikhe": { km: 295, mins: 275 },
+  "kazbegi:martvili": { km: 430, mins: 380 },
+  "kazbegi:sarpi": { km: 543, mins: 475 },
+  "borjomi:mestia": { km: 345, mins: 360 },
+  "borjomi:kobuleti": { km: 200, mins: 175 },
+  "borjomi:shekvetili": { km: 185, mins: 165 },
+  "borjomi:sighnaghi": { km: 265, mins: 225 },
+  "borjomi:telavi": { km: 250, mins: 215 },
+  "borjomi:akhaltsikhe": { km: 50, mins: 50 },
+  "borjomi:martvili": { km: 185, mins: 165 },
+  "borjomi:sarpi": { km: 248, mins: 225 },
+  "bakuriani:mestia": { km: 375, mins: 395 },
+  "bakuriani:kobuleti": { km: 230, mins: 210 },
+  "bakuriani:shekvetili": { km: 215, mins: 200 },
+  "bakuriani:sighnaghi": { km: 295, mins: 260 },
+  "bakuriani:telavi": { km: 280, mins: 250 },
+  "bakuriani:akhaltsikhe": { km: 80, mins: 85 },
+  "bakuriani:martvili": { km: 215, mins: 200 },
+  "bakuriani:sarpi": { km: 278, mins: 260 },
+  "mestia:kobuleti": { km: 230, mins: 255 },
+  "mestia:shekvetili": { km: 215, mins: 240 },
+  "mestia:sighnaghi": { km: 575, mins: 575 },
+  "mestia:telavi": { km: 560, mins: 565 },
+  "mestia:akhaltsikhe": { km: 395, mins: 410 },
+  "mestia:martvili": { km: 175, mins: 205 },
+  "mestia:sarpi": { km: 278, mins: 315 },
+  "kobuleti:shekvetili": { km: 15, mins: 20 },
+  "kobuleti:sighnaghi": { km: 455, mins: 390 },
+  "kobuleti:telavi": { km: 440, mins: 380 },
+  "kobuleti:akhaltsikhe": { km: 250, mins: 225 },
+  "kobuleti:martvili": { km: 115, mins: 105 },
+  "kobuleti:sarpi": { km: 48, mins: 60 },
+  "shekvetili:sighnaghi": { km: 440, mins: 380 },
+  "shekvetili:telavi": { km: 425, mins: 370 },
+  "shekvetili:akhaltsikhe": { km: 235, mins: 215 },
+  "shekvetili:martvili": { km: 100, mins: 90 },
+  "shekvetili:sarpi": { km: 63, mins: 70 },
+  "sighnaghi:akhaltsikhe": { km: 310, mins: 270 },
+  "sighnaghi:martvili": { km: 395, mins: 330 },
+  "sighnaghi:sarpi": { km: 503, mins: 440 },
+  "telavi:akhaltsikhe": { km: 300, mins: 260 },
+  "telavi:martvili": { km: 380, mins: 320 },
+  "telavi:sarpi": { km: 483, mins: 430 },
+  "akhaltsikhe:martvili": { km: 235, mins: 215 },
+  "akhaltsikhe:sarpi": { km: 298, mins: 270 },
+  "martvili:sarpi": { km: 163, mins: 155 },
 };
 
 // Some keys above are not in alphabetical order, so look up both directions.
@@ -389,6 +476,38 @@ function haversineDistance(lat1, lon1, lat2, lon2) {
       Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
+}
+
+// The known roads near both ends limit a straight-line guess: A → B cannot
+// be much shorter or longer than X → Y when A is next to X and B next to Y.
+// The lower limit only from places really close by: over a mountain ridge a
+// short straight line is a long road.
+const CLOSE_KM = 25;
+// Upper Svaneti beyond Mestia (Ushguli): the only good road goes through Mestia.
+const beyondMestia = (p) => p.id !== "mestia" && p.lat >= 42.85 && p.lat <= 43.1 && p.lng >= 42.78 && p.lng <= 43.3;
+function boundByKnownRoads(a, b, guessKm) {
+  if (beyondMestia(a) !== beyondMestia(b)) {
+    const [inside, other] = beyondMestia(a) ? [a, b] : [b, a];
+    const mestia = LOCATION_BY_ID.mestia;
+    const toMestia = haversineDistance(inside.lat, inside.lng, mestia.lat, mestia.lng) * 1.6;
+    return toMestia + (other.id === "mestia" ? 0 : estimateRouteDistance(mestia, other).distanceKm);
+  }
+  const near = (p) =>
+    TRANSFER_LOCATIONS.map((l) => ({ id: l.id, km: p.id === l.id ? 0 : haversineDistance(p.lat, p.lng, l.lat, l.lng) * 1.38 }))
+      .sort((x, y) => x.km - y.km)
+      .slice(0, 4);
+  const nearB = near(b);
+  let lo = 0;
+  let hi = Infinity;
+  for (const x of near(a)) {
+    for (const y of nearB) {
+      const known = x.id === y.id ? 0 : getExactRoute(x.id, y.id)?.km;
+      if (known == null) continue;
+      if (x.km <= CLOSE_KM && y.km <= CLOSE_KM) lo = Math.max(lo, known - x.km - y.km);
+      hi = Math.min(hi, known + x.km + y.km);
+    }
+  }
+  return Math.max(10, Math.min(Math.max(guessKm, lo), Math.max(hi, lo)));
 }
 
 /**
@@ -530,7 +649,7 @@ export function estimateRouteDistance(pickupInput, dropoffInput) {
     // Heuristic based on GPS coordinates with realistic driving factor
     const directKm = haversineDistance(locA.lat, locA.lng, locB.lat, locB.lng);
     // Georgia's terrain & mountain roads average ~1.38x direct distance
-    const roadKm = Math.round(Math.max(10, directKm * 1.38));
+    const roadKm = Math.round(boundByKnownRoads(locA, locB, Math.max(10, directKm * 1.38)));
     // Average highway/mountain speed ~65 km/h
     const mins = Math.round((roadKm / 65) * 60) + 10;
 

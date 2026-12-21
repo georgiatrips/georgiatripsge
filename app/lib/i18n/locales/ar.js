@@ -1018,7 +1018,7 @@ export const ar = {
     "heroSlideSvaneti": "سفانيتي",
     "heroSlideTbilisi": "تبليسي",
     "heroEyebrow": "جولات · سائق خاص · خدمات توصيل",
-    "heroTitle": "اكتشف *جورجيا*\nمع Georgia Trips",
+    "heroTitle": "اكتشف *جورجيا*\nمع أهلها",
     "heroLead": "جولات يومية ورحلات خاصة وخدمات نقل في جميع أنحاء جورجيا.",
     "ctaTours": "عرض الجولات",
     "ctaPlan": "خطط لرحلة خاصة",
