@@ -1,102 +1,110 @@
 /* ==========================================================================
-   GeorgiaTrips design system — tokens, primitives and motion.
+   Georgia Trips design system: tokens, primitives and forms.
+   Full reference: docs/DESIGN_SYSTEM.md
 
-   Every class is gt- prefixed so it cannot collide with the legacy
-   stylesheet (globals.css), which still styles pages that have not been
-   redesigned. Layout uses logical properties so Arabic (dir="rtl") mirrors
-   automatically.
+   Everything comes from the logo: two curved blades that meet at a sharp tip,
+   and an amber triangle.
+     blue   #1767ae  the brand surface: hero panels, links, active states
+     aqua   #1c9cb4  the second blade: edges, icons
+     amber  #ffae14  the triangle: booking buttons only, plus rating stars
+     deep   #062c52  footer and text on light surfaces (#0c2740)
+   Photos are shown clean (no tint) and have one swept corner, .gt-swept.
+   One heavy sans carries headings in every language, like the wordmark.
 
-   Palette: four calm, classic colours and soft neutrals. Nothing else:
-     blue   #2a6592  links, buttons, active states, small coloured blocks
-     teal   #3a9296  icons and small labels
-     gold   #e0a93b  small highlights (stars, badges)
-     amber  #ffb52e  booking buttons only, so the next step is always obvious
-     ink    #1f2d3d  text, and the footer background (#0f2336)
-   Other large surfaces are white, paper or stone. Serif display type
-   (Playfair / Noto Serif Georgian) over Noto Sans Georgian body text.
+   Every class is gt- prefixed so it cannot collide with globals.css. Layout
+   uses logical properties, so Arabic (dir="rtl") mirrors automatically.
    ========================================================================== */
 
 :root {
   /* Primary blue. The navy/ocean names are kept for existing rules and now
      point at the same blue family, so no block renders near-black. */
-  --gt-primary: #2a6592;
-  --gt-primary-700: #22557c;
-  --gt-primary-soft: #eaf1f7;
-  --gt-navy-950: #22557c;
-  --gt-navy-900: #2a6592;
-  --gt-navy-800: #22557c;
-  --gt-navy-700: #3b77a3;
-  --gt-ocean-700: #3b77a3;
-  --gt-ocean-800: #2a6592;
-  --gt-ocean-900: #22557c;
-  --gt-blue: #2a6592;
-  --gt-blue-700: #22557c;
+  --gt-primary: #1767ae;
+  --gt-primary-700: #0f4f8c;
+  --gt-primary-soft: #e6f2fb;
+  --gt-navy-950: #0f4f8c;
+  --gt-navy-900: #1767ae;
+  --gt-navy-800: #0f4f8c;
+  --gt-navy-700: #3585c6;
+  --gt-ocean-700: #3585c6;
+  --gt-ocean-800: #1767ae;
+  --gt-ocean-900: #0f4f8c;
+  --gt-blue: #1767ae;
+  --gt-blue-700: #0f4f8c;
 
   /* Teal accent */
-  --gt-teal: #3a9296;
-  --gt-teal-700: #2c7477;
-  --gt-teal-soft: rgba(58, 146, 150, 0.12);
+  --gt-teal: #1c9cb4;
+  --gt-teal-700: #0c7186;
+  --gt-teal-soft: rgba(28, 156, 180, 0.12);
 
   /* Gold highlight */
-  --gt-gold: #e0a93b;
-  --gt-gold-600: #c9922a;
+  --gt-gold: #ffae14;
+  --gt-gold-600: #d88a00;
   --gt-gold-ink: #7a5712;
-  --gt-gold-soft: rgba(224, 169, 59, 0.16);
+  --gt-gold-soft: rgba(255, 174, 20, 0.16);
 
   --gt-wa: #1f7a64;
   --gt-wa-hover: #19664f;
   --gt-danger: #b42318;
 
   /* The one dark surface: the footer. */
-  --gt-footer-bg: #0f2336;
+  --gt-footer-bg: #062c52;
 
   /* Call to action: warm amber, used only for booking buttons. */
-  --gt-cta: #ffb52e;
-  --gt-cta-hover: #ffa412;
-  --gt-cta-ink: #1f2d3d;
+  --gt-cta: #ffae14;
+  --gt-cta-hover: #ffa000;
+  --gt-cta-ink: #0c2740;
 
   /* Neutrals */
-  --gt-ink: #1f2d3d;
-  --gt-ink-2: #3e4c5b;
-  --gt-muted: #5f6c7b;
-  --gt-line: #e3e8ee;
-  --gt-line-strong: #cfd7e0;
-  --gt-paper: #f7f9fb;
-  --gt-stone: #f2f5f8;
+  --gt-ink: #0c2740;
+  --gt-ink-2: #31475d;
+  --gt-muted: #526477;
+  --gt-line: #dce7ef;
+  --gt-line-strong: #c3d3e0;
+  --gt-aqua: #2aacc2;
+  --gt-aqua-light: #7fdbe4;
+  --gt-paper: #ffffff;
+  --gt-mist: #eef6fb;
+  --gt-stone: #eaf3f8;
   --gt-white: #ffffff;
 
   /* Type */
-  --gt-font-display: var(--font-playfair), var(--font-noto-serif-georgian), Georgia, "Times New Roman", serif;
+  --gt-font-display: var(--font-noto-georgian), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --gt-font-body: var(--font-noto-georgian), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   /* Shape */
-  --gt-radius-sm: 8px;
-  --gt-radius: 12px;
-  --gt-radius-lg: 18px;
-  --gt-radius-xl: 24px;
+  --gt-radius-sm: 6px;
+  --gt-radius: 8px;
+  --gt-radius-lg: 10px;
+  --gt-radius-xl: 12px;
   --gt-radius-pill: 999px;
+  --gt-sweep: clamp(2.75rem, 5vw, 4.5rem);
+  --gt-sweep-lg: clamp(4rem, 11vw, 10rem);
 
   /* Elevation */
-  --gt-shadow-sm: 0 1px 2px rgba(13, 35, 58, 0.06), 0 1px 3px rgba(13, 35, 58, 0.08);
-  --gt-shadow: 0 10px 28px -12px rgba(13, 35, 58, 0.22), 0 2px 6px rgba(13, 35, 58, 0.06);
-  --gt-shadow-lg: 0 28px 56px -24px rgba(13, 35, 58, 0.38);
-  --gt-shadow-gold: 0 8px 20px -12px rgba(224, 169, 59, 0.45);
+  --gt-shadow-sm: none;
+  --gt-shadow: 0 12px 32px -18px rgba(6, 44, 82, 0.35);
+  --gt-shadow-lg: 0 24px 60px -28px rgba(6, 44, 82, 0.5);
+  --gt-shadow-gold: none;
 
   /* Rhythm */
-  --gt-container: 1240px;
+  --gt-container: 1320px;
   --gt-gutter: clamp(1rem, 4vw, 2rem);
-  --gt-section: clamp(1.75rem, 3vw, 2.5rem);
-  --gt-header-h: 72px;
+  --gt-section: clamp(3.25rem, 7vw, 6.5rem);
+  --gt-header-h: 76px;
   --gt-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --gt-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* The site's font files have no Cyrillic letters, so Russian used to fall back
+   to Arial. The device's own interface font is a far better match. */
 html[lang="ru"] {
-  --gt-font-display: var(--font-playfair), var(--font-playfair-cyrillic), var(--font-noto-serif-georgian), Georgia, serif;
+  --gt-font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --gt-font-body: var(--gt-font-display);
+  --font-main: var(--gt-font-display);
 }
 
 html[lang="ar"] {
-  --gt-font-display: var(--font-noto-naskh-arabic), var(--font-noto-arabic), "Noto Naskh Arabic", serif;
+  --gt-font-display: var(--font-noto-arabic), "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
   --gt-font-body: var(--font-noto-arabic), "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
 }
 
@@ -115,14 +123,15 @@ html[lang="ar"] {
 }
 
 .gt-section--tight { padding-block: clamp(2rem, 4vw, 2.75rem); }
-.gt-section--paper { background: var(--gt-paper); }
+.gt-section--paper { background: var(--gt-white); }
+.gt-section--mist { background: var(--gt-mist); }
 .gt-section--stone { background: var(--gt-stone); }
 .gt-section--white { background: var(--gt-white); }
-.gt-section--navy { background: var(--gt-navy-900); color: #e7eef5; }
+.gt-section--navy { background: var(--gt-primary); color: #fff; }
 
 .gt-section-head {
   max-width: 46rem;
-  margin-block-end: clamp(1.5rem, 3vw, 2.25rem);
+  margin-block-end: clamp(1.75rem, 3.5vw, 3rem);
 }
 
 .gt-section-head--center {
@@ -163,27 +172,14 @@ html[lang="ar"] {
 /* ---------- Typography ---------- */
 
 .gt-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0 0 0.85rem;
+  margin: 0 0 0.6rem;
   font-family: var(--gt-font-body);
-  font-size: 0.78rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--gt-teal-700);
 }
 
-.gt-eyebrow::before {
-  content: "";
-  inline-size: 1.75rem;
-  block-size: 2px;
-  background: currentColor;
-  border-radius: 2px;
-}
-
-.gt-section--navy .gt-eyebrow { color: var(--gt-gold); }
+.gt-section--navy .gt-eyebrow { color: var(--gt-aqua-light); }
 
 .gt-display,
 .gt-h2,
@@ -196,36 +192,35 @@ html[lang="ar"] {
 }
 
 .gt-display {
-  font-size: clamp(2.35rem, 5.4vw, 4.5rem);
-  line-height: 1.04;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.6rem, 5.6vw, 5.25rem);
+  line-height: 1;
+  font-weight: 850;
+  letter-spacing: -0.035em;
 }
 
 .gt-h2 {
-  font-size: clamp(1.8rem, 3.4vw, 2.75rem);
-  line-height: 1.12;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: clamp(1.95rem, 4vw, 3.4rem);
+  line-height: 1.06;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .gt-h3 {
-  font-size: clamp(1.15rem, 1.6vw, 1.35rem);
+  font-size: clamp(1.15rem, 1.5vw, 1.32rem);
   line-height: 1.25;
-  font-weight: 700;
+  font-weight: 750;
+  letter-spacing: -0.012em;
 }
 
 /* Georgian and Cyrillic words run long; step headline sizes down so they
    wrap into balanced lines instead of overflowing on narrow screens. */
 :lang(ka) .gt-display,
-:lang(ru) .gt-display { font-size: clamp(2rem, 4.6vw, 3.7rem); letter-spacing: -0.01em; line-height: 1.1; }
+:lang(ru) .gt-display { font-size: clamp(2.1rem, 4.5vw, 4.1rem); letter-spacing: -0.02em; line-height: 1.08; }
 :lang(ka) .gt-h2,
-:lang(ru) .gt-h2 { font-size: clamp(1.55rem, 3vw, 2.35rem); line-height: 1.18; }
+:lang(ru) .gt-h2 { font-size: clamp(1.65rem, 3.2vw, 2.7rem); line-height: 1.16; letter-spacing: -0.015em; }
 :lang(ar) .gt-display,
 :lang(ar) .gt-h2,
 :lang(ar) .gt-h3 { letter-spacing: 0; line-height: 1.3; }
-:lang(ka) .gt-eyebrow,
-:lang(ar) .gt-eyebrow { letter-spacing: 0.02em; }
 
 .gt-lead {
   margin: 0.9rem 0 0;
@@ -235,7 +230,7 @@ html[lang="ar"] {
   max-width: 42rem;
 }
 
-.gt-section--navy .gt-lead { color: #b9c8d6; }
+.gt-section--navy .gt-lead { color: rgba(255, 255, 255, 0.86); }
 .gt-muted { color: var(--gt-muted); }
 
 /* ---------- Buttons ---------- */
@@ -247,7 +242,7 @@ html[lang="ar"] {
   gap: 0.55rem;
   min-height: 48px;
   padding: 0 1.35rem;
-  border-radius: 10px;
+  border-radius: var(--gt-radius-sm);
   border: 1.5px solid transparent;
   font-family: var(--gt-font-body);
   font-size: 0.97rem;
@@ -261,8 +256,6 @@ html[lang="ar"] {
 }
 
 .gt-btn svg { flex: none; }
-.gt-btn:hover { transform: translateY(-1px); }
-.gt-btn:active { transform: translateY(0); }
 .gt-btn:focus-visible { outline: 3px solid var(--gt-teal); outline-offset: 2px; }
 .gt-btn[disabled],
 .gt-btn[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; transform: none; }
@@ -273,10 +266,9 @@ html[lang="ar"] {
   background: var(--gt-cta);
   color: var(--gt-cta-ink);
   font-weight: 800;
-  box-shadow: 0 8px 20px -10px rgba(255, 164, 18, 0.65);
 }
 .gt-btn--gold:hover,
-.gt-btn--cta:hover { background: var(--gt-cta-hover); color: var(--gt-cta-ink); box-shadow: 0 12px 24px -10px rgba(255, 164, 18, 0.75); }
+.gt-btn--cta:hover { background: var(--gt-cta-hover); color: var(--gt-cta-ink); }
 
 .gt-btn--navy { background: var(--gt-navy-900); color: #fff; }
 .gt-btn--navy:hover { background: var(--gt-navy-800); }
@@ -287,8 +279,12 @@ html[lang="ar"] {
 .gt-btn--wa { background: var(--gt-wa); color: #fff; }
 .gt-btn--wa:hover { background: var(--gt-wa-hover); }
 
+/* Quiet booking link on cards: amber stays with the page's main action. */
+.gt-btn--soft { background: var(--gt-primary-soft); color: var(--gt-primary-700); }
+.gt-btn--soft:hover { background: var(--gt-primary); color: #fff; }
+
 .gt-btn--outline { background: transparent; color: var(--gt-navy-900); border-color: var(--gt-line-strong); }
-.gt-btn--outline:hover { border-color: var(--gt-navy-900); background: rgba(13, 35, 58, 0.03); }
+.gt-btn--outline:hover { border-color: var(--gt-navy-900); background: rgba(6, 44, 82, 0.03); }
 
 .gt-btn--ghost-light { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.6); }
 .gt-btn--ghost-light:hover { background: rgba(255, 255, 255, 0.18); border-color: #fff; }
@@ -299,7 +295,7 @@ html[lang="ar"] {
 @media (max-width: 520px) {
   .gt-btn { white-space: normal; padding-block: 0.55rem; }
 }
-.gt-btn--sm { min-height: 40px; padding: 0 0.95rem; font-size: 0.9rem; border-radius: 9px; }
+.gt-btn--sm { min-height: 40px; padding: 0 0.95rem; font-size: 0.9rem; }
 .gt-btn--block { width: 100%; }
 
 .gt-link {
@@ -329,12 +325,13 @@ html[dir="rtl"] .gt-link:hover svg { transform: translateX(-3px); }
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.3;
-  background: var(--gt-stone);
+  background: var(--gt-chip-bg, var(--gt-stone));
   color: var(--gt-ink-2);
   white-space: nowrap;
 }
 
 .gt-chip svg { flex: none; }
+.gt-section--mist { --gt-chip-bg: #fff; }
 .gt-chip--light { background: rgba(255, 255, 255, 0.94); color: var(--gt-ink); }
 .gt-chip--teal { background: var(--gt-teal-soft); color: var(--gt-teal-700); }
 .gt-chip--gold { background: var(--gt-gold-soft); color: var(--gt-gold-ink); }
@@ -347,25 +344,24 @@ html[dir="rtl"] .gt-link:hover svg { transform: translateX(-3px); }
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--gt-white);
-  border: 1px solid var(--gt-line);
-  border-radius: var(--gt-radius-lg);
-  box-shadow: var(--gt-shadow-sm);
-  overflow: hidden;
   color: var(--gt-ink);
-  transition: box-shadow 0.25s var(--gt-ease), transform 0.25s var(--gt-ease), border-color 0.25s var(--gt-ease);
 }
 
-.gt-card--interactive:hover {
-  box-shadow: var(--gt-shadow);
-  transform: translateY(-3px);
-  border-color: var(--gt-line-strong);
+/* The brand's photo shape: straight edges and one swept corner. */
+.gt-swept {
+  overflow: hidden;
+  border-radius: var(--gt-radius-sm);
+  border-end-end-radius: var(--gt-sweep);
 }
+
+.gt-swept--lg { border-end-end-radius: var(--gt-sweep-lg); }
 
 .gt-card-media {
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
+  border-radius: var(--gt-radius-sm);
+  border-end-end-radius: var(--gt-sweep);
   background: var(--gt-stone);
 }
 
@@ -385,7 +381,19 @@ html[dir="rtl"] .gt-link:hover svg { transform: translateX(-3px); }
 
 .gt-icon-badge--sm { inline-size: 38px; block-size: 38px; border-radius: 10px; }
 .gt-icon-badge--gold { background: var(--gt-gold-soft); color: var(--gt-gold-ink); }
-.gt-section--navy .gt-icon-badge { background: rgba(224, 169, 59, 0.14); color: var(--gt-gold); }
+.gt-section--navy .gt-icon-badge { background: rgba(255, 174, 20, 0.14); color: var(--gt-gold); }
+
+/* The logo's blades between a colour panel and a photo (Blade.jsx). */
+.gt-blade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gt-blade-blue { fill: var(--gt-primary); }
+.gt-blade-aqua { fill: var(--gt-aqua); }
+.gt-blade--under { display: none; }
+html[dir="rtl"] .gt-blade { transform: scaleX(-1); }
+
+@media (max-width: 900px) {
+  .gt-blade--side { display: none; }
+  .gt-blade--under { display: block; inset: auto 0 -1px; height: 38%; }
+}
 
 /* ---------- Grids ---------- */
 
@@ -425,7 +433,7 @@ html[dir="rtl"] .gt-link:hover svg { transform: translateX(-3px); }
 .gt-input:focus {
   outline: none;
   border-color: var(--gt-blue);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.2);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.2);
 }
 
 .gt-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
@@ -470,7 +478,7 @@ html[dir="rtl"] .gt-link:hover svg { transform: translateX(-3px); }
 .gt-segment-opt.is-active,
 .gt-check-chip.is-active {
   border-color: var(--gt-navy-900);
-  background: rgba(13, 35, 58, 0.04);
+  background: rgba(6, 44, 82, 0.04);
   box-shadow: inset 0 0 0 1px var(--gt-navy-900);
 }
 

@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import LandingShell from "../../components/site/LandingShell";
+import { HeroStage } from "../../components/PageHero";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata, getLocalizedHref } from "../../lib/siteConfig";
 import { whatsappHref } from "../../lib/shared";
 import { quoteTransfer } from "../../lib/transfers/transferQuote";
@@ -295,23 +296,23 @@ export default async function BatumiAirportTransferPage({ params }) {
   return (
     <LandingShell active="transfers" jsonLd={jsonLd}>
       <section className="landing-hero">
+        <HeroStage image="/adjara.jpg" />
         <div className="landing-hero-inner">
           <nav className="landing-breadcrumbs" aria-label="Breadcrumb">
             <Link href={getLocalizedHref("/", lang)}>{ui.home}</Link>
             <span className="sep">/</span>
             <span>{c.crumb}</span>
           </nav>
-          <div className="landing-badge">✈️ {c.badge}</div>
           <h1 className="landing-title">
             {c.heroTitle} <span>{c.heroHighlight}</span>
           </h1>
           <p className="landing-subtitle">{c.heroSubtitle}</p>
           <div className="landing-hero-actions">
             <Link href={bookHref} className="landing-btn-primary" prefetch={false}>
-              🗓️ {c.ctaBook}
+              {c.ctaBook}
             </Link>
             <a href="#rates-table" className="landing-btn-secondary">
-              📊 {c.ctaRates}
+              {c.ctaRates}
             </a>
           </div>
         </div>
@@ -319,14 +320,12 @@ export default async function BatumiAirportTransferPage({ params }) {
 
       <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.advantagesTag}</div>
           <h2 className="landing-section-title">{c.whyTitle}</h2>
           <p className="landing-section-desc">{c.whyDesc}</p>
         </div>
         <div className="landing-features-grid">
           {c.features.map((f) => (
             <div key={f.title} className="landing-feature-card">
-              <span className="landing-feature-icon" aria-hidden="true">{f.icon}</span>
               <h3>{f.title}</h3>
               <p>{f.desc}</p>
             </div>
@@ -334,9 +333,8 @@ export default async function BatumiAirportTransferPage({ params }) {
         </div>
       </section>
 
-      <section id="rates-table" className="landing-section" style={{ paddingTop: 0 }}>
+      <section id="rates-table" className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.pricingTag}</div>
           <h2 className="landing-section-title">{c.ratesTitle}</h2>
           <p className="landing-section-desc">{c.ratesDesc}</p>
         </div>
@@ -357,7 +355,7 @@ export default async function BatumiAirportTransferPage({ params }) {
               {rateRows.map((row) => (
                 <tr key={row.key}>
                   <td style={{ fontWeight: 700, color: "var(--gt-ink)" }}>
-                    📍 {row.href ? <Link href={row.href} prefetch={false}>{row.name}</Link> : row.name}
+                    {row.href ? <Link href={row.href} prefetch={false}>{row.name}</Link> : row.name}
                     <small style={{ display: "block", fontWeight: 500, color: "var(--gt-muted)", marginTop: "0.2rem" }}>
                       <span dir="ltr">{row.km} km</span> · {row.time}
                     </small>
@@ -372,15 +370,14 @@ export default async function BatumiAirportTransferPage({ params }) {
         </div>
       </section>
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.faqTag}</div>
           <h2 className="landing-section-title">{ui.faqTitle}</h2>
         </div>
         <div className="landing-faq-grid">
           {c.faqs.map((faq) => (
             <div key={faq.q} className="landing-faq-item">
-              <h3 className="landing-faq-q">❓ {faq.q}</h3>
+              <h3 className="landing-faq-q">{faq.q}</h3>
               <p className="landing-faq-a">{faq.a}</p>
             </div>
           ))}
@@ -391,10 +388,10 @@ export default async function BatumiAirportTransferPage({ params }) {
           <p>{c.ctaText}</p>
           <div className="landing-hero-actions">
             <Link href={bookHref} className="landing-btn-primary" prefetch={false}>
-              🗓️ {c.ctaBook}
+              {c.ctaBook}
             </Link>
             <a href={whatsappHref(c.waText)} target="_blank" rel="noopener noreferrer" className="landing-btn-secondary">
-              💬 {ui.whatsapp}
+              {ui.whatsapp}
             </a>
           </div>
         </div>

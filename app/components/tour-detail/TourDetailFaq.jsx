@@ -13,34 +13,30 @@ export default function TourDetailFaq({
   if (!tourFaqs || tourFaqs.length === 0) return null;
 
   return (
-    <section className="tdp-faq-section" id="faq">
-      <div className="container">
-        <div className="tdp-faq-header">
-          <span className="tdp-faq-eyebrow">{t("faq.eyebrow") || "ხშირი კითხვები"}</span>
-          <h2 className="tdp-faq-title">{t("faq.title") || "პასუხები ხშირად დასმულ კითხვებზე"}</h2>
-          <p className="tdp-faq-desc">{t("faq.desc") || "ყველაფერი, რაც მოგზაურობის დაგეგმვამდე უნდა იცოდეთ"}</p>
-          <div className="tdp-faq-gold-line"></div>
+    <section className="gt-section gt-section--white" id="faq" aria-labelledby="tour-faq-title">
+      <div className="gt-container tp-faq">
+        <div>
+          <h2 id="tour-faq-title" className="gt-h2">{t("faq.title")}</h2>
+          <p className="gt-lead">{t("faq.desc")}</p>
         </div>
 
-        <div className="tdp-faq-list">
+        <div className="tp-faq-list">
           {tourFaqs.map((faq, idx) => (
-            <div key={idx} className={`tdp-faq-item ${openFaqIndex === idx ? "open" : ""}`}>
+            <div key={idx} className={`tp-faq-item${openFaqIndex === idx ? " is-open" : ""}`}>
               <button
                 type="button"
-                className="tdp-faq-question"
+                className="tp-faq-question"
                 onClick={() => setOpenFaqIndex(openFaqIndex === idx ? null : idx)}
                 aria-expanded={openFaqIndex === idx}
                 aria-controls={`faq-answer-${idx}`}
               >
                 <span>{faq.q}</span>
-                <svg className="tdp-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg  width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M6 9l6 6 6-6" />
                 </svg>
               </button>
-              <div className="tdp-faq-answer" id={`faq-answer-${idx}`}>
-                <div className="tdp-faq-answer-inner">
-                  <p>{faq.a}</p>
-                </div>
+              <div className="tp-faq-answer" hidden={openFaqIndex !== idx} id={`faq-answer-${idx}`}>
+                <p>{faq.a}</p>
               </div>
             </div>
           ))}

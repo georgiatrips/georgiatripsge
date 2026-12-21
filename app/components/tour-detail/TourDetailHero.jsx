@@ -63,7 +63,7 @@ export default function TourDetailHero({
 
   return (
     <section className="tdp-hero3">
-      <div className="container tdp-hero3-head">
+      <div className="gt-container tdp-hero3-head">
         <nav className="tdp-hero3-crumbs" aria-label={t("tourDetail.crumbsTours")}>
           <Link href={getLocalizedHref("/", lang)}>{t("tourDetail.crumbsHome")}</Link>
           <span aria-hidden="true">/</span>
@@ -79,7 +79,7 @@ export default function TourDetailHero({
         <h1 className="tdp-hero3-title">{title}</h1>
       </div>
 
-      <div className="container">
+      <div className="gt-container">
         <div className={`tdp-hero3-gallery is-${shown.length}`}>
           {shown.map((src, index) => (
             <button
@@ -105,34 +105,34 @@ export default function TourDetailHero({
         </div>
       </div>
 
-      <div className="container">
-        <div className="tdp-hero2-panel">
-          <div className="tdp-hero2-facts">
-            <div className="tdp-hero2-fact">
-              <span className="fact-label">{t("tourDetail.duration")}</span>
-              <strong className="fact-value">{translateDuration(tour.duration, lang) || "—"}</strong>
+      <div className="gt-container">
+        <div className="tp-facts">
+          <dl className="tp-facts-list">
+            <div>
+              <dt>{t("tourDetail.duration")}</dt>
+              <dd>{translateDuration(tour.duration, lang) || "—"}</dd>
             </div>
-            <div className="tdp-hero2-fact">
-              <span className="fact-label">{t("tourDetail.destination")}</span>
-              <strong className="fact-value">{regionNames.length ? regionNames.join(" · ") : t("common.georgia")}</strong>
+            <div>
+              <dt>{t("tourDetail.destination")}</dt>
+              <dd>{regionNames.length ? regionNames.join(" · ") : t("common.georgia")}</dd>
             </div>
             {isFirestoreTour && (
-              <div className="tdp-hero2-fact">
-                <span className="fact-label">{t("tourDetail.group")}</span>
-                <strong className="fact-value">{`${configuredPeopleMin}-${groupMaxCap} ${t("tourDetail.peopleSuffix")}`}</strong>
-              </div>
+              <div>
+              <dt>{t("tourDetail.group")}</dt>
+              <dd>{`${configuredPeopleMin}-${groupMaxCap} ${t("tourDetail.peopleSuffix")}`}</dd>
+            </div>
             )}
             {(price || tour.priceGroup || tour.pricePrivate) && (
-              <div className="tdp-hero2-fact">
-                <span className="fact-label">{priceLabel ? `${t("tourDetail.price")} · ${priceLabel}` : t("tourDetail.price")}</span>
-                <strong className="fact-value accent">
+              <div>
+              <dt>{priceLabel ? `${t("tourDetail.price")} · ${priceLabel}` : t("tourDetail.price")}</dt>
+              <dd>
                   <TourPrice price={price || tour.priceGroup || tour.pricePrivate} lang={lang} variant="hero" />
-                </strong>
-              </div>
+                </dd>
+            </div>
             )}
-          </div>
+          </dl>
 
-          <button type="button" className="gt-btn gt-btn--cta gt-btn--lg tdp-hero2-cta" onClick={scrollToBooking}>
+          <button type="button" className="gt-btn gt-btn--cta gt-btn--lg" onClick={scrollToBooking}>
             {t("tourDetail.bookNow")}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="gt-flip-rtl">
               <path d="M5 12h14M13 6l6 6-6 6" />

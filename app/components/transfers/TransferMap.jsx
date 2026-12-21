@@ -25,9 +25,9 @@ const GEORGIA = { west: 39.8, south: 40.8, east: 46.9, north: 43.8 };
 const PAN_LIMIT = [[38.6, 40.2], [48.1, 44.4]];
 const inGeorgia = ({ lng, lat }) => lng >= GEORGIA.west && lng <= GEORGIA.east && lat >= GEORGIA.south && lat <= GEORGIA.north;
 
-const START_COLOR = "#3a9296"; // --gt-teal, like the "From" field dot
-const END_COLOR = "#e0a93b"; // --gt-gold, like the "To" field dot
-const ROUTE_COLOR = "#2a6592"; // --gt-primary
+const START_COLOR = "#0c7186"; // --gt-teal-700, like the "From" field dot
+const END_COLOR = "#ffae14"; // --gt-gold, like the "To" field dot
+const ROUTE_COLOR = "#1767ae"; // --gt-primary
 
 // Softer, warmer take on positron: tinted water and greenery.
 const PAINT = {
@@ -63,6 +63,8 @@ function pinElement(letter, color) {
   const el = document.createElement("div");
   el.className = "tf-map-pin";
   el.style.setProperty("--pin", color);
+  // White letters are unreadable on the amber pin.
+  if (color === END_COLOR) el.classList.add("tf-map-pin--end");
   el.innerHTML = `<span><b>${letter}</b></span>`;
   return el;
 }

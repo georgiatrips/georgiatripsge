@@ -1,20 +1,19 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "../../lib/i18n/LanguageContext";
 import { useCurrency } from "../../lib/currency/CurrencyContext";
 import { asLocalizedText } from "../../lib/toursShared";
 import { interpolate } from "../../lib/i18n/translateCore";
-import { PHONE_TEL, whatsappHref } from "../../lib/shared";
+import { PHONE_DISPLAY, PHONE_TEL, whatsappHref } from "../../lib/shared";
 import TourPrice from "../TourPrice";
 import DatePicker from "../DatePicker";
-import { LocationIcon, PhoneIcon, ShieldCheckIcon, WalletIcon, WhatsAppIcon } from "../Icons";
+import { GiftIcon, LocationIcon, PhoneIcon, ShieldCheckIcon, WalletIcon, WhatsAppIcon } from "../Icons";
 import { VEHICLES, VEHICLE_KEYS } from "../../lib/vehicles";
 import { firstBookableDate } from "../../lib/bookingLeadTime";
-
-const VEHICLE_ICONS = { sedan: "🚗", minivan: "🚐", jeep: "🚙", sprinter: "🚌" };
 
 export default function TourBookingSidebar({
   tour,
@@ -100,79 +99,39 @@ export default function TourBookingSidebar({
   ];
 
   return (
-    <aside className="tdp-sidebar-col" ref={bookingSidebarRef} id="mobile-booking-target">
-      <div className="tdp-sticky-card">
-        <div className="tdp-price-box">
-          <span className="price-header-label">{t("tourDetail.priceHeader")}</span>
-
-          <div className="price-cards-stack">
-            {hasGroupSupport && tour.priceGroup && (
-              <button
-                type="button"
-                className={`price-tier-card group${tourType === "group" ? " is-selected" : ""}${!hasGroupDates ? " is-unavailable" : ""}`}
-                onClick={() => handleTourTypeChange("group")}
-                disabled={!hasGroupDates}
-                aria-pressed={tourType === "group"}
-              >
-                <div className="tier-info">
-                  <strong>{t("tourDetail.groupTour")}</strong>
-                  <small>{hasGroupDates ? t("tourDetail.fixedSchedule") : t("tourDetail.notScheduled")}</small>
-                </div>
-                <div className="tier-amount">
-                  <TourPrice price={tour.priceGroup} lang={lang} variant="card" />
-                </div>
-              </button>
-            )}
-
-            {hasPrivateSupport && tour.pricePrivate && (
-              <button
-                type="button"
-                className={`price-tier-card private${tourType === "private" ? " is-selected" : ""}`}
-                onClick={() => handleTourTypeChange("private")}
-                aria-pressed={tourType === "private"}
-              >
-                <div className="tier-info">
-                  <strong>{t("tourDetail.privateTour")}</strong>
-                  <small>{t("tourDetail.onlyYourGroup")}</small>
-                </div>
-                <div className="tier-amount">
-                  <TourPrice price={tour.pricePrivate} lang={lang} variant="card" />
-                </div>
-              </button>
-            )}
-          </div>
-
-          <p className="tdp-pay-note">
-            <WalletIcon size={15} />
-            <span>{t("tourDetail.trustPay")}</span>
-          </p>
-        </div>
-
+    <aside className="tp-side" ref={bookingSidebarRef} id="mobile-booking-target">
+      <div className="tp-book">
         <form
-          className="tdp-booking-form"
+          className="tp-form"
           onSubmit={handleBookingSubmit}
           id="tour-booking-form"
           onFocusCapture={handleFormStart}
           onPointerDownCapture={handleFormStart}
           onInvalidCapture={handleFormInvalid}
         >
-          <h3>{t("tourDetail.onlineBooking")}</h3>
-          <p className="form-sub">{t("tourDetail.formSubtitle")}</p>
+          <h2>{t("tourDetail.onlineBooking")}</h2>
+          <p className="tp-form-sub">{t("tourDetail.formSubtitle")}</p>
 
-          <div className="tdp-form-group">
-            <span className="tdp-form-label" id="booking-type-label">{t("tourDetail.tourType")}</span>
-            <div className="tdp-tour-type-switch" role="radiogroup" aria-labelledby="booking-type-label">
+          {/* The price and the group / private choice are one control. */}
+          <div className="tp-field">
+            <span className="tp-label" id="booking-type-label">{t("tourDetail.tourType")}</span>
+            <div className="tp-types" role="radiogroup" aria-labelledby="booking-type-label">
               {hasGroupSupport && (
                 <button
                   type="button"
                   role="radio"
                   aria-checked={tourType === "group"}
-                  className={`tdp-type-option${tourType === "group" ? " is-active" : ""}${!hasGroupDates ? " is-disabled" : ""}`}
+                  className={`tp-option${tourType === "group" ? " is-active" : ""}`}
                   onClick={() => handleTourTypeChange("group")}
                   disabled={!hasGroupDates}
                 >
-                  <strong>{t("tourDetail.groupType")}</strong>
-                  <small>{groupUnitPrice ? `${format(groupUnitPrice, lang)}/${t("tourDetail.perPerson")}` : "—"}</small>
+                  <span className="tp-option-text">
+                    <strong>{t("tourDetail.groupTour")}</strong>
+                    <small>{hasGroupDates ? t("tourDetail.fixedSchedule") : t("tourDetail.notScheduled")}</small>
+                  </span>
+                  <span className="tp-option-price">
+                    {tour.priceGroup ? <TourPrice price={tour.priceGroup} lang={lang} variant="card" /> : "—"}
+                  </span>
                 </button>
               )}
               {hasPrivateSupport && (
@@ -180,21 +139,25 @@ export default function TourBookingSidebar({
                   type="button"
                   role="radio"
                   aria-checked={tourType === "private"}
-                  className={`tdp-type-option${tourType === "private" ? " is-active" : ""}`}
+                  className={`tp-option${tourType === "private" ? " is-active" : ""}`}
                   onClick={() => handleTourTypeChange("private")}
                 >
-                  <strong>{t("tourDetail.privateType")}</strong>
-                  <small>{privateTotalPrice ? `${format(privateTotalPrice, lang)} ${t("tourDetail.total")}` : t("tourDetail.byAgreement")}</small>
+                  <span className="tp-option-text">
+                    <strong>{t("tourDetail.privateTour")}</strong>
+                    <small>{t("tourDetail.onlyYourGroup")}</small>
+                  </span>
+                  <span className="tp-option-price">
+                    {tour.pricePrivate ? <TourPrice price={tour.pricePrivate} lang={lang} variant="card" /> : t("tourDetail.byAgreement")}
+                  </span>
                 </button>
               )}
             </div>
-            {hasGroupSupport && !hasGroupDates && <p className="tdp-no-group-note">{t("tourDetail.noScheduleDesc")}</p>}
           </div>
 
           {tourType === "private" && offeredVehicles.length > 0 && (
-            <div className="tdp-form-group">
-              <span className="tdp-form-label" id="booking-vehicle-label">{t("tourDetail.chooseVehicle")}</span>
-              <div className="tdp-vehicle-options" role="radiogroup" aria-labelledby="booking-vehicle-label">
+            <div className="tp-field">
+              <span className="tp-label" id="booking-vehicle-label">{t("tourDetail.chooseVehicle")}</span>
+              <div className="tp-types" role="radiogroup" aria-labelledby="booking-vehicle-label">
                 {offeredVehicles.map((key) => {
                   const capacity = VEHICLES[key].capacityPax;
                   const tooSmall = peopleCount > capacity;
@@ -204,17 +167,17 @@ export default function TourBookingSidebar({
                       type="button"
                       role="radio"
                       aria-checked={selectedVehicle === key}
-                      className={`tdp-vehicle-option${selectedVehicle === key ? " is-active" : ""}`}
+                      className={`tp-option tp-option--car${selectedVehicle === key ? " is-active" : ""}`}
                       onClick={() => setSelectedVehicle?.(key)}
                       disabled={tooSmall}
                       title={tooSmall ? interpolate(t("transfersPage.capacityPax"), { count: capacity }) : undefined}
                     >
-                      <span className="tdp-vehicle-icon" aria-hidden="true">{VEHICLE_ICONS[key]}</span>
-                      <span className="tdp-vehicle-text">
+                      <span className="tp-car"><Image src={VEHICLES[key].img} alt="" width={64} height={40} /></span>
+                      <span className="tp-option-text">
                         <strong>{vehicleName(key)}</strong>
                         <small>{interpolate(t("transfersPage.capacityPax"), { count: capacity })}</small>
                       </span>
-                      <span className="tdp-vehicle-price">{format(vehiclePrices[key], lang)}</span>
+                      <span className="tp-option-price">{format(vehiclePrices[key], lang)}</span>
                     </button>
                   );
                 })}
@@ -222,7 +185,7 @@ export default function TourBookingSidebar({
             </div>
           )}
 
-          <div className="tdp-form-group">
+          <div className="tp-field">
             <label htmlFor="booking-date">{t("tourDetail.departureDate")}</label>
             <DatePicker
               id="booking-date"
@@ -238,15 +201,15 @@ export default function TourBookingSidebar({
               highlightLabel={t("datePicker.groupDeparture")}
               anyDayLabel={tourType === "private" ? t("datePicker.anyDay") : undefined}
             />
-            {tourType === "private" && <p className="tdp-type-hint">{t("tourDetail.privateDateHint")}</p>}
+            {tourType === "private" && <p className="tp-hint">{t("tourDetail.privateDateHint")}</p>}
             {dateError && (
-              <p role="alert" style={{ color: "#b42318", fontSize: "0.84rem", marginTop: "0.35rem", fontWeight: 600 }}>
+              <p role="alert" className="tp-error">
                 {dateError}
               </p>
             )}
           </div>
 
-          <div className="tdp-form-group">
+          <div className="tp-field">
             <label htmlFor="booking-people">{t("tourDetail.peopleCount")}</label>
             <input
               id="booking-people"
@@ -265,13 +228,13 @@ export default function TourBookingSidebar({
               required
             />
             {tourType === "group" && freeSeatsForSelected != null && (
-              <p className="tdp-type-hint">
+              <p className="tp-hint">
                 {interpolate(t("tourDetail.groupSeatsHint"), { seats: freeSeatsForSelected, max: peopleMax })}
               </p>
             )}
           </div>
 
-          <div className="tdp-form-group">
+          <div className="tp-field">
             <label htmlFor="booking-phone">{t("tourDetail.phoneLabel")}</label>
             <input
               id="booking-phone"
@@ -286,21 +249,20 @@ export default function TourBookingSidebar({
               }}
               aria-invalid={phoneError ? "true" : undefined}
               aria-describedby={phoneError ? "booking-phone-error" : undefined}
-              style={phoneError ? { borderColor: "#b42318", boxShadow: "0 0 0 3px rgba(180, 35, 24, 0.18)" } : undefined}
               required
             />
             {phoneError && (
-              <p id="booking-phone-error" role="alert" style={{ color: "#b42318", fontSize: "0.84rem", marginTop: "0.35rem", fontWeight: 600 }}>
+              <p id="booking-phone-error" role="alert" className="tp-error">
                 {phoneError}
               </p>
             )}
           </div>
 
-          <div className="tdp-form-group">
+          <div className="tp-field">
             {/* Optional, so it comes after the fields a booking needs: the server
                 books it as "Guest" and the team confirms by phone. */}
             <label htmlFor="booking-name">
-              {t("tourDetail.yourName")} <span className="tdp-optional">{t("tourDetail.nameOptional")}</span>
+              {t("tourDetail.yourName")} <span className="tp-optional">{t("tourDetail.nameOptional")}</span>
             </label>
             <input
               id="booking-name"
@@ -316,37 +278,37 @@ export default function TourBookingSidebar({
               empty code field, left to look for a code and got "sign in" back;
               now they get the way to the discount instead. */}
           {!user && !appliedCoupon ? (
-            <Link href={loginHref} className="tdp-coupon-guest">
-              <span aria-hidden="true">🎁</span>
+            <Link href={loginHref} className="tp-guest">
+              <GiftIcon size={18} />
               <span>{t("tourDetail.guestCoupon")}</span>
             </Link>
           ) : (
           <details
-            className="tdp-more-options"
+            className="tp-more"
             open={couponOpen || Boolean(appliedCoupon || couponError || couponCodeInput)}
             onToggle={(e) => setCouponOpen(e.currentTarget.open)}
           >
             <summary>
               {t("bookingCoupon.title")}
-              {appliedCoupon && <span className="tdp-coupon-active-badge"> ✓ {appliedCoupon.discount || 10}% OFF</span>}
+              {appliedCoupon && <span className="tp-coupon-tag"> ✓ {appliedCoupon.discount || 10}% OFF</span>}
             </summary>
-          <div className="tdp-coupon-section">
+          <div className="tp-coupon">
 
             {appliedCoupon ? (
-              <div className="tdp-coupon-applied-box">
-                <div className="tdp-coupon-applied-info">
-                  <span className="tdp-coupon-applied-code">{appliedCoupon.code}</span>
-                  <span className="tdp-coupon-applied-desc">
+              <div className="tp-coupon-on">
+                <div className="tp-coupon-info">
+                  <span className="tp-coupon-code">{appliedCoupon.code}</span>
+                  <span className="tp-coupon-desc">
                     {t("bookingCoupon.discountApplied")} (-{format(discountAmount, lang)})
                   </span>
                 </div>
-                <button type="button" className="tdp-coupon-remove-btn" onClick={handleRemoveCoupon}>
+                <button type="button" className="tp-coupon-btn" onClick={handleRemoveCoupon}>
                   {t("bookingCoupon.remove")}
                 </button>
               </div>
             ) : (
-              <div className="tdp-coupon-input-wrap">
-                <div className="tdp-coupon-input-row">
+              <div className="tp-coupon-wrap">
+                <div className="tp-coupon-row">
                   <input
                     id="booking-coupon"
                     type="text"
@@ -362,32 +324,32 @@ export default function TourBookingSidebar({
                         handleApplyCoupon();
                       }
                     }}
-                    className="tdp-coupon-input"
+                    className="tp-coupon-input"
                   />
-                  <button type="button" className="tdp-coupon-apply-btn" onClick={() => handleApplyCoupon()}>
+                  <button type="button" className="tp-coupon-btn" onClick={() => handleApplyCoupon()}>
                     {t("bookingCoupon.applyBtn")}
                   </button>
                 </div>
 
                 {user && (
-                  <button type="button" className="tdp-coupon-quick-apply" onClick={() => handleApplyCoupon("WELCOME10")}>
+                  <button type="button" className="tp-coupon-quick" onClick={() => handleApplyCoupon("WELCOME10")}>
                     <span>{t("bookingCoupon.useMyWelcome")}</span>
-                    <span className="tdp-quick-apply-tag">{t("bookingCoupon.apply")}</span>
+                    <span className="tp-coupon-tag">{t("bookingCoupon.apply")}</span>
                   </button>
                 )}
 
-                {couponError && <p className="tdp-coupon-err-msg" role="alert">{couponError}</p>}
-                {couponSuccess && <p className="tdp-coupon-success-msg">{couponSuccess}</p>}
+                {couponError && <p className="tp-error" role="alert">{couponError}</p>}
+                {couponSuccess && <p className="tp-ok">{couponSuccess}</p>}
               </div>
             )}
           </div>
           </details>
           )}
 
-          <details className="tdp-more-options" open={showMore} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
+          <details className="tp-more" open={showMore} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
             <summary>{t("tourDetail.moreOptions")}</summary>
 
-            <div className="tdp-form-group">
+            <div className="tp-field">
               <label htmlFor="booking-contact">{t("tourDetail.preferredContact")}</label>
               <select id="booking-contact" value={messengerPref} onChange={(e) => setMessengerPref(e.target.value)}>
                 <option value="WhatsApp">WhatsApp</option>
@@ -397,7 +359,7 @@ export default function TourBookingSidebar({
               </select>
             </div>
 
-            <div className="tdp-form-group">
+            <div className="tp-field">
               <label htmlFor="booking-notes">{t("tourDetail.notesLabel")}</label>
               <textarea
                 id="booking-notes"
@@ -410,8 +372,8 @@ export default function TourBookingSidebar({
           </details>
 
           {baseTotalPrice > 0 && (
-            <div className="tdp-total-price-row">
-              <div className="total-price-label">
+            <div className="tp-total">
+              <div className="tp-total-label">
                 <span>{t("tourDetail.totalCost")}</span>
                 <small>
                   {tourType === "group"
@@ -421,21 +383,21 @@ export default function TourBookingSidebar({
                       : t("tourDetail.privatePriceCalc")}
                 </small>
               </div>
-              <div className="total-price-values">
+              <div className="tp-total-values">
                 {appliedCoupon && discountAmount > 0 ? (
-                  <div className="tdp-discounted-price-box">
-                    <span className="tdp-old-price">{format(baseTotalPrice, lang)}</span>
-                    <span className="tdp-discount-tag">-{appliedCoupon.discount || 10}%</span>
-                    <strong className="total-price-amount">{format(totalPrice, lang)}</strong>
+                  <div className="tp-total-off">
+                    <span className="tp-total-old">{format(baseTotalPrice, lang)}</span>
+                    <span className="tp-coupon-tag">-{appliedCoupon.discount || 10}%</span>
+                    <strong className="tp-total-amount">{format(totalPrice, lang)}</strong>
                   </div>
                 ) : (
-                  <strong className="total-price-amount">{format(totalPrice, lang)}</strong>
+                  <strong className="tp-total-amount">{format(totalPrice, lang)}</strong>
                 )}
               </div>
             </div>
           )}
 
-          <button type="submit" className="btn-tdp-submit" disabled={bookingSubmitting} aria-busy={bookingSubmitting || undefined}>
+          <button type="submit" className="gt-btn gt-btn--cta gt-btn--lg gt-btn--block tp-submit" disabled={bookingSubmitting} aria-busy={bookingSubmitting || undefined}>
             <span>
               {bookingSubmitting ? t("tourDetail.sending") : `${t("tourDetail.bookNow")}${totalPrice > 0 ? ` — ${format(totalPrice, lang)}` : ""}`}
             </span>
@@ -445,7 +407,7 @@ export default function TourBookingSidebar({
             href={whatsappHref(waBookingText)}
             target="_blank"
             rel="noopener noreferrer"
-            className="tdp-wa-book"
+            className="gt-btn gt-btn--outline gt-btn--block tp-wa"
             onClick={onWhatsappBooking}
           >
             <WhatsAppIcon size={18} />
@@ -453,51 +415,37 @@ export default function TourBookingSidebar({
           </a>
 
           {bookingError && (
-            <div className="tdp-booking-error" role="alert">
+            <div className="tp-failed" role="alert">
               <strong>{t("tourDetail.bookingFailedTitle")}</strong>
               <p>{t("tourDetail.bookingFailedText")}</p>
-              <a href={whatsappHref(bookingError)} target="_blank" rel="noopener noreferrer" className="gt-btn gt-btn--block tdp-booking-error-wa">
+              <a href={whatsappHref(bookingError)} target="_blank" rel="noopener noreferrer" className="gt-btn gt-btn--block gt-btn--wa">
                 <WhatsAppIcon size={18} />
                 {t("tourDetail.sendOnWhatsapp")}
               </a>
             </div>
           )}
 
-          <ul className="tdp-trust-list">
+          <ul className="tp-trust">
             {trustItems.map((item) => (
               <li key={item.key}>
-                <span className="tdp-trust-icon">{item.icon}</span>
+                {item.icon}
                 <span>{item.text}</span>
               </li>
             ))}
           </ul>
         </form>
 
-        <div className="tdp-direct-contacts">
-          <p>{t("tourDetail.contactDirectly")}</p>
-          <div className="contacts-btns-row">
-            <a
-              href={whatsappHref(interpolate(t("tourCard.waMessage"), { title: tourTitle }))}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="contact-btn wa"
-            >
-              <WhatsAppIcon size={17} />
-              <span>WhatsApp</span>
-            </a>
-            <a href={`tel:${PHONE_TEL}`} className="contact-btn phone">
-              <PhoneIcon size={16} />
-              <span>{String(t("tourDetail.callNow")).replace(/^📞\s*/, "")}</span>
-            </a>
-          </div>
-        </div>
+        <a href={`tel:${PHONE_TEL}`} className="gt-link tp-call">
+          <PhoneIcon size={17} />
+          <span dir="ltr">{PHONE_DISPLAY}</span>
+        </a>
       </div>
 
-      {/* Desktop only (tour-hero.css): follows the reader once the form has scrolled away. */}
-      <div className="tdp-book-summary">
-        <p className="tdp-book-summary-title">{tourTitle}</p>
+      {/* Desktop only (tour-page.css): follows the reader once the form has scrolled away. */}
+      <div className="tp-summary">
+        <p className="tp-summary-title">{tourTitle}</p>
         {(tour.priceGroup || tour.pricePrivate) && (
-          <div className="tdp-book-summary-price">
+          <div className="tp-summary-price">
             <small>{tourType === "private" ? t("tourCard.privateLabel") : t("tourCard.perPersonGroup")}</small>
             <TourPrice
               price={tourType === "private" ? tour.pricePrivate || tour.priceGroup : tour.priceGroup || tour.pricePrivate}

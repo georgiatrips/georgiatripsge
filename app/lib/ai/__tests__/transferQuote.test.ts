@@ -32,7 +32,7 @@ test("quote: the owner's \"same as\" routes and the seasonal extra routes are fi
   const g = quoteTransfer(id("kutaisi_airport"), id("gudauri"), { date: "2027-07-01" });
   assert.equal(g?.kind, "fixed");
   assert.equal(fares(g).sprinter, 1000);
-  assert.deepEqual(fares(quoteTransfer(id("tbilisi_city"), id("sighnaghi"))), { sedan: 300, minivan: 400, jeep: 500, sprinter: 700 });
+  assert.deepEqual(fares(quoteTransfer(id("tbilisi_city"), id("sighnaghi"))), { sedan: 300, minivan: 400, jeep: 400, sprinter: 700 });
 });
 
 test("quote: an unlisted route is estimated from the list, in line with nearby listed prices", () => {

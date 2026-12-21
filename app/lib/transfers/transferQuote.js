@@ -6,16 +6,17 @@
  *   1. A route in the price list (either direction): its fixed price.
  *      Both ends are "snapped" to the list's places, so a hotel in Batumi
  *      counts as Batumi.
- *   2. Inside Batumi (the owner's city radius, else about 15 km): the city price. From Batumi
- *      Airport to a place in the Batumi zone outside the city: the airport
- *      price + 10% (questionnaire C01).
- *   3. Areas the assistant never prices (Tusheti, Khevsureti…) or does not
+ *   2. Inside Batumi: the city price.
+ *   3. An airport counts as its city, as in the owner's answers ("Tbilisi:
+ *      the same as Tbilisi Airport"): Batumi Airport → Mestia costs the same
+ *      as Batumi → Mestia.
+ *   4. Areas the assistant never prices (Tusheti, Khevsureti…) or does not
  *      serve (Abkhazia, Tskhinvali): no price, the team answers.
- *   4. Anything else: an ESTIMATE drawn from the owner's own route prices —
- *      a price-vs-distance curve fitted to the listed routes for each vehicle
- *      (longer trips cost less per km, as in the list), plus the owner's road
- *      coefficients (mountain roads) and rounded to 10 ₾. Shown as "~", and
- *      the team confirms it.
+ *   5. Anything else: an ESTIMATE anchored to the listed routes nearest to
+ *      it (estimateFares below): the listed price, scaled by the difference
+ *      in distance. The nearer the listed route, the more it decides. It
+ *      never costs more than a listed route that covers the whole trip, nor
+ *      less than a listed route it covers itself.
  *
  * Prices are by season (./seasonalPrices.js): the season of the trip date,
  * or of today. The owner edits them in the admin panel; the estimates follow.
@@ -40,13 +41,13 @@ const SNAP_KM = {
 const DEFAULT_SNAP_KM = 5;
 const BATUMI_ZONE_KM = 15;
 
-// Owner's road coefficients (questionnaire SED22): mountain asphalt +15%,
-// dirt +30%. Boxes are rough on purpose; the team confirms every estimate.
+// Mountain roads: a km there costs more. How much more comes from the price
+// list itself: its mountain routes (Mestia) against the others (priceCurves).
 const TERRAIN = [
-  { name: "Svaneti", pct: 15, box: [42.78, 41.95, 43.3, 43.3] },
-  { name: "Racha", pct: 15, box: [42.45, 43.1, 42.8, 43.95] },
-  { name: "Upper Adjara (Khulo, Goderdzi)", pct: 30, box: [41.52, 42.2, 41.78, 42.62] },
-  { name: "Javakheti (Vardzia)", pct: 30, box: [41.15, 43.1, 41.5, 44.0] },
+  { name: "Svaneti", box: [42.78, 41.95, 43.3, 43.3] },
+  { name: "Racha", box: [42.45, 43.1, 42.8, 43.95] },
+  { name: "Upper Adjara (Khulo, Goderdzi)", box: [41.52, 42.2, 41.78, 42.62] },
+  { name: "Javakheti (Vardzia)", box: [41.15, 43.1, 41.5, 44.0] },
 ];
 // [minLat, minLng, maxLat, maxLng]
 const OPERATOR_ONLY = [
@@ -69,6 +70,8 @@ function km(a, b) {
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
+// Estimates are rounded the way the owner writes prices: 10s up to 200, then 50s.
+const roundPrice = (n) => (n < 200 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50);
 const round10 = (n) => Math.round(n / 10) * 10;
 
 // The listed route between two places in one season's prices (either
@@ -85,6 +88,18 @@ function routeForPair(P, idA, idB) {
     if ((r.from === idA && r.to === idB) || (r.from === idB && r.to === idA)) return { slug: null, fares: { ...r.fares, note: r.note } };
   }
   return null;
+}
+
+const CITY_OF_AIRPORT = { batumi_airport: "batumi_city", tbilisi_airport: "tbilisi_city", kutaisi_airport: "kutaisi_city" };
+const AIRPORT_OF_CITY = Object.fromEntries(Object.entries(CITY_OF_AIRPORT).map(([a, c]) => [c, a]));
+const twinOf = (id) => CITY_OF_AIRPORT[id] || AIRPORT_OF_CITY[id] || null;
+
+// The listed route of a pair where an airport and its city are one place.
+function routeForTwins(P, idA, idB) {
+  const ta = twinOf(idA);
+  const tb = twinOf(idB);
+  if (ta === idB) return null; // the airport ↔ its own city
+  return (ta && routeForPair(P, ta, idB)) || (tb && routeForPair(P, idA, tb)) || (ta && tb && routeForPair(P, ta, tb)) || null;
 }
 
 /** The listed place a point counts as, or null. */
@@ -125,25 +140,31 @@ function withMinimum(fares, rules) {
   return out;
 }
 
-// price ≈ a × km^b per vehicle, fitted (least squares on logs) to the listed
-// routes of a season, with their road distances from the calculator's table.
+// Every listed route of a season with its road distance.
+const listedCache = new WeakMap();
+function listedRoutes(P) {
+  if (listedCache.has(P)) return listedCache.get(P);
+  const out = [];
+  for (const r of [...ROUTE_PAGES.map((x) => ({ from: x.from, to: x.to, fares: P.routes[x.slug] })), ...P.custom]) {
+    const a = LOCATION_BY_ID[r.from];
+    const b = LOCATION_BY_ID[r.to];
+    const km = a && b ? estimateRouteDistance(a, b)?.distanceKm : null;
+    if (km > 0 && hasAnyFare(r.fares)) out.push({ a, b, km, fares: r.fares, mountain: terrainFor(a, b).length > 0 });
+  }
+  listedCache.set(P, out);
+  return out;
+}
+
+// How the price grows with distance: price ≈ a × km^b per vehicle, fitted
+// (least squares on logs) to the listed routes of a season. The mountain
+// routes are left out of the fit; `mountain` is how much above it they are.
 const curvesCache = new WeakMap();
 export function priceCurves(P = pricesForSeason(seasonOf())) {
   if (curvesCache.has(P)) return curvesCache.get(P);
   const curves = {};
-  const listed = [
-    ...ROUTE_PAGES.map((r) => ({ from: r.from, to: r.to, fares: P.routes[r.slug] })),
-    ...P.custom,
-  ];
   for (const v of QUOTE_VEHICLE_KEYS) {
-    const pts = [];
-    for (const r of listed) {
-      const price = r.fares?.[v];
-      const a = LOCATION_BY_ID[r.from];
-      const b = LOCATION_BY_ID[r.to];
-      const dist = a && b ? estimateRouteDistance(a, b) : null;
-      if (price > 0 && dist?.distanceKm > 0) pts.push([Math.log(dist.distanceKm), Math.log(price)]);
-    }
+    const priced = listedRoutes(P).filter((r) => r.fares[v] > 0);
+    const pts = priced.filter((r) => !r.mountain).map((r) => [Math.log(r.km), Math.log(r.fares[v])]);
     const n = pts.length;
     if (n < 2) {
       curves[v] = null;
@@ -158,23 +179,85 @@ export function priceCurves(P = pricesForSeason(seasonOf())) {
       sxx += (x - mx) ** 2;
     }
     const b = sxx ? sxy / sxx : 1;
-    curves[v] = { a: Math.exp(my - b * mx), b };
+    const a = Math.exp(my - b * mx);
+    const over = priced.filter((r) => r.mountain).map((r) => Math.log(r.fares[v] / (a * r.km ** b)));
+    const mountain = over.length ? Math.exp(over.reduce((s, x) => s + x, 0) / over.length) : 1;
+    curves[v] = { a, b, mountain: Math.min(1.5, Math.max(1, mountain)) };
   }
   curvesCache.set(P, curves);
   return curves;
 }
 
-function terrainFor(a, b) {
-  let pct = 0;
-  const names = [];
-  for (const t of TERRAIN) {
-    if (inBox(a, t.box) || inBox(b, t.box)) {
-      if (t.pct > pct) pct = t.pct;
-      names.push(t.name);
+// How far (relative to the trip) the plain distance curve stands as an
+// anchor: listed routes further off than this hardly count.
+const AIRPORT_AS_CITY_KM = 40;
+const CURVE_FARNESS = 0.6;
+// Slack for "this trip is a part of that route" (road distances are rough).
+const PART_SLACK = 1.05;
+
+/**
+ * The price of a trip that is not listed, from the listed routes near it.
+ *
+ * Each listed route X → Y offers its price × curve(trip) / curve(X → Y). Its
+ * weight falls with the detour between the two trips (A–X plus B–Y, relative
+ * to their length). Then the bounds: at most the price of a listed route
+ * that contains the trip, at least the price of one the trip contains.
+ */
+function estimateFares(P, a, b, km) {
+  const curves = priceCurves(P);
+  const mountain = terrainFor(a, b).length > 0;
+  const legCache = new Map();
+  const leg = (p, tag, loc) => {
+    if (p.id === loc.id) return 0;
+    const key = `${tag}|${loc.id}`;
+    if (!legCache.has(key)) legCache.set(key, twinOf(p.id) === loc.id ? 0 : estimateRouteDistance(p, loc).distanceKm);
+    return legCache.get(key);
+  };
+  const near = listedRoutes(P).map((r) => {
+    const straight = leg(a, "a", r.a) + leg(b, "b", r.b);
+    const crossed = leg(a, "a", r.b) + leg(b, "b", r.a);
+    const detour = Math.min(straight, crossed);
+    const far = detour / Math.max(km, r.km);
+    return {
+      ...r,
+      weight: 1 / (0.03 + far) ** 3,
+      contains: detour + km <= r.km * PART_SLACK,
+      contained: detour + r.km <= km * PART_SLACK,
+    };
+  });
+  const fares = {};
+  for (const v of QUOTE_VEHICLE_KEYS) {
+    const c = curves[v];
+    if (!c) {
+      fares[v] = null;
+      continue;
     }
+    const curve = (d, m) => c.a * d ** c.b * (m ? c.mountain : 1);
+    const here = curve(km, mountain);
+    let w = 1 / (0.03 + CURVE_FARNESS) ** 3;
+    let sum = w * Math.log(here);
+    let lo = P.city[v] || 0;
+    let hi = Infinity;
+    for (const r of near) {
+      const f = r.fares[v];
+      if (!(f > 0)) continue;
+      sum += r.weight * Math.log((f * here) / curve(r.km, r.mountain));
+      w += r.weight;
+      if (r.contains) hi = Math.min(hi, f);
+      if (r.contained) lo = Math.max(lo, f);
+    }
+    fares[v] = roundPrice(Math.max(lo, Math.min(hi, Math.exp(sum / w))));
   }
-  return { pct, names };
+  // A bigger vehicle never costs less.
+  const max = (x, y) => (x == null ? null : Math.max(x, y ?? 0));
+  fares.minivan = max(fares.minivan, fares.sedan);
+  fares.jeep = max(fares.jeep, fares.minivan);
+  fares.sprinter = max(fares.sprinter, fares.jeep);
+  return fares;
 }
+
+// The mountain areas a trip starts or ends in.
+const terrainFor = (a, b) => TERRAIN.filter((t) => inBox(a, t.box) || inBox(b, t.box)).map((t) => t.name);
 
 const areaOf = (list, a, b) => list.find((z) => inBox(a, z.box) || inBox(b, z.box))?.name || null;
 
@@ -193,7 +276,7 @@ const pointOf = (p) => {
  *
  * Returns { kind, fares: { sedan, minivan, jeep, sprinter }, minivan7,
  * slug, area, terrain, distanceKm } where kind is
- *   "fixed"      — the owner's listed price (or its +10% zone rule),
+ *   "fixed"      — the owner's listed price (or its airport's / city's),
  *   "estimate"   — drawn from the list, approximate, the team confirms,
  *   "operator"   — the team gives the price (area in `area`),
  *   "not_served" — no transfers there.
@@ -228,7 +311,7 @@ function quoteWith(P, from, to, distanceKm) {
   const inZone = (p) => km(p, batumi) <= zoneKm;
 
   if (idA && idB && idA !== idB) {
-    const route = routeForPair(P, idA, idB);
+    const route = routeForPair(P, idA, idB) || routeForTwins(P, idA, idB);
     if (route) {
       const p = route.fares;
       const fares = {};
@@ -237,7 +320,7 @@ function quoteWith(P, from, to, distanceKm) {
     }
   }
 
-  // Inside Batumi, and Batumi Airport ↔ the Batumi zone outside the city.
+  // Inside Batumi.
   const cityA = idA === "batumi_city" || (!idA && inZone(a));
   const cityB = idB === "batumi_city" || (!idB && inZone(b));
   if (cityA && cityB && hasAnyFare(P.city)) {
@@ -245,15 +328,6 @@ function quoteWith(P, from, to, distanceKm) {
     for (const v of QUOTE_VEHICLE_KEYS) fares[v] = P.city[v] ?? null;
     return { kind: "fixed", fares, minivan7: null, slug: null, area: "Batumi", terrain: [], distanceKm };
   }
-  const airportZone = (idA === "batumi_airport" && !idB && inZone(b)) || (idB === "batumi_airport" && !idA && inZone(a));
-  const zoneBase = P.routes["batumi-airport-to-batumi"];
-  if (airportZone && hasAnyFare(zoneBase)) {
-    const p = zoneBase;
-    const fares = {};
-    for (const v of QUOTE_VEHICLE_KEYS) fares[v] = p[v] != null ? round10(p[v] * 1.1) : null;
-    return { kind: "fixed", fares, minivan7: p.minivan7 != null ? round10(p.minivan7 * 1.1) : null, slug: null, area: "Batumi zone (+10%)", terrain: [], distanceKm };
-  }
-
   // Outside a listed place: its route price + the km beyond the edge (R02).
   const rate = P.rules?.outsideKmRate;
   if (rate && (!idA || !idB)) {
@@ -274,20 +348,22 @@ function quoteWith(P, from, to, distanceKm) {
   // Points off the list get their own ids: estimateRouteDistance reads two
   // equal ids as "the same place".
   const asLoc = (id, p) => (id ? LOCATION_BY_ID[id] : { ...p, id: `pt:${p.lat},${p.lng}` });
-  const dist = distanceKm ?? estimateRouteDistance(asLoc(idA, a), asLoc(idB, b))?.distanceKm;
+  let locA = asLoc(idA, a);
+  let locB = asLoc(idB, b);
+  const dist = distanceKm ?? estimateRouteDistance(locA, locB)?.distanceKm;
   if (!(dist > 0)) return null;
-  const terrain = terrainFor(a, b);
-  const c = priceCurves(P);
-  const fares = {};
-  for (const v of QUOTE_VEHICLE_KEYS) {
-    if (!c[v]) {
-      fares[v] = null;
-      continue;
-    }
-    const raw = c[v].a * dist ** c[v].b * (1 + terrain.pct / 100);
-    fares[v] = Math.max(P.city[v] || 0, round10(raw));
+  // An airport counts as its city here too, except on short local trips.
+  let pricedKm = dist;
+  if (dist > AIRPORT_AS_CITY_KM) {
+    const cityA = LOCATION_BY_ID[CITY_OF_AIRPORT[idA]] || locA;
+    const cityB = LOCATION_BY_ID[CITY_OF_AIRPORT[idB]] || locB;
+    pricedKm += estimateRouteDistance(cityA, cityB).distanceKm - estimateRouteDistance(locA, locB).distanceKm;
+    locA = cityA;
+    locB = cityB;
   }
-  return { kind: "estimate", fares: withMinimum(fares, P.rules), minivan7: null, slug: null, area: null, terrain: terrain.names, distanceKm: dist };
+  const terrain = terrainFor(a, b);
+  const fares = estimateFares(P, locA, locB, pricedKm);
+  return { kind: "estimate", fares: withMinimum(fares, P.rules), minivan7: null, slug: null, area: null, terrain, distanceKm: dist };
 }
 
 /**

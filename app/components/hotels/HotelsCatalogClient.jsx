@@ -91,7 +91,6 @@ export default function HotelsCatalogClient({ initialHotels = [] }) {
       <Navbar active="hotels" />
 
       <PageHero
-        kicker={t("hotelsPage.kicker")}
         title={t("hotelsPage.title")}
         subtitle={t("hotelsPage.subtitle")}
         image="/villa.webp"

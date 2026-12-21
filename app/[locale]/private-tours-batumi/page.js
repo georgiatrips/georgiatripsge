@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import LandingShell from "../../components/site/LandingShell";
+import { HeroStage } from "../../components/PageHero";
 import TourGrid from "../../components/site/TourGrid";
 import { getCachedTours, getCachedPlaces } from "../../lib/server/cachedData";
 import { toTourViews } from "../../lib/tourView";
@@ -282,21 +283,21 @@ export default async function PrivateToursBatumiPage({ params }) {
   return (
     <LandingShell active="tours" jsonLd={jsonLd}>
       <section className="landing-hero">
+        <HeroStage image="/gudauri.webp" />
         <div className="landing-hero-inner">
           <nav className="landing-breadcrumbs" aria-label="Breadcrumb">
             <Link href={getLocalizedHref("/", lang)}>{ui.home}</Link>
             <span className="sep">/</span>
             <span>{c.crumb}</span>
           </nav>
-          <div className="landing-badge">👑 {c.badge}</div>
           <h1 className="landing-title">
             {c.heroTitle} <span>{c.heroHighlight}</span>
           </h1>
           <p className="landing-subtitle">{c.heroSubtitle}</p>
           <div className="landing-hero-actions">
-            <a href="#private-tours-list" className="landing-btn-primary">⭐ {c.ctaExplore}</a>
+            <a href="#private-tours-list" className="landing-btn-primary">{c.ctaExplore}</a>
             <a href={whatsappHref(c.waText)} target="_blank" rel="noopener noreferrer" className="landing-btn-secondary">
-              ✏️ {c.ctaCustom}
+              {c.ctaCustom}
             </a>
           </div>
         </div>
@@ -304,14 +305,12 @@ export default async function PrivateToursBatumiPage({ params }) {
 
       <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.advantagesTag}</div>
           <h2 className="landing-section-title">{c.benefitsTitle}</h2>
           <p className="landing-section-desc">{c.benefitsDesc}</p>
         </div>
         <div className="landing-features-grid">
           {c.features.map((f) => (
             <div key={f.title} className="landing-feature-card">
-              <span className="landing-feature-icon" aria-hidden="true">{f.icon}</span>
               <h3>{f.title}</h3>
               <p>{f.desc}</p>
             </div>
@@ -319,22 +318,19 @@ export default async function PrivateToursBatumiPage({ params }) {
         </div>
       </section>
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.fleetTag}</div>
           <h2 className="landing-section-title">{c.fleetTitle}</h2>
           <p className="landing-section-desc">{c.fleetDesc}</p>
         </div>
         <div className="landing-features-grid">
           {VEHICLE_KEYS.map((key) => (
             <div key={key} className="landing-feature-card">
-              <div style={{ position: "relative", height: 120, marginBottom: "1rem" }}>
+              <div className="landing-car">
                 <Image src={VEHICLES[key].img} alt={c.fleet[key].name} fill sizes="280px" style={{ objectFit: "contain" }} />
               </div>
-              <div style={{ color: "var(--gt-primary)", fontWeight: 700, fontSize: "0.85rem", marginBottom: "0.25rem" }}>
-                {c.passengers(VEHICLES[key].capacityPax)}
-              </div>
               <h3>{c.fleet[key].name}</h3>
+              <p className="landing-car-seats">{c.passengers(VEHICLES[key].capacityPax)}</p>
               <p>{c.fleet[key].desc}</p>
             </div>
           ))}
@@ -342,9 +338,8 @@ export default async function PrivateToursBatumiPage({ params }) {
       </section>
 
       {privateTours.length > 0 && (
-        <section id="private-tours-list" className="landing-section" style={{ paddingTop: 0 }}>
+        <section id="private-tours-list" className="landing-section">
           <div className="landing-section-header">
-            <div className="landing-section-tag">{ui.featuredTag}</div>
             <h2 className="landing-section-title">{c.toursTitle}</h2>
             <p className="landing-section-desc">{c.toursDesc}</p>
           </div>
@@ -352,15 +347,14 @@ export default async function PrivateToursBatumiPage({ params }) {
         </section>
       )}
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.faqTag}</div>
           <h2 className="landing-section-title">{ui.faqTitle}</h2>
         </div>
         <div className="landing-faq-grid">
           {c.faqs.map((faq) => (
             <div key={faq.q} className="landing-faq-item">
-              <h3 className="landing-faq-q">❓ {faq.q}</h3>
+              <h3 className="landing-faq-q">{faq.q}</h3>
               <p className="landing-faq-a">{faq.a}</p>
             </div>
           ))}
@@ -370,7 +364,7 @@ export default async function PrivateToursBatumiPage({ params }) {
           <h2>{c.ctaTitle}</h2>
           <p>{c.ctaText}</p>
           <a href={whatsappHref(c.waText)} target="_blank" rel="noopener noreferrer" className="landing-btn-primary">
-            💬 {ui.whatsapp}
+            {ui.whatsapp}
           </a>
         </div>
       </section>

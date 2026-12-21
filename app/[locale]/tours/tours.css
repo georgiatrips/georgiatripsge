@@ -16,12 +16,12 @@
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 3fr);
   align-items: end;
   gap: 0.75rem;
-  margin-block-start: -2.75rem;
-  padding: 0.9rem;
-  border: 1px solid var(--gt-line);
-  border-radius: var(--gt-radius-lg);
+  margin-block-start: -2rem;
+  padding: 0.9rem 0.9rem 1.1rem;
+  border-radius: var(--gt-radius-sm);
+  border-end-end-radius: 1.25rem;
   background: #fff;
-  box-shadow: var(--gt-shadow);
+  box-shadow: var(--gt-shadow-lg);
 }
 
 .gt-filter { display: grid; gap: 0.3rem; min-width: 0; }
@@ -49,7 +49,7 @@
   padding-block: 0.55rem;
   padding-inline: 2.45rem 0.8rem;
   border: 1.5px solid var(--gt-line-strong);
-  border-radius: 10px;
+  border-radius: var(--gt-radius-sm);
   background: #fff;
   color: var(--gt-ink);
   font: inherit;
@@ -76,7 +76,7 @@
 .gt-filter-control select:focus {
   outline: none;
   border-color: var(--gt-blue);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.18);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.18);
 }
 
 /* Filters share the row equally, however many the published tours need. */
@@ -96,8 +96,9 @@
 @media (max-width: 899px) {
   .gt-filterbar {
     grid-template-columns: minmax(0, 1fr) auto;
-    margin-block-start: -2rem;
+    margin-block-start: -1rem;
     padding: 0.7rem;
+    border-end-end-radius: var(--gt-radius-sm);
   }
 
   .gt-filter--search .gt-filter-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -109,7 +110,7 @@
     min-height: 48px;
     padding: 0 1rem;
     border: 1.5px solid var(--gt-navy-900);
-    border-radius: 10px;
+    border-radius: var(--gt-radius-sm);
     background: var(--gt-navy-900);
     color: #fff;
     font: inherit;
@@ -136,7 +137,7 @@
     position: fixed;
     inset: 0;
     z-index: 10001;
-    background: rgba(7, 23, 36, 0.5);
+    background: rgba(4, 30, 58, 0.5);
     animation: gt-fade 0.2s var(--gt-ease);
   }
 
@@ -152,7 +153,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 0.5rem 1rem 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: 12px 12px 0 0;
     background: #fff;
     box-shadow: var(--gt-shadow-lg);
   }
@@ -204,9 +205,10 @@
 
 .gt-results-count {
   margin: 0;
-  font-family: var(--gt-font-body);
-  font-size: 1.05rem;
+  font-family: var(--gt-font-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
   font-weight: 800;
+  letter-spacing: -0.015em;
   color: var(--gt-ink);
 }
 
@@ -262,7 +264,7 @@
   min-width: 44px;
   min-height: 44px;
   border: 1px solid var(--gt-line-strong);
-  border-radius: 10px;
+  border-radius: var(--gt-radius-sm);
   background: #fff;
   color: var(--gt-ink);
   font: inherit;
@@ -277,9 +279,9 @@
   justify-items: center;
   gap: 0.75rem;
   padding: clamp(2rem, 6vw, 3.5rem) 1.25rem;
-  border: 1px dashed var(--gt-line-strong);
-  border-radius: var(--gt-radius-lg);
-  background: #fff;
+  border-radius: var(--gt-radius-sm);
+  border-end-end-radius: var(--gt-sweep);
+  background: var(--gt-mist);
   text-align: center;
 }
 

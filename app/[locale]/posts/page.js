@@ -1,5 +1,6 @@
 import React from "react";
 import Navbar from "../../components/Navbar";
+import PageHero from "../../components/PageHero";
 import Footer from "../../components/Footer";
 import BlogCard from "../../components/blog/BlogCard";
 import BlogFilter from "../../components/blog/BlogFilter";
@@ -63,15 +64,9 @@ export default async function PostsPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <Navbar active="posts" overlay={false} />
+      <Navbar active="posts" />
       <main className="blog-page">
-        <header className="blog-hub-head">
-          <div className="blog-wrap">
-            <p className="blog-kicker">{ui.kicker}</p>
-            <h1>{ui.hubTitle}</h1>
-            <p className="blog-lede">{ui.hubSubtitle}</p>
-          </div>
-        </header>
+        <PageHero title={ui.hubTitle} subtitle={ui.hubSubtitle} image="/mestia.webp" alt="" />
 
         {featured && (
           <section className="blog-wrap blog-featured" aria-label={ui.featured}>

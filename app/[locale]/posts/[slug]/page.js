@@ -149,7 +149,7 @@ export default async function ArticlePage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <Navbar active="posts" overlay={false} />
+      <Navbar active="posts" />
       <main className="blog-page blog-article-page">
         <article>
           <header className="blog-article-head">

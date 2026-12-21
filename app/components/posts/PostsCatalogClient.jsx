@@ -297,6 +297,7 @@ export default function PostsCatalogClient({ initialPosts = [], title, text }) {
                 value={composerText}
                 onChange={(e) => setComposerText(e.target.value)}
                 placeholder={t("postsPage.textareaPlaceholder")}
+                aria-label={t("postsPage.textareaPlaceholder")}
                 disabled={!user}
               />
               <div className="posts-photo-row">
@@ -493,7 +494,7 @@ export default function PostsCatalogClient({ initialPosts = [], title, text }) {
                     {/* 4. REACTIONS & COUNTS BAR */}
                     <div className="fb-reactions-bar">
                       <div className="fb-reactions-icons">
-                        <svg className="fb-like-summary-icon" width="18" height="18" viewBox="0 0 24 24" fill={isLiked ? "#3a9296" : "none"} stroke={isLiked ? "#3a9296" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg className="fb-like-summary-icon" width="18" height="18" viewBox="0 0 24 24" fill={isLiked ? "#1c9cb4" : "none"} stroke={isLiked ? "#1c9cb4" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
                         </svg>
                         <span className="fb-reactions-count">{currentLikes}</span>
@@ -514,7 +515,7 @@ export default function PostsCatalogClient({ initialPosts = [], title, text }) {
                         disabled={!user}
                         onClick={() => toggleLike(post.id)}
                       >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill={isLiked ? "#3a9296" : "none"} stroke={isLiked ? "#3a9296" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill={isLiked ? "#1c9cb4" : "none"} stroke={isLiked ? "#1c9cb4" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
                         </svg>
                         <span>{isLiked ? t("postsPage.liked") : t("postsPage.like")}</span>

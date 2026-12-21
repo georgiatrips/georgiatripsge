@@ -20,7 +20,6 @@ export default function TourDetailSimilarTours({ tours = [] }) {
       <div className="gt-container">
         <div className="gt-section-head gt-section-head--split" data-reveal>
           <div>
-            <p className="gt-eyebrow">{t("tourDetail.discoverOther")}</p>
             <h2 id="similar-tours-title" className="gt-h2">{t("tourDetail.similarTours")}</h2>
           </div>
           <Link href={getLocalizedHref("/tours", lang)} className="gt-link" prefetch={false}>

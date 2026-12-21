@@ -21,7 +21,7 @@ const AUTO_GROUP = [
   ".places-grid",
   ".place-mini-grid",
   ".hotel-list",
-  ".tdp-gallery-grid",
+  ".tp-gallery",
   ".tdp-route-list",
   ".landing-features-grid",
   ".landing-tours-grid",

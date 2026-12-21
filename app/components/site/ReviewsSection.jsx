@@ -19,7 +19,6 @@ export default function ReviewsSection({ reviews = [], t, tone = "white", headin
     <section className={`gt-section gt-section--${tone} gt-reviews-section`} aria-labelledby={headingId}>
       <div className="gt-container">
         <div className="gt-section-head" data-reveal>
-          <p className="gt-eyebrow">{t("homepage.reviewsEyebrow")}</p>
           <h2 id={headingId} className="gt-h2">{t("homepage.reviewsTitle")}</h2>
         </div>
         <ul className="gt-review-grid" data-count={reviews.length} data-reveal-group>

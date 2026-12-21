@@ -1,938 +1,49 @@
-/* ============================================================
-   TRANSFERS & VEHICLE FLEET STYLES BUNDLE (GeorgiaTrips)
-   ============================================================ */
-
-/* ============================================================
-   TRANSFERS & VEHICLE FLEET PAGE STYLES
-   ============================================================ */
-
-.transfers-page-wrapper {
-  background: var(--bg-main);
-  min-height: 100vh;
-}
-
-/* Transfers Hero */
-.transfers-hero {
-  position: relative;
-  min-height: 480px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 100px 1.5rem 60px;
-  overflow: hidden;
-  text-align: center;
-}
-
-.transfers-hero-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-
-.transfers-hero-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(7, 17, 30, 0.88) 0%, rgba(13, 35, 58, 0.92) 100%);
-  z-index: 1;
-}
-
-.transfers-hero-content {
-  position: relative;
-  z-index: 2;
-  max-width: 820px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.transfers-hero-badge {
-  display: inline-block;
-  background: rgba(224, 169, 59, 0.18);
-  border: 1px solid var(--yellow);
-  color: var(--yellow);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 0.4rem 1rem;
-  border-radius: 50px;
-  margin-bottom: 1.25rem;
-}
-
-.transfers-hero-title {
-  font-family: var(--font-head);
-  font-size: clamp(2rem, 5vw, 3.4rem);
-  font-weight: 800;
-  color: #ffffff;
-  line-height: 1.15;
-  margin-bottom: 1rem;
-  text-wrap: balance;
-}
-
-.transfers-hero-sub {
-  font-size: clamp(0.95rem, 1.8vw, 1.15rem);
-  color: rgba(255, 255, 255, 0.85);
-  line-height: 1.6;
-  max-width: 680px;
-  margin-bottom: 2rem;
-}
-
-.transfers-hero-pills {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6rem;
-}
-
-.th-pill {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 0.45rem 1rem;
-  border-radius: 50px;
-  backdrop-filter: blur(8px);
-}
-
-/* Fleet Cards Grid */
-.transfers-fleet-section {
-  background: #ffffff;
-  padding: 5rem 1.5rem;
-}
-
-.fleet-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 2rem;
-}
-
-.fleet-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-}
-
-.fleet-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.1);
-  border-color: #cbd5e1;
-}
-
-.fleet-card-media {
-  position: relative;
-  height: 210px;
-  background: #f8fafc;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.fleet-card-img {
-  max-height: 170px;
-  width: auto;
-  object-fit: contain;
-  transition: transform 0.4s ease;
-}
-
-.fleet-card:hover .fleet-card-img {
-  transform: scale(1.06);
-}
-
-.fleet-badge {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  background: #2a6592;
-  color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  padding: 0.3rem 0.75rem;
-  border-radius: 6px;
-}
-
-.fleet-pax-tag {
-  position: absolute;
-  bottom: 0.85rem;
-  right: 1rem;
-  background: rgba(42, 101, 146, 0.9);
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 800;
-  padding: 0.35rem 0.85rem;
-  border-radius: 50px;
-  backdrop-filter: blur(4px);
-}
-
-.fleet-card-body {
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.fleet-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.fleet-card-title {
-  font-size: 1.3rem;
-  font-weight: 800;
-  color: #1f2d3d;
-}
-
-.fleet-card-sub {
-  font-size: 0.8rem;
-  color: #64748b;
-  display: block;
-}
-
-.fleet-card-price {
-  font-size: 1.35rem;
-  font-weight: 900;
-  color: #2a6592;
-  white-space: nowrap;
-}
-
-.fleet-features-list {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 1.5rem 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  flex: 1;
-}
-
-.fleet-features-list li {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.feat-check {
-  color: #10b981;
-  font-weight: 900;
-}
-
-.btn-fleet-book {
-  width: 100%;
-  padding: 0.85rem 1.25rem;
-  background: #2a6592;
-  color: #ffffff;
-  font-size: 0.95rem;
-  font-weight: 800;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.25s ease;
-  box-shadow: 0 4px 14px rgba(42, 101, 146, 0.25);
-}
-
-.btn-fleet-book:hover {
-  background: linear-gradient(135deg, #2a6592 0%, #3a9296 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(42, 101, 146, 0.4);
-}
-
-/* Airport Transfers Section */
-.transfers-airports-section {
-  background: #f8fafc;
-  padding: 5rem 1.5rem;
-  border-top: 1px solid #e2e8f0;
-}
-
-.airports-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.5rem;
-}
-
-.airport-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 18px;
-  padding: 1.6rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-  transition: all 0.3s ease;
-}
-
-.airport-card:hover {
-  transform: translateY(-3px);
-  border-color: #cbd5e1;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
-}
-
-.airport-icon-wrap {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: rgba(42, 101, 146, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.airport-icon {
-  font-size: 1.5rem;
-}
-
-.airport-city-pill {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: #2a6592;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 0.3rem;
-}
-
-.airport-card-title {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: #1f2d3d;
-  line-height: 1.35;
-  margin-bottom: 0.4rem;
-}
-
-.airport-card-desc {
-  font-size: 0.85rem;
-  color: #64748b;
-  line-height: 1.5;
-}
-
-.airport-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 1rem;
-  border-top: 1px solid #f1f5f9;
-  margin-top: auto;
-}
-
-.airport-price {
-  font-size: 1.25rem;
-  font-weight: 900;
-  color: #1f2d3d;
-}
-
-.btn-airport-book {
-  padding: 0.55rem 1.1rem;
-  background: #2a6592;
-  color: #ffffff;
-  font-size: 0.85rem;
-  font-weight: 700;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.btn-airport-book:hover {
-  background: #2a6592;
-}
-
-/* Private Routes Section */
-.transfers-routes-section {
-  background: #ffffff;
-  padding: 5rem 1.5rem;
-  border-top: 1px solid #e2e8f0;
-}
-
-.routes-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 1.25rem;
-}
-
-.route-card {
-  background: #f8fafc;
-  border: 1px solid #eef2f7;
-  border-radius: 16px;
-  padding: 1.25rem 1.4rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  transition: all 0.25s ease;
-}
-
-.route-card:hover {
-  background: #ffffff;
-  border-color: #cbd5e1;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
-  transform: translateY(-2px);
-}
-
-.route-cities {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.95rem;
-  color: #1f2d3d;
-}
-
-.route-arrow {
-  color: #2a6592;
-  font-weight: 900;
-}
-
-.route-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.2rem;
-}
-
-.route-time {
-  font-size: 0.75rem;
-  color: #64748b;
-  font-weight: 600;
-}
-
-.route-price {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: #2a6592;
-}
-
-.btn-route-book {
-  padding: 0.5rem 0.9rem;
-  background: #2a6592;
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.2s;
-  flex-shrink: 0;
-}
-
-.btn-route-book:hover {
-  background: #2a6592;
-}
-
-/* Booking Form Section */
-.transfers-booking-section {
-  background: #f8fafc;
-  padding: 5rem 1.5rem;
-  border-top: 1px solid #e2e8f0;
-}
-
-.transfers-form-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 24px;
-  padding: 2.2rem;
-  box-shadow: 0 15px 40px rgba(15, 23, 42, 0.06);
-}
-
-.transfers-form-header {
-  margin-bottom: 1.8rem;
-  text-align: center;
-}
-
-.transfers-form-header h2 {
-  font-size: 1.6rem;
-  font-weight: 800;
-  color: #1f2d3d;
-  margin-bottom: 0.4rem;
-}
-
-.transfers-form-header p {
-  font-size: 0.9rem;
-  color: #64748b;
-}
-
-.transfers-form-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-}
-
-.tf-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.2rem;
-}
-
-.tf-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.tf-group label {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #334155;
-}
-
-.tf-input {
-  width: 100%;
-  padding: 0.8rem 1rem;
-  font-size: 0.92rem;
-  font-family: var(--font-main);
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #1f2d3d;
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.tf-input:focus {
-  border-color: #2a6592;
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.14);
-}
-
-.btn-tf-submit {
-  width: 100%;
-  padding: 1rem 1.5rem;
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: #ffffff;
-  background: #2a6592;
-  border: none;
-  border-radius: 14px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 6px 20px rgba(42, 101, 146, 0.3);
-  margin-top: 0.8rem;
-}
-
-.btn-tf-submit:hover {
-  background: linear-gradient(135deg, #2a6592 0%, #3a9296 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(42, 101, 146, 0.45);
-}
-
-@media (max-width: 768px) {
-
-  .fleet-grid,
-  .airports-grid,
-  .routes-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .tf-row {
-    grid-template-columns: 1fr;
-  }
-
-  .transfers-form-card {
-    padding: 1.5rem;
-  }
-
-  .route-card {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .route-meta {
-    align-items: flex-start;
-  }
-}
-
-/* ── Transfers Page Mobile Perfection ── */
-@media (max-width: 768px) {
-
-  .transfers-fleet-section,
-  .transfers-airports-section,
-  .transfers-booking-section {
-    padding: 3rem 1rem;
-  }
-
-  .fleet-grid,
-  .airports-grid {
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
-  }
-
-  .fleet-card-media {
-    height: 180px;
-  }
-
-  .fleet-card-img {
-    max-height: 140px;
-  }
-
-  .fleet-card-body {
-    padding: 1.25rem;
-  }
-
-  .fleet-card-title {
-    font-size: 1.15rem;
-  }
-
-  .fleet-card-sub {
-    font-size: 0.75rem;
-  }
-
-  .fleet-badge {
-    font-size: 0.62rem;
-    padding: 0.25rem 0.6rem;
-  }
-
-  .fleet-pax-tag {
-    font-size: 0.72rem;
-    padding: 0.3rem 0.7rem;
-  }
-
-  .btn-fleet-book {
-    font-size: 0.88rem;
-    padding: 0.75rem 1rem;
-  }
-
-  .airport-card {
-    padding: 1.25rem;
-  }
-
-  .airport-card-title {
-    font-size: 0.95rem;
-  }
-
-  .airport-card-desc {
-    font-size: 0.8rem;
-  }
-
-  .transfers-form-card {
-    padding: 1.5rem 1.1rem;
-    border-radius: 18px;
-  }
-
-  .transfers-form-header h2 {
-    font-size: 1.3rem;
-  }
-
-  .transfers-form-header p {
-    font-size: 0.82rem;
-  }
-
-  .tf-row {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  .tf-group label {
-    font-size: 0.78rem;
-  }
-
-  .tf-input {
-    font-size: 0.88rem;
-    padding: 0.7rem 0.85rem;
-  }
-
-  .btn-tf-submit {
-    font-size: 1rem;
-    padding: 0.9rem 1.25rem;
-  }
-}
-
-@media (max-width: 480px) {
-
-  .transfers-fleet-section,
-  .transfers-airports-section,
-  .transfers-booking-section {
-    padding: 2.5rem 0.75rem;
-  }
-
-  .fleet-card-media {
-    height: 160px;
-  }
-
-  .fleet-card-img {
-    max-height: 120px;
-  }
-
-  .fleet-card-body {
-    padding: 1.1rem;
-  }
-
-  .fleet-card-title {
-    font-size: 1.05rem;
-  }
-
-  .transfers-form-card {
-    padding: 1.25rem 0.9rem;
-  }
-
-  .transfers-form-header h2 {
-    font-size: 1.15rem;
-  }
-
-  .tf-input {
-    font-size: 0.85rem;
-    padding: 0.65rem 0.75rem;
-  }
-}
-
-/* ============================================================
-   GeorgiaTrips — Transfers page
-   Calm, light surfaces; blue for actions, teal for small icons.
-   ============================================================ */
-
-.transfers-page-wrapper {
-  background: var(--gt-paper);
-  min-height: 100vh;
-}
-
-.transfers-page-wrapper .section { padding: clamp(1.75rem, 3vw, 2.5rem) 0; }
-.transfers-page-wrapper .section-header { margin-bottom: 1.5rem !important; }
-.transfers-page-wrapper .section-title { font-size: clamp(1.6rem, 3vw, 2.2rem); color: var(--gt-ink); }
-.transfers-page-wrapper .section-desc { max-width: 560px; color: var(--gt-muted); }
-.transfers-page-wrapper .gold-line { width: 48px; background: var(--gt-gold); }
-
-/* Fleet */
-.transfers-fleet-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.25rem;
-  width: 100%;
-}
+/* ==========================================================================
+   /transfers: route and price calculator, fleet, what is included, price tables.
+   Tokens: site.css. Hero: page-hero.css. Map: TransferMap.css.
+   ========================================================================== */
+
+.transfers-page-wrapper { background: #fff; }
+
+/* ---------- Fleet ---------- */
+
+.transfers-fleet-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.25rem clamp(1rem, 2vw, 1.75rem); }
+.transfers-fleet-card { display: flex; flex-direction: column; }
+/* The vehicle photos are cut out on black. */
+.transfers-fleet-media { position: relative; height: 12rem; margin-block-end: 1.1rem; overflow: hidden; border-radius: var(--gt-radius-sm); border-end-end-radius: var(--gt-sweep); background: #000; }
+.transfers-fleet-card h3 { margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.25; letter-spacing: -0.015em; }
+.transfers-fleet-card p { margin: 0.4rem 0 0.9rem; line-height: 1.5; color: var(--gt-ink-2); }
+.transfers-fleet-specs { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; margin-block: auto 1rem; font-weight: 600; }
+.transfers-fleet-specs span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.transfers-fleet-specs svg { color: var(--gt-teal-700); }
+.transfers-fleet-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-block-start: 1rem; border-block-start: 1px solid var(--gt-line-strong); }
+.transfers-fleet-foot small { display: block; font-size: 0.88rem; color: var(--gt-muted); }
+.transfers-fleet-foot strong { font-size: 1.4rem; font-weight: 850; letter-spacing: -0.02em; }
+
+/* ---------- Included ---------- */
+
+.transfers-perks-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 3vw, 2.75rem); }
+.transfers-perk { padding-block-start: 1.1rem; border-block-start: 3px solid var(--gt-aqua); }
+.transfers-perk h3 { margin: 0 0 0.5rem; font-size: 1.22rem; font-weight: 800; line-height: 1.28; }
+.transfers-perk p { margin: 0; line-height: 1.6; color: var(--gt-ink-2); }
 
 @media (max-width: 1200px) {
-  .transfers-fleet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .transfers-fleet-grid,
+  .transfers-perks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
 @media (max-width: 640px) {
-  .transfers-fleet-grid { grid-template-columns: 1fr; gap: 1rem; }
-}
-
-.transfers-fleet-card {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--gt-line);
-  border-radius: var(--gt-radius-lg);
-  background: var(--gt-white);
-  box-shadow: var(--gt-shadow-sm);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
-}
-
-.transfers-fleet-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--gt-line-strong);
-  box-shadow: var(--gt-shadow);
-}
-
-.transfers-fleet-card.is-selected {
-  border-color: var(--gt-primary);
-  box-shadow: inset 0 0 0 1px var(--gt-primary), var(--gt-shadow);
-}
-
-/* The vehicle photos are cut out on black. */
-.transfers-fleet-media {
-  position: relative;
-  width: 100%;
-  height: 200px;
-  overflow: hidden;
-  background: #000;
-}
-
-.transfers-fleet-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s ease;
-}
-
-.transfers-fleet-card:hover .transfers-fleet-img { transform: scale(1.04); }
-
-.transfers-fleet-badge {
-  position: absolute;
-  top: 0.85rem;
-  inset-inline-start: 0.85rem;
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  color: var(--gt-ink);
-  font-size: 0.74rem;
-  font-weight: 700;
-}
-
-.transfers-fleet-body {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  justify-content: space-between;
-  gap: 1.1rem;
-  padding: 1.25rem;
-}
-
-.transfers-fleet-name {
-  margin-bottom: 0.2rem;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--gt-ink);
-}
-
-.transfers-fleet-sub {
-  display: block;
-  margin-bottom: 1rem;
-  font-size: 0.88rem;
-  line-height: 1.45;
-  color: var(--gt-muted);
-}
-
-.transfers-fleet-specs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem;
-}
-
-.transfers-spec-pill {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: 8px;
-  background: var(--gt-paper);
-  color: var(--gt-ink-2);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.transfers-spec-pill svg { color: var(--gt-muted); }
-
-.btn-fleet-select {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 46px;
-  padding: 0 1rem;
-  border: 1px solid var(--gt-primary);
-  border-radius: 10px;
-  background: var(--gt-white);
-  color: var(--gt-primary);
-  font-size: 0.93rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.btn-fleet-select:hover,
-.transfers-fleet-card.is-selected .btn-fleet-select {
-  background: var(--gt-primary);
-  color: #fff;
-}
-
-.btn-fleet-select:focus-visible { outline: 3px solid var(--gt-gold); outline-offset: 2px; }
-
-/* Perks */
-/* Four perks: 4 across, 2×2, or one column — never 3 + a lone one. */
-.transfers-perks-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-}
-@media (max-width: 1100px) { .transfers-perks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .transfers-perks-grid { grid-template-columns: minmax(0, 1fr); } }
-
-.transfers-perk-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--gt-line);
-  border-radius: var(--gt-radius-lg);
-  background: var(--gt-white);
-}
-
-.transfers-perk-icon {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: var(--gt-teal-soft);
-  color: var(--gt-teal-700);
-  font-size: 1.35rem;
-}
-
-.transfers-perk-title {
-  margin-bottom: 0.3rem;
-  font-size: 1.02rem;
-  font-weight: 700;
-  color: var(--gt-ink);
-}
-
-.transfers-perk-desc {
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: var(--gt-muted);
+  .transfers-fleet-grid,
+  .transfers-perks-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Booking form */
-.transfers-form-wrapper {
-  padding: clamp(1.5rem, 4vw, 2.5rem);
-  border: 1px solid var(--gt-line);
-  border-radius: var(--gt-radius-xl);
-  background: var(--gt-white);
-  color: var(--gt-ink);
-  box-shadow: var(--gt-shadow);
-}
-
-.transfers-form-title {
-  margin-bottom: 0.4rem;
-  font-family: var(--gt-font-display);
-  font-size: clamp(1.5rem, 3vw, 1.9rem);
-  font-weight: 700;
-  color: var(--gt-ink);
-  text-align: center;
-}
-
-.transfers-form-sub {
-  margin-bottom: 1.75rem;
-  font-size: 0.95rem;
-  color: var(--gt-muted);
-  text-align: center;
-}
-
-.transfers-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.1rem;
-}
-
-@media (max-width: 768px) {
-  .transfers-form-grid { grid-template-columns: 1fr; }
-}
 
 .tf-field-full { grid-column: 1 / -1; }
 
 .tf-label {
   display: block;
   margin-bottom: 0.4rem;
-  font-size: 0.86rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--gt-ink-2);
 }
@@ -942,7 +53,7 @@
   min-height: 48px;
   padding: 0.75rem 0.95rem;
   border: 1px solid var(--gt-line-strong);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--gt-white);
   color: var(--gt-ink);
   font: inherit;
@@ -951,11 +62,11 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.tf-input-styled::placeholder { color: #8a96a3; }
+.tf-input-styled::placeholder { color: var(--gt-muted); }
 
 .tf-input-styled:focus {
   border-color: var(--gt-primary);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.15);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.15);
 }
 
 .btn-tf-whatsapp {
@@ -968,7 +79,7 @@
   margin-top: 0.4rem;
   padding: 0 1rem;
   border: none;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--gt-wa);
   color: #fff;
   font-size: 1rem;
@@ -992,7 +103,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.7rem;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--gt-paper);
 }
 
@@ -1009,16 +120,12 @@
   .tf-trust-badges-grid { grid-template-columns: 1fr; }
 }
 
-/* ============================================================
-   TRANSFER CALCULATOR
-   Two boxes on a tinted band: the booking steps and a sticky
-   trip summary that carries the price and the WhatsApp button.
-   ============================================================ */
+/* ---------- Calculator ---------- */
 
 .tf-calculator-section {
   position: relative;
-  padding: clamp(2rem, 4vw, 3.25rem) 1rem clamp(2.5rem, 5vw, 4rem) !important;
-  background: linear-gradient(180deg, #eef3f8 0%, var(--gt-paper) 100%);
+  padding-block: clamp(2rem, 4vw, 3.5rem) var(--gt-section);
+  background: var(--gt-mist);
   scroll-margin-top: var(--gt-header-h, 72px);
 }
 
@@ -1026,28 +133,16 @@
 .tf-calc-head {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.55rem;
-  margin-bottom: clamp(1.25rem, 3vw, 2rem);
-  text-align: center;
-}
-
-.tf-ai-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.3rem 0.85rem;
-  border-radius: 999px;
-  background: var(--gt-gold-soft);
-  color: var(--gt-gold-ink);
-  font-size: 0.78rem;
-  font-weight: 700;
+  gap: 0.6rem;
+  margin-bottom: clamp(1.25rem, 3vw, 2.25rem);
 }
 
 .tf-calc-title {
   margin: 0;
-  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+  font-size: clamp(1.6rem, 3.2vw, 2.5rem);
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   color: var(--gt-ink);
   text-wrap: balance;
 }
@@ -1055,9 +150,9 @@
 .tf-calc-subtitle {
   max-width: 600px;
   margin: 0;
-  font-size: clamp(0.92rem, 1.6vw, 1rem);
+  font-size: 1.05rem;
   line-height: 1.6;
-  color: var(--gt-muted);
+  color: var(--gt-ink-2);
 }
 
 /* ── Layout: steps + sticky summary ── */
@@ -1071,10 +166,8 @@
 .tf-calc-main {
   container-type: inline-size;
   min-width: 0;
-  border: 1px solid var(--gt-line);
-  border-radius: 20px;
+  border-radius: var(--gt-radius-sm);
   background: var(--gt-white);
-  box-shadow: var(--gt-shadow);
 }
 
 .tf-calc-aside {
@@ -1111,19 +204,17 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--gt-primary-soft);
   color: var(--gt-primary);
-  font-size: 0.8rem;
-  font-weight: 800;
+  font-size: 1.6rem;
+  font-weight: 850;
+  line-height: 1;
 }
 
 .tf-step-title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   color: var(--gt-ink);
 }
 
@@ -1136,9 +227,8 @@
   align-items: stretch;
   padding: 4px;
   border: 1px solid var(--gt-line-strong);
-  border-radius: 18px;
+  border-radius: 10px;
   background: var(--gt-white);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.16);
 }
 
 .tf-field {
@@ -1149,7 +239,7 @@
   min-width: 0;
   padding: 0.6rem 0.85rem;
   border: 1.5px solid transparent;
-  border-radius: 14px;
+  border-radius: 8px;
   background: transparent;
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -1161,7 +251,7 @@
   z-index: 20;
   border-color: var(--gt-primary);
   background: var(--gt-white);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.12);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.12);
 }
 
 .tf-field.has-error {
@@ -1190,10 +280,8 @@
 }
 
 .tf-field-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.86rem;
+  font-weight: 600;
   color: var(--gt-muted);
 }
 
@@ -1204,7 +292,7 @@
   min-height: 30px;
 }
 
-.tf-field-search-icon { flex-shrink: 0; color: #8a96a3; }
+.tf-field-search-icon { flex-shrink: 0; color: var(--gt-muted); }
 .tf-field:focus-within .tf-field-search-icon { color: var(--gt-primary); }
 
 .tf-field-input {
@@ -1221,7 +309,7 @@
   text-overflow: ellipsis;
 }
 
-.tf-field-input::placeholder { font-weight: 500; color: #8a96a3; }
+.tf-field-input::placeholder { font-weight: 500; color: var(--gt-muted); }
 
 .tf-field-clear {
   flex-shrink: 0;
@@ -1272,7 +360,7 @@
 
 /* Placeholder while the mini map's own code and CSS load (TransferMap.css
    has the real styles). */
-.tf-map-skeleton { height: 280px; margin-top: 0.9rem; border-radius: 18px; background: #f6f5f1; }
+.tf-map-skeleton { height: 280px; margin-top: 0.9rem; border-radius: 8px; background: #f6f5f1; }
 @media (max-width: 640px) { .tf-map-skeleton { height: 230px; } }
 
 /* The divider line behind the swap button. */
@@ -1327,7 +415,7 @@
   overscroll-behavior: contain;
   padding: 0.9rem;
   border: 1px solid var(--gt-line);
-  border-radius: 16px;
+  border-radius: 8px;
   background: var(--gt-white);
   box-shadow: var(--gt-shadow-lg);
   transform-origin: top center;
@@ -1340,7 +428,7 @@
   border-radius: 10px;
   background: var(--gt-primary-soft);
   color: var(--gt-primary-700);
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 600;
   line-height: 1.45;
 }
@@ -1348,7 +436,7 @@
 .tf-dd-group { display: flex; flex-direction: column; gap: 0.45rem; }
 
 .tf-dd-title {
-  font-size: 0.76rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--gt-muted);
 }
@@ -1440,7 +528,7 @@
   border-radius: 6px;
   background: var(--gt-stone);
   color: var(--gt-ink-2);
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   font-weight: 700;
 }
 .tf-dd-place-tag[data-type="hotel"] { background: rgba(59, 130, 246, 0.12); color: #1d4ed8; }
@@ -1455,7 +543,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   color: var(--gt-muted);
 }
 
@@ -1553,7 +641,7 @@
 
 .tf-stepper-wrap:focus-within {
   border-color: var(--gt-primary);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.15);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.15);
 }
 
 .tf-stepper-btn {
@@ -1613,7 +701,7 @@
   width: 100%;
   padding: 0.55rem 1rem 0.55rem 0.9rem;
   border: 1.5px solid var(--gt-line);
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--gt-white);
   color: var(--gt-ink);
   font: inherit;
@@ -1681,7 +769,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.15rem 0.8rem;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   font-weight: 500;
   color: var(--gt-muted);
 }
@@ -1689,7 +777,7 @@
 .tf-v-specs > span { display: inline-flex; align-items: center; gap: 0.3rem; }
 
 .tf-v-unfit {
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--gt-danger);
 }
@@ -1732,7 +820,7 @@
 
 .tf-calc-main .tf-label {
   margin-bottom: 0.35rem;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--gt-ink-2);
 }
@@ -1750,7 +838,7 @@
 
 .tf-calc-main .tf-input-styled:focus {
   border-color: var(--gt-primary);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.15);
+  box-shadow: 0 0 0 3px rgba(23, 103, 174, 0.15);
 }
 
 .tf-calc-main .tf-input-styled.has-error {
@@ -1760,7 +848,7 @@
 
 .tf-input-error {
   margin: 0.35rem 0 0;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--gt-danger);
 }
@@ -1774,15 +862,14 @@
 /* ── Trip summary ── */
 .tf-summary {
   overflow: hidden;
-  border: 1px solid var(--gt-line);
-  border-radius: 20px;
+  border-radius: var(--gt-radius-sm);
+  border-end-end-radius: var(--gt-sweep);
   background: var(--gt-white);
-  box-shadow: var(--gt-shadow);
 }
 
 .tf-summary-top {
   padding: 1.15rem 1.3rem 1.3rem;
-  background: linear-gradient(155deg, var(--gt-footer-bg) 0%, #1c4263 100%);
+  background: var(--gt-primary);
   color: #fff;
 }
 
@@ -1795,18 +882,17 @@
 }
 
 .tf-summary-kicker {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--gt-gold);
+  font-size: 1.25rem;
+  font-weight: 800;
 }
 
 .tf-summary-chip {
   padding: 0.2rem 0.6rem;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: #fff;
 }
 
 .tf-summary-route {
@@ -1842,15 +928,15 @@
   border-radius: 50%;
 }
 
-.tf-summary-stop--start .tf-summary-dot { border: 3px solid #6fd0d3; }
-.tf-summary-stop--end .tf-summary-dot { background: var(--gt-gold); box-shadow: 0 0 0 3px rgba(224, 169, 59, 0.3); }
+.tf-summary-stop--start .tf-summary-dot { border: 3px solid var(--gt-aqua-light); }
+.tf-summary-stop--end .tf-summary-dot { background: var(--gt-gold); box-shadow: 0 0 0 3px rgba(255, 174, 20, 0.3); }
 
 .tf-summary-stop-text { display: flex; flex-direction: column; min-width: 0; }
 
 .tf-summary-stop-label {
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.65);
+  color: #fff;
 }
 
 .tf-summary-stop-name {
@@ -1860,7 +946,7 @@
   overflow-wrap: anywhere;
 }
 
-.tf-summary-stop-detail { font-size: 0.8rem; color: rgba(255, 255, 255, 0.7); }
+.tf-summary-stop-detail { font-size: 0.88rem; color: #fff; }
 
 .tf-summary-leg {
   margin-inline-start: 6px;
@@ -1876,7 +962,7 @@
   gap: 0.3rem 0.9rem;
   padding: 0.4rem 0.7rem;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(6, 44, 82, 0.35);
   font-size: 0.86rem;
   font-weight: 700;
 }
@@ -1887,9 +973,9 @@
 
 .tf-summary-leg-empty {
   display: block;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.75);
+  color: #fff;
 }
 
 .tf-summary-rows { margin: 0; padding: 0.35rem 1.3rem; }
@@ -1923,7 +1009,7 @@
   text-align: end;
 }
 
-.tf-summary-row dd.is-empty { font-weight: 500; color: #8a96a3; }
+.tf-summary-row dd.is-empty { font-weight: 500; color: var(--gt-muted); }
 
 .tf-summary-total {
   display: flex;
@@ -1933,12 +1019,12 @@
   min-height: 4.4rem;
   margin: 0 1.3rem;
   padding: 0.9rem 0;
-  border-top: 2px dashed var(--gt-line-strong);
+  border-top: 2px solid var(--gt-ink);
 }
 
 .tf-price-note {
   margin: -0.3rem 1.3rem 0.6rem;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   line-height: 1.4;
   color: var(--gt-ink-2);
 }
@@ -1966,7 +1052,7 @@
   color: var(--gt-ink);
 }
 
-.tf-price-alt { font-size: 0.84rem; font-weight: 600; color: var(--gt-muted); }
+.tf-price-alt { font-size: 0.88rem; font-weight: 600; color: var(--gt-muted); }
 
 /* ── Submit & trust ── */
 .tf-submit-wrap {
@@ -1979,7 +1065,7 @@
 .tf-summary .btn-tf-whatsapp {
   min-height: 54px;
   margin: 0;
-  border-radius: 14px;
+  border-radius: 8px;
   font-size: 1.02rem;
   transition: background-color 0.2s ease, transform 0.15s ease;
 }
@@ -2002,16 +1088,14 @@
 }
 
 .tf-summary .tf-trust-badge-icon { margin-top: 0.15rem; }
-.tf-summary .tf-trust-badge-text { font-size: 0.84rem; font-weight: 500; }
+.tf-summary .tf-trust-badge-text { font-size: 0.88rem; font-weight: 500; }
 
 @media (max-width: 1024px) and (min-width: 600px) {
   .tf-summary .tf-trust-badges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
-  .tf-calculator-section { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
-  .tf-calc-main,
-  .tf-summary { border-radius: 16px; }
+  .tf-calculator-section > .gt-container { padding-inline: 0.75rem; }
 }
 
 /* ── Animations ── */
@@ -2051,32 +1135,19 @@
   }
 }
 
-/* ── Route price tables (RouteTables.jsx) ── */
-.transfer-routes-group { max-width: 1040px; margin: 0 auto 2.5rem; scroll-margin-top: 6rem; }
-.transfer-routes-title { font-size: 1.35rem; font-weight: 800; color: var(--gt-ink, #1f2d3d); margin: 0 0 0.4rem; }
-.transfer-routes-note { color: var(--gt-muted, #5f6c7b); line-height: 1.6; margin: 0 0 1rem; }
-.transfer-routes-group .landing-table-wrap { margin-bottom: 0.75rem; }
-.transfer-routes-table { text-align: start; }
-.transfer-routes-table th,
-.transfer-routes-table td { padding: 0.8rem 1rem; text-align: start; }
-.transfer-routes-table tbody th {
-  background: none;
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 0.95rem;
-  min-width: 13rem;
-}
-.transfer-routes-table tbody th a { color: var(--gt-ink, #1f2d3d); text-decoration: underline; text-decoration-color: rgba(42, 101, 146, 0.35); text-underline-offset: 3px; }
-.transfer-routes-table tbody th a:hover { color: var(--gt-primary, #2a6592); }
-.transfer-routes-table small { display: block; margin-top: 0.2rem; font-weight: 500; color: var(--gt-muted, #5f6c7b); }
+/* ---------- Route price tables (RouteTables.jsx) ---------- */
+
+.transfer-routes-group { margin-block-end: clamp(2.25rem, 4vw, 3.5rem); scroll-margin-top: calc(var(--gt-header-h) + 1rem); }
+.transfer-routes-title { margin: 0 0 0.4rem; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
+.transfer-routes-note { margin: 0 0 1.1rem; line-height: 1.6; color: var(--gt-ink-2); }
+.transfer-routes-table tbody th { min-width: 13rem; font-size: 1.05rem; font-weight: 700; }
+.transfer-routes-table small { display: block; margin-block-start: 0.2rem; font-weight: 500; color: var(--gt-muted); }
 .transfer-routes-table .price-val { white-space: nowrap; }
-[dir="rtl"] .transfer-routes-table .price-val { text-align: right; }
-.transfer-routes-table tbody tr:last-child > * { border-bottom: 0; }
-.transfer-routes-more { margin: 0; }
-.transfer-routes-more a { color: var(--gt-primary, #2a6592); font-weight: 700; }
+.transfer-routes-more { margin: 1rem 0 0; }
+.transfer-routes-more a { font-weight: 700; color: var(--gt-primary-700); text-underline-offset: 3px; }
 @media (max-width: 560px) {
   .transfer-routes-table th,
-  .transfer-routes-table td { padding: 0.7rem 0.6rem; }
-  .transfer-routes-table tbody th { min-width: 9.5rem; font-size: 0.88rem; }
-  .transfer-routes-table .price-val { font-size: 0.95rem; }
+  .transfer-routes-table td { padding-inline: 0.6rem; }
+  .transfer-routes-table tbody th { min-width: 9.5rem; font-size: 0.95rem; }
+  .landing-table.transfer-routes-table .price-val { font-size: 1rem; }
 }

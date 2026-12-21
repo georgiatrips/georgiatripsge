@@ -1018,7 +1018,7 @@ export const en = {
     "heroSlideSvaneti": "Svaneti",
     "heroSlideTbilisi": "Tbilisi",
     "heroEyebrow": "Tours · Private drivers · Transfers",
-    "heroTitle": "Discover *Georgia*\nwith Georgia Trips",
+    "heroTitle": "See *Georgia*\nwith people from here",
     "heroLead": "Day tours, private trips and transfers all over Georgia.",
     "ctaTours": "View tours",
     "ctaPlan": "Plan a private trip",

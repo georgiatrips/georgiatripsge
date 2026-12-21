@@ -7,7 +7,6 @@ import { getContentSlug, placePath, tourPath } from "../../../lib/slugs";
 import TourDetailClient from "../../../components/tours/TourDetailClient";
 import { visibleReviews } from "../../../components/site/ReviewsSection";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata } from "../../../lib/siteConfig";
-import "./tourDetail.css";
 
 // "<tour title> – Day Tour from Tbilisi": the words travellers actually search
 // with, which a bare tour name lacks. The departure city comes from the tour's
@@ -219,7 +218,7 @@ export default async function TourDetailPage({ params }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <Suspense fallback={<div style={{ padding: "4rem", textAlign: "center", color: "#1f2d3d" }}>...</div>}>
+      <Suspense fallback={<div style={{ padding: "4rem", textAlign: "center", color: "#0c2740" }}>...</div>}>
         <TourDetailClient
           initialTour={cleanTour}
           initialAllTours={otherTourCandidates(rawTour, cleanAllTours)}

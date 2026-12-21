@@ -33,11 +33,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: 1.4rem;
-  border: 1px solid var(--gt-line);
-  border-radius: var(--gt-radius-lg);
-  background: var(--gt-white);
+  padding: clamp(1.3rem, 2.4vw, 1.9rem);
+  border-radius: var(--gt-radius-sm);
+  border-end-end-radius: var(--gt-sweep);
+  background: var(--gt-mist);
 }
+
+.gt-section--mist .gt-review { background: #fff; }
 
 .gt-stars { display: inline-flex; gap: 2px; color: var(--gt-gold); }
 /* Guests write in paragraphs; keep their line breaks. Five lines are shown and
@@ -67,7 +69,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--gt-blue-700, #22557c);
+  color: var(--gt-blue-700, #0f4f8c);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 700;
@@ -75,7 +77,7 @@
 }
 
 .gt-review-more:hover { text-decoration: underline; text-underline-offset: 3px; }
-.gt-review-more:focus-visible { outline: 3px solid var(--gt-teal, #3a9296); outline-offset: 2px; border-radius: 4px; }
+.gt-review-more:focus-visible { outline: 3px solid var(--gt-teal, #1c9cb4); outline-offset: 2px; border-radius: 4px; }
 
 .gt-review-author { display: grid; margin-block-start: auto; }
 .gt-review-author small { color: var(--gt-muted); }

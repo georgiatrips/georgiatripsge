@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import LandingShell from "../../components/site/LandingShell";
+import { HeroStage } from "../../components/PageHero";
 import ReviewsSection, { visibleReviews } from "../../components/site/ReviewsSection";
 import { getCachedTours, getCachedPlaces, getCachedReviews } from "../../lib/server/cachedData";
 import { getTranslator } from "../../lib/i18n/translate";
@@ -262,13 +263,13 @@ export default async function AboutPage({ params }) {
   return (
     <LandingShell active="home" jsonLd={jsonLd}>
       <section className="landing-hero">
+        <HeroStage image="/mestia.webp" />
         <div className="landing-hero-inner">
           <nav className="landing-breadcrumbs" aria-label="Breadcrumb">
             <Link href={getLocalizedHref("/", lang)}>{ui.home}</Link>
             <span className="sep">/</span>
             <span>{c.crumb}</span>
           </nav>
-          <div className="landing-badge">🤝 {c.badge}</div>
           <h1 className="landing-title">
             {c.title} <span>{c.highlight}</span>
           </h1>
@@ -280,7 +281,7 @@ export default async function AboutPage({ params }) {
             {stats.map((s) => (
               <div key={s.label} className="landing-fact">
                 <span className="landing-fact-value" dir="ltr">{s.value}</span>
-                <span className="landing-fact-label" style={{ marginTop: "0.35rem", marginBottom: 0 }}>{s.label}</span>
+                <span className="landing-fact-label">{s.label}</span>
               </div>
             ))}
           </div>
@@ -293,8 +294,7 @@ export default async function AboutPage({ params }) {
         </div>
         <div className="landing-features-grid">
           {c.what.map((item) => (
-            <Link key={item.href} href={getLocalizedHref(item.href, lang)} className="landing-feature-card" style={{ textDecoration: "none", color: "inherit" }} prefetch={false}>
-              <span className="landing-feature-icon" aria-hidden="true">{item.icon}</span>
+            <Link key={item.href} href={getLocalizedHref(item.href, lang)} className="landing-feature-card" prefetch={false}>
               <h3>{item.title}</h3>
               <p>{item.desc}</p>
             </Link>
@@ -302,7 +302,7 @@ export default async function AboutPage({ params }) {
         </div>
       </section>
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
           <h2 className="landing-section-title">{c.howTitle}</h2>
         </div>
@@ -313,15 +313,14 @@ export default async function AboutPage({ params }) {
         </ol>
       </section>
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.fleetTag}</div>
           <h2 className="landing-section-title">{c.fleetTitle}</h2>
         </div>
         <div className="landing-features-grid">
           {VEHICLE_KEYS.map((key) => (
             <div key={key} className="landing-feature-card">
-              <div style={{ position: "relative", height: 110, marginBottom: "1rem" }}>
+              <div className="landing-car">
                 <Image src={VEHICLES[key].img} alt={c.fleet[key]} fill sizes="260px" style={{ objectFit: "contain" }} />
               </div>
               <h3>{c.fleet[key]}</h3>
@@ -332,7 +331,7 @@ export default async function AboutPage({ params }) {
       </section>
 
       {team.length > 0 && (
-        <section className="landing-section" style={{ paddingTop: 0 }}>
+        <section className="landing-section">
           <div className="landing-section-header">
             <h2 className="landing-section-title">{c.teamTitle}</h2>
           </div>
@@ -359,27 +358,27 @@ export default async function AboutPage({ params }) {
 
       <ReviewsSection reviews={reviews} t={t} tone="paper" headingId="about-reviews-title" />
       {reviews.length > 0 && COMPANY_PROFILE.googleReviewUrl ? (
-        <p className="landing-note" style={{ paddingBottom: "1rem" }}>
-          <a href={COMPANY_PROFILE.googleReviewUrl} target="_blank" rel="noopener noreferrer">⭐ {c.reviewsCta}</a>
+        <p className="landing-note landing-note--review">
+          <a href={COMPANY_PROFILE.googleReviewUrl} target="_blank" rel="noopener noreferrer">{c.reviewsCta}</a>
         </p>
       ) : null}
 
       <section className="landing-section">
-        <div className="landing-cta-banner" style={{ marginTop: 0 }}>
+        <div className="landing-cta-banner">
           <h2>{c.contactTitle}</h2>
           <p>{c.contactText}</p>
-          <p dir="ltr" style={{ marginBottom: "1.25rem" }}>
+          <p className="landing-cta-contacts" dir="ltr">
             <a href={`tel:${PHONE_TEL}`}>{PHONE_DISPLAY}</a> · <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
           </p>
           <div className="landing-hero-actions">
             <a href={whatsappHref(t("site.generalWa"))} target="_blank" rel="noopener noreferrer" className="landing-btn-primary">
-              💬 {ui.whatsapp}
+              {ui.whatsapp}
             </a>
             <Link href={getLocalizedHref("/contact", lang)} className="landing-btn-secondary" prefetch={false}>
-              📇 {c.contactLink}
+              {c.contactLink}
             </Link>
           </div>
-          <p style={{ marginTop: "1rem", fontSize: "0.85rem", opacity: 0.85 }}>{t("footer.address")}</p>
+          <p className="landing-cta-address">{t("footer.address")}</p>
         </div>
       </section>
     </LandingShell>

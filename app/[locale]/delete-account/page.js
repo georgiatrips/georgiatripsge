@@ -80,7 +80,7 @@ const CONTENT = {
   },
 };
 
-const h2Style = { fontSize: "1.25rem", fontWeight: 700, color: "var(--gt-ink, #1f2d3d)", marginTop: "1.5rem", marginBottom: "0.5rem" };
+const h2Style = { fontSize: "1.25rem", fontWeight: 700, color: "var(--gt-ink, #0c2740)", marginTop: "1.5rem", marginBottom: "0.5rem" };
 const textStyle = { lineHeight: 1.7, color: "var(--text, #334155)", marginBottom: "1.5rem" };
 
 export default function DeleteAccountPage() {
@@ -92,10 +92,10 @@ export default function DeleteAccountPage() {
       <Navbar />
       <main style={{ padding: "7rem 1.5rem 5rem 1.5rem", minHeight: "80vh", background: "var(--bg, #f8fafc)" }}>
         <div style={{ maxWidth: "800px", margin: "0 auto", background: "#ffffff", padding: "3rem 2.5rem", borderRadius: "20px", boxShadow: "0 10px 30px rgba(0,0,0,0.05)" }}>
-          <Link href={`/${lang}`} style={{ color: "var(--gt-primary, #2a6592)", fontWeight: 700, textDecoration: "none", display: "inline-block", marginBottom: "1.5rem" }}>
+          <Link href={`/${lang}`} style={{ color: "var(--gt-primary, #1767ae)", fontWeight: 700, textDecoration: "none", display: "inline-block", marginBottom: "1.5rem" }}>
             {t.backHome}
           </Link>
-          <h1 style={{ fontSize: "2.25rem", fontWeight: 800, color: "var(--gt-ink, #1f2d3d)", marginBottom: "1.5rem" }}>{t.title}</h1>
+          <h1 style={{ fontSize: "2.25rem", fontWeight: 800, color: "var(--gt-ink, #0c2740)", marginBottom: "1.5rem" }}>{t.title}</h1>
           <p style={{ fontSize: "1.05rem", lineHeight: 1.7, color: "var(--text, #334155)", marginBottom: "2rem" }}>{t.intro}</p>
 
           <h2 style={h2Style}>{t.s1Title}</h2>
@@ -108,7 +108,7 @@ export default function DeleteAccountPage() {
           <h2 style={h2Style}>{t.s2Title}</h2>
           <p style={textStyle}>
             {t.s2Desc}{" "}
-            <a href={`mailto:${EMAIL}?subject=Delete%20account`} style={{ color: "var(--gt-primary, #2a6592)", fontWeight: 700 }}>
+            <a href={`mailto:${EMAIL}?subject=Delete%20account`} style={{ color: "var(--gt-primary, #1767ae)", fontWeight: 700 }}>
               {EMAIL}
             </a>
           </p>

@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import LandingShell from "../../components/site/LandingShell";
+import { HeroStage } from "../../components/PageHero";
 import TourGrid from "../../components/site/TourGrid";
 import { getCachedTours, getCachedPlaces } from "../../lib/server/cachedData";
 import { asLocalizedText } from "../../lib/toursFirestore";
@@ -269,21 +270,21 @@ export default async function WaterfallsNearBatumiPage({ params }) {
   return (
     <LandingShell active="places" jsonLd={jsonLd}>
       <section className="landing-hero">
+        <HeroStage image={waterfalls[0]?.img || "/hero.webp"} />
         <div className="landing-hero-inner">
           <nav className="landing-breadcrumbs" aria-label="Breadcrumb">
             <Link href={getLocalizedHref("/", lang)}>{ui.home}</Link>
             <span className="sep">/</span>
             <span>{c.crumb}</span>
           </nav>
-          <div className="landing-badge">🌊 {c.badge}</div>
           <h1 className="landing-title">
             {c.heroTitle} <span>{c.heroHighlight}</span>
           </h1>
           <p className="landing-subtitle">{c.heroSubtitle}</p>
           <div className="landing-hero-actions">
-            <a href={tours.length ? "#waterfall-tours" : "#waterfalls"} className="landing-btn-primary">🚗 {c.ctaTours}</a>
+            <a href={tours.length ? "#waterfall-tours" : "#waterfalls"} className="landing-btn-primary">{c.ctaTours}</a>
             <a href={whatsappHref(c.waText)} target="_blank" rel="noopener noreferrer" className="landing-btn-secondary">
-              💬 {c.ctaInquire}
+              {c.ctaInquire}
             </a>
           </div>
         </div>
@@ -305,8 +306,8 @@ export default async function WaterfallsNearBatumiPage({ params }) {
                   <h3 className="landing-tour-title">{place.titleText}</h3>
                   <p className="landing-tour-desc">{place.descText}</p>
                   <div className="landing-tour-footer">
-                    <span>📍 {formatRegionName(place.region, lang)}</span>
-                    <span className="landing-tour-cta">{c.open} →</span>
+                    <span>{formatRegionName(place.region, lang)}</span>
+                    <span className="landing-tour-cta">{c.open}</span>
                   </div>
                 </div>
               </Link>
@@ -316,9 +317,8 @@ export default async function WaterfallsNearBatumiPage({ params }) {
       )}
 
       {tours.length > 0 && (
-        <section id="waterfall-tours" className="landing-section" style={{ paddingTop: 0 }}>
+        <section id="waterfall-tours" className="landing-section">
           <div className="landing-section-header">
-            <div className="landing-section-tag">{ui.featuredTag}</div>
             <h2 className="landing-section-title">{c.toursTitle}</h2>
             <p className="landing-section-desc">{c.toursDesc}</p>
           </div>
@@ -326,30 +326,28 @@ export default async function WaterfallsNearBatumiPage({ params }) {
         </section>
       )}
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.tipsTag}</div>
           <h2 className="landing-section-title">{c.tipsTitle}</h2>
         </div>
         <div className="landing-faq-grid">
           {c.tips.map((tip) => (
             <div key={tip.q} className="landing-faq-item">
-              <h3 className="landing-faq-q">💡 {tip.q}</h3>
+              <h3 className="landing-faq-q">{tip.q}</h3>
               <p className="landing-faq-a">{tip.a}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.faqTag}</div>
           <h2 className="landing-section-title">{ui.faqTitle}</h2>
         </div>
         <div className="landing-faq-grid">
           {c.faqs.map((faq) => (
             <div key={faq.q} className="landing-faq-item">
-              <h3 className="landing-faq-q">❓ {faq.q}</h3>
+              <h3 className="landing-faq-q">{faq.q}</h3>
               <p className="landing-faq-a">{faq.a}</p>
             </div>
           ))}
@@ -359,7 +357,7 @@ export default async function WaterfallsNearBatumiPage({ params }) {
           <h2>{c.ctaTitle}</h2>
           <p>{c.ctaText}</p>
           <a href={whatsappHref(c.waText)} target="_blank" rel="noopener noreferrer" className="landing-btn-primary">
-            💬 {ui.whatsapp}
+            {ui.whatsapp}
           </a>
         </div>
       </section>

@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import LandingShell from "../../components/site/LandingShell";
+import { HeroStage } from "../../components/PageHero";
 import { getCachedPlaces } from "../../lib/server/cachedData";
 import { asLocalizedText } from "../../lib/toursFirestore";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata, getLocalizedHref } from "../../lib/siteConfig";
@@ -253,21 +254,21 @@ export default async function ThingsToDoInBatumiPage({ params }) {
   return (
     <LandingShell active="places" jsonLd={jsonLd}>
       <section className="landing-hero">
+        <HeroStage image="/adjara.jpg" />
         <div className="landing-hero-inner">
           <nav className="landing-breadcrumbs" aria-label="Breadcrumb">
             <Link href={getLocalizedHref("/", lang)}>{ui.home}</Link>
             <span className="sep">/</span>
             <span>{c.crumb}</span>
           </nav>
-          <div className="landing-badge">🗺️ {c.badge}</div>
           <h1 className="landing-title">
             {c.heroTitle} <span>{c.heroHighlight}</span>
           </h1>
           <p className="landing-subtitle">{c.heroSubtitle}</p>
           <div className="landing-hero-actions">
-            <a href="#experiences" className="landing-btn-primary">🌟 {c.ctaAttractions}</a>
+            <a href="#experiences" className="landing-btn-primary">{c.ctaAttractions}</a>
             <Link href={getLocalizedHref("/tours-from-batumi", lang)} className="landing-btn-secondary">
-              🚗 {c.ctaTours}
+              {c.ctaTours}
             </Link>
           </div>
         </div>
@@ -275,14 +276,12 @@ export default async function ThingsToDoInBatumiPage({ params }) {
 
       <section id="experiences" className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.tipsTag}</div>
           <h2 className="landing-section-title">{c.guideTitle}</h2>
           <p className="landing-section-desc">{c.guideDesc}</p>
         </div>
         <div className="landing-features-grid">
           {c.experiences.map((exp) => (
             <div key={exp.title} className="landing-feature-card">
-              <span className="landing-feature-icon" aria-hidden="true">{exp.icon}</span>
               <h3>{exp.title}</h3>
               <p>{exp.desc}</p>
             </div>
@@ -291,7 +290,7 @@ export default async function ThingsToDoInBatumiPage({ params }) {
       </section>
 
       {displayPlaces.length > 0 && (
-        <section className="landing-section" style={{ paddingTop: 0 }}>
+        <section className="landing-section">
           <div className="landing-section-header">
             <h2 className="landing-section-title">{c.placesTitle}</h2>
             <p className="landing-section-desc">{c.placesDesc}</p>
@@ -306,28 +305,27 @@ export default async function ThingsToDoInBatumiPage({ params }) {
                   <h3 className="landing-tour-title">{place.titleText}</h3>
                   <p className="landing-tour-desc">{place.descText}</p>
                   <div className="landing-tour-footer">
-                    <span>📍 {formatRegionName(place.region, lang)}</span>
-                    <span className="landing-tour-cta">{c.viewPlace} →</span>
+                    <span>{formatRegionName(place.region, lang)}</span>
+                    <span className="landing-tour-cta">{c.viewPlace}</span>
                   </div>
                 </div>
               </Link>
             ))}
           </div>
           <p className="landing-note">
-            <Link href={getLocalizedHref("/places", lang)} prefetch={false}>{c.allPlaces} →</Link>
+            <Link href={getLocalizedHref("/places", lang)} prefetch={false}>{c.allPlaces}</Link>
           </p>
         </section>
       )}
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.faqTag}</div>
           <h2 className="landing-section-title">{ui.faqTitle}</h2>
         </div>
         <div className="landing-faq-grid">
           {c.faqs.map((faq) => (
             <div key={faq.q} className="landing-faq-item">
-              <h3 className="landing-faq-q">❓ {faq.q}</h3>
+              <h3 className="landing-faq-q">{faq.q}</h3>
               <p className="landing-faq-a">{faq.a}</p>
             </div>
           ))}
@@ -337,7 +335,7 @@ export default async function ThingsToDoInBatumiPage({ params }) {
           <h2>{c.ctaTitle}</h2>
           <p>{c.ctaText}</p>
           <Link href={getLocalizedHref("/tours-from-batumi", lang)} className="landing-btn-primary">
-            🚗 {c.ctaButton}
+            {c.ctaButton}
           </Link>
         </div>
       </section>
