@@ -1,30 +1,11 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import { CheckIcon, SearchIcon } from "../Icons";
+import { BedIcon, CheckIcon, LandmarkIcon, LocationIcon, MountainIcon, PlaneIcon, SearchIcon } from "../Icons";
 import { TRANSFER_LOCATIONS, LOCATION_BY_ID } from "../../lib/transfers/routeCalculator";
 
 const AIRPORT_IDS = TRANSFER_LOCATIONS.filter((l) => l.category === "airport").map((l) => l.id);
 const DESTINATION_IDS = TRANSFER_LOCATIONS.filter((l) => l.category !== "airport").map((l) => l.id);
-
-// Icon per place type returned by /api/transfers/places.
-const PLACE_TYPE_ICONS = {
-  hotel: "🏨",
-  airport: "✈️",
-  station: "🚉",
-  church: "⛪",
-  sight: "🏛️",
-  nature: "⛰️",
-  food: "🍽️",
-  shop: "🛍️",
-  city: "🏙️",
-  region: "🗺️",
-  village: "🏡",
-  street: "🛣️",
-  address: "🏠",
-  place: "📍",
-  pin: "📌",
-};
 
 // Name for a point dropped on the map until (or unless) the map names it.
 const PIN_LABELS = {
@@ -44,7 +25,12 @@ const PLACE_TYPE_LABELS = {
   ar: { hotel: "فندق", airport: "مطار", station: "محطة", church: "كنيسة", sight: "معلم سياحي", nature: "طبيعة", food: "مطعم", city: "مدينة", village: "قرية" },
 };
 
-export const placeTypeIcon = (type) => PLACE_TYPE_ICONS[type] || PLACE_TYPE_ICONS.place;
+// One line-icon set for the result lists, by place type.
+const GLYPHS = { hotel: BedIcon, airport: PlaneIcon, sight: LandmarkIcon, church: LandmarkIcon, nature: MountainIcon };
+function PlaceGlyph({ type, size = 15 }) {
+  const Glyph = GLYPHS[type] || LocationIcon;
+  return <Glyph size={size} strokeWidth={1.8} />;
+}
 
 // "Sarpi, Khelvachauri Municipality" — the region part is dropped as noise.
 export const shortDetail = (p) => (p.detail ? p.detail.split(", ")[0] : "");
@@ -250,13 +236,7 @@ export default function PlaceSearchField({
           {label}
         </label>
         <div className="tf-field-input-wrap">
-          {value ? (
-            <span className="tf-field-type-icon" aria-hidden="true">
-              {value.kind === "known" ? LOCATION_BY_ID[value.id].icon : placeTypeIcon(value.type)}
-            </span>
-          ) : (
-            <SearchIcon size={16} className="tf-field-search-icon" />
-          )}
+          {!value && <SearchIcon size={16} className="tf-field-search-icon" />}
           <input
             id={id}
             ref={inputRef}
@@ -288,7 +268,7 @@ export default function PlaceSearchField({
         <div className="tf-dd" role="listbox" aria-label={label} onMouseDown={(e) => e.preventDefault()}>
           {!typedQuery ? (
             <>
-              <p className="tf-dd-hint">🗺️ {ui.anyPlaceHint}</p>
+              <p className="tf-dd-hint">{ui.anyPlaceHint}</p>
               {[
                 { title: ui.airportsTab, ids: AIRPORT_IDS },
                 { title: ui.popularTab, ids: DESTINATION_IDS },
@@ -308,7 +288,7 @@ export default function PlaceSearchField({
                           className={`tf-dd-option${active ? " is-active" : ""}`}
                           onClick={() => field.selectKnown(locId)}
                         >
-                          <span className="tf-dd-option-icon" aria-hidden="true">{loc.icon}</span>
+                          <span className="tf-dd-option-icon" aria-hidden="true"><PlaceGlyph type={loc.category === "airport" ? "airport" : "place"} /></span>
                           <span className="tf-dd-option-name">{getLocationLabel(loc)}</span>
                           {active && <CheckIcon size={14} />}
                         </button>
@@ -333,7 +313,7 @@ export default function PlaceSearchField({
                         className="tf-dd-option"
                         onClick={() => field.selectKnown(loc.id)}
                       >
-                        <span className="tf-dd-option-icon" aria-hidden="true">{loc.icon}</span>
+                        <span className="tf-dd-option-icon" aria-hidden="true"><PlaceGlyph type={loc.category === "airport" ? "airport" : "place"} /></span>
                         <span className="tf-dd-option-name">{getLocationLabel(loc)}</span>
                       </button>
                     ))}
@@ -355,7 +335,7 @@ export default function PlaceSearchField({
                         onClick={() => field.selectPlace(place)}
                       >
                         <span className="tf-dd-place-pin" data-type={place.type || "place"} aria-hidden="true">
-                          {placeTypeIcon(place.type)}
+                          <PlaceGlyph type={place.type} />
                         </span>
                         <span className="tf-dd-place-text">
                           <span className="tf-dd-place-name">{place.name}</span>

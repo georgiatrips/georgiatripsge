@@ -817,6 +817,8 @@
   font-weight: 600;
 }
 
+.transfers-spec-pill svg { color: var(--gt-muted); }
+
 .btn-fleet-select {
   display: flex;
   align-items: center;
@@ -844,11 +846,14 @@
 .btn-fleet-select:focus-visible { outline: 3px solid var(--gt-gold); outline-offset: 2px; }
 
 /* Perks */
+/* Four perks: 4 across, 2×2, or one column — never 3 + a lone one. */
 .transfers-perks-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
 }
+@media (max-width: 1100px) { .transfers-perks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .transfers-perks-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .transfers-perk-card {
   display: flex;
@@ -1123,11 +1128,17 @@
 }
 
 /* ── Route bar: [From] ⇄ [To] ── */
+/* One card holding both fields, split by a thin divider the swap button sits on. */
 .tf-route-bar {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: stretch;
+  padding: 4px;
+  border: 1px solid var(--gt-line-strong);
+  border-radius: 18px;
+  background: var(--gt-white);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.16);
 }
 
 .tf-field {
@@ -1136,20 +1147,21 @@
   align-items: center;
   gap: 0.75rem;
   min-width: 0;
-  padding: 0.65rem 0.9rem;
-  border: 1.5px solid var(--gt-line-strong);
+  padding: 0.6rem 0.85rem;
+  border: 1.5px solid transparent;
   border-radius: 14px;
-  background: var(--gt-white);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background: transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.tf-field:hover { border-color: #b3c1cf; }
+.tf-field:hover { background: var(--gt-stone); }
 
 .tf-field.is-open,
 .tf-field:focus-within {
   z-index: 20;
   border-color: var(--gt-primary);
-  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.15);
+  background: var(--gt-white);
+  box-shadow: 0 0 0 3px rgba(42, 101, 146, 0.12);
 }
 
 .tf-field.has-error {
@@ -1178,8 +1190,10 @@
 }
 
 .tf-field-label {
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--gt-muted);
 }
 
@@ -1192,7 +1206,6 @@
 
 .tf-field-search-icon { flex-shrink: 0; color: #8a96a3; }
 .tf-field:focus-within .tf-field-search-icon { color: var(--gt-primary); }
-.tf-field-type-icon { flex-shrink: 0; font-size: 1rem; line-height: 1; }
 
 .tf-field-input {
   flex: 1;
@@ -1234,10 +1247,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  margin-inline: -7px;
-  border: 1.5px solid var(--gt-line-strong);
+  width: 36px;
+  height: 36px;
+  margin-inline: 2px;
+  border: 1px solid var(--gt-line-strong);
   border-radius: 50%;
   background: var(--gt-white);
   color: var(--gt-primary);
@@ -1259,8 +1272,19 @@
 
 /* Placeholder while the mini map's own code and CSS load (TransferMap.css
    has the real styles). */
-.tf-map-skeleton { height: 240px; margin-top: 0.9rem; border-radius: 16px; background: #eef2f5; }
-@media (max-width: 640px) { .tf-map-skeleton { height: 200px; } }
+.tf-map-skeleton { height: 280px; margin-top: 0.9rem; border-radius: 18px; background: #f6f5f1; }
+@media (max-width: 640px) { .tf-map-skeleton { height: 230px; } }
+
+/* The divider line behind the swap button. */
+.tf-route-bar::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 50%;
+  width: 1px;
+  background: var(--gt-line);
+}
 
 .tf-route-error {
   margin: -0.35rem 0 0;
@@ -1271,12 +1295,14 @@
 
 @container (max-width: 600px) {
   .tf-step { padding: 1.15rem 1rem 1.25rem; }
-  .tf-route-bar { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .tf-route-bar { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  /* Stacked: the divider runs across, between the two rows. */
+  .tf-route-bar::before { top: 50%; bottom: auto; left: auto; inset-inline: 3rem 14px; width: auto; height: 1px; }
   /* Stacked: the swap button sits on the seam, in line with the two markers. */
   .tf-btn-swap {
     position: absolute;
     top: 50%;
-    inset-inline-start: calc(0.9rem - 10px);
+    inset-inline-start: calc(0.85rem - 5px);
     width: 32px;
     height: 32px;
     margin: -16px 0 0;
@@ -1363,7 +1389,7 @@
   color: #fff;
 }
 
-.tf-dd-option-icon { flex-shrink: 0; font-size: 1rem; }
+.tf-dd-option-icon { display: flex; flex-shrink: 0; color: var(--gt-muted); }
 
 .tf-dd-option-name {
   flex: 1;
@@ -1396,24 +1422,16 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
-  background: rgba(239, 68, 68, 0.1);
+  background: var(--gt-stone);
+  color: var(--gt-muted);
 }
 
-/* Result icon tint per place type from the map search. */
-.tf-dd-place-pin[data-type="hotel"] { background: rgba(59, 130, 246, 0.12); }
-.tf-dd-place-pin[data-type="sight"],
-.tf-dd-place-pin[data-type="church"] { background: rgba(245, 158, 11, 0.14); }
-.tf-dd-place-pin[data-type="nature"] { background: rgba(16, 185, 129, 0.13); }
-.tf-dd-place-pin[data-type="airport"],
-.tf-dd-place-pin[data-type="station"] { background: rgba(99, 102, 241, 0.12); }
-.tf-dd-place-pin[data-type="food"],
-.tf-dd-place-pin[data-type="shop"] { background: rgba(236, 72, 153, 0.11); }
-.tf-dd-place-pin[data-type="city"],
-.tf-dd-place-pin[data-type="village"],
-.tf-dd-place-pin[data-type="region"] { background: rgba(100, 116, 139, 0.12); }
+/* Only hotels and airports get the brand tint; everything else stays neutral. */
+.tf-dd-place-pin[data-type="hotel"],
+.tf-dd-place-pin[data-type="airport"] { background: var(--gt-primary-soft); color: var(--gt-primary); }
 
 .tf-dd-place-tag {
   display: inline-block;

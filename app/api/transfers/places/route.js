@@ -8,8 +8,15 @@ import { nameOsmPoint, searchOsmPlaces } from "../../../lib/transfers/osmSearch"
 // Order: places added in the admin panel, then our own OpenStreetMap index
 // (osmSearch.js, rebuilt from the daily Georgia extract), then — only when
 // those find little — Photon, the public OSM geocoder, which also knows
-// house numbers but is often slow.
+// house numbers but is often slow. Last, if switched on, Google Places, which
+// also knows the small guest houses nobody has put on OpenStreetMap.
 export const dynamic = "force-dynamic";
+
+// Google Places (Text Search) is paid per call, so it is off until
+// TRANSFER_GOOGLE_SEARCH=1 is set, runs only when everything free found
+// fewer than 3 places, and its answers are cached like Photon's.
+const GOOGLE_KEY = process.env.TRANSFER_GOOGLE_SEARCH === "1" ? process.env.GOOGLE_PLACES_API_KEY || "" : "";
+const GOOGLE_TYPES = { lodging: "hotel", hotel: "hotel", guest_house: "hotel", hostel: "hotel", airport: "airport", international_airport: "airport", train_station: "station", bus_station: "station", tourist_attraction: "sight", museum: "sight", church: "church", restaurant: "food", cafe: "food", locality: "city", natural_feature: "nature", park: "nature", street_address: "address", premise: "address", route: "street" };
 
 const PHOTON_BASE = "https://photon.komoot.io/";
 // minLon,minLat,maxLon,maxLat around Georgia; results are then filtered to GE.
@@ -102,6 +109,62 @@ async function photonAddress(lat, lng, lang) {
   return name ? { id: `rev${p.osm_id || ""}`, name, detail: describe(p), type: "address", lat, lng } : null;
 }
 
+async function googleSearch(q, lang) {
+  const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": GOOGLE_KEY,
+      "X-Goog-FieldMask": "places.id,places.displayName,places.location,places.shortFormattedAddress,places.primaryType",
+    },
+    body: JSON.stringify({
+      textQuery: q,
+      languageCode: lang,
+      regionCode: "GE",
+      pageSize: 8,
+      locationRestriction: { rectangle: { low: { latitude: 41.0, longitude: 39.95 }, high: { latitude: 43.6, longitude: 46.75 } } },
+    }),
+    signal: AbortSignal.timeout(3500),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Google Places ${res.status}`);
+  const data = await res.json();
+  return (data.places || [])
+    .map((p) => {
+      const lat = p.location?.latitude;
+      const lng = p.location?.longitude;
+      const name = p.displayName?.text;
+      if (!name || !inGeorgia(lat, lng)) return null;
+      const detail = (p.shortFormattedAddress || "").split(", ").filter((part) => part !== name).slice(-1)[0] || "";
+      return {
+        id: `g${p.id}`,
+        name,
+        detail,
+        type: GOOGLE_TYPES[p.primaryType] || "place",
+        lat: Math.round(lat * 1e5) / 1e5,
+        lng: Math.round(lng * 1e5) / 1e5,
+      };
+    })
+    .filter(Boolean);
+}
+
+// Google top-up for a short list, cached; any failure keeps the list as it is.
+async function withGoogle(results, q, lang) {
+  if (!GOOGLE_KEY || results.length >= 3 || q.length < 3) return results;
+  const key = `g:${lang}:${q.toLowerCase()}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return merge(results, hit.results);
+  try {
+    const google = await googleSearch(q, lang);
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+    cache.set(key, { at: Date.now(), results: google });
+    return merge(results, google);
+  } catch (err) {
+    console.warn("[api/transfers/places] Google:", err.message);
+    return results;
+  }
+}
+
 // Adds b's entries that a doesn't already have (same name and town).
 function merge(a, b, limit = 12) {
   const seen = new Set(a.map((r) => `${r.name.toLowerCase()}|${r.detail}`));
@@ -158,7 +221,10 @@ export async function GET(request) {
   const photonLang = lang === "ka" ? "default" : "en";
   const key = `${photonLang}:${q.toLowerCase()}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return NextResponse.json({ results: merge(results, hit.results) }, { headers: SEARCH_CDN });
+  if (hit && Date.now() - hit.at < CACHE_MS) {
+    results = await withGoogle(merge(results, hit.results), q, lang);
+    return NextResponse.json({ results }, { headers: SEARCH_CDN });
+  }
   try {
     const photon = await photonSearch(q, photonLang);
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
@@ -167,7 +233,8 @@ export async function GET(request) {
   } catch (err) {
     // Not cached: the next try may reach Photon.
     console.warn("[api/transfers/places] Photon:", err.message);
-    return NextResponse.json({ results });
+    return NextResponse.json({ results: await withGoogle(results, q, lang) });
   }
+  results = await withGoogle(results, q, lang);
   return NextResponse.json({ results }, { headers: SEARCH_CDN });
 }

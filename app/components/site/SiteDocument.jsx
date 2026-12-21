@@ -22,6 +22,7 @@ import CookieConsent from "../CookieConsent";
 import AnalyticsTracker from "../AnalyticsTracker";
 import WelcomeCouponPopup from "../WelcomeCouponPopup";
 import ScrollReveal from "./ScrollReveal";
+import InlineScript from "./InlineScript";
 import SeasonalEffects from "./SeasonalEffects";
 
 // Fonts are self-hosted (styles/fonts.css, files in public/fonts): the
@@ -41,19 +42,15 @@ export default function SiteDocument({ lang, children }) {
         {/* Runs before the first paint: a visitor who was signed in last time sees
             their name in the header at once instead of "Login" flashing first.
             AuthProvider clears the flag if the session has ended. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("gt_user_logged_in")==="true"){var d=document.documentElement;d.setAttribute("data-auth","in");d.style.setProperty("--gt-user-name",JSON.stringify(localStorage.getItem("gt_user_display_name")||""))}}catch(e){}`,
-          }}
+        <InlineScript
+          code={`try{if(localStorage.getItem("gt_user_logged_in")==="true"){var d=document.documentElement;d.setAttribute("data-auth","in");d.style.setProperty("--gt-user-name",JSON.stringify(localStorage.getItem("gt_user_display_name")||""))}}catch(e){}`}
         />
         {/* A site code file (/_next/static) that fails to load, typically a page
             opened before a deploy, would break the page before React's error
             screens can help: reload once instead (same key and cool-down as
             app/lib/errorRecovery.js, so a real bug can't cause a loop). */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){var K="gt-error-reload-at",C=30000,R=/ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|dynamically imported module|Importing a module script failed|Unable to preload CSS/i;function r(){try{var l=+sessionStorage.getItem(K)||0;if(Date.now()-l<C)return;sessionStorage.setItem(K,String(Date.now()))}catch(e){return}location.reload()}addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.tagName==="SCRIPT"||t.tagName==="LINK")){if(String(t.src||t.href||"").indexOf("/_next/static/")>-1)r();return}var x=e.error;if(R.test((x&&(x.name+" "+x.message))||e.message||""))r()},true);addEventListener("unhandledrejection",function(e){var x=e.reason;if(x&&R.test((x.name||"")+" "+(x.message||"")))r()})})();`,
-          }}
+        <InlineScript
+          code={`(function(){var K="gt-error-reload-at",C=30000,R=/ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|dynamically imported module|Importing a module script failed|Unable to preload CSS/i;function r(){try{var l=+sessionStorage.getItem(K)||0;if(Date.now()-l<C)return;sessionStorage.setItem(K,String(Date.now()))}catch(e){return}location.reload()}addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.tagName==="SCRIPT"||t.tagName==="LINK")){if(String(t.src||t.href||"").indexOf("/_next/static/")>-1)r();return}var x=e.error;if(R.test((x&&(x.name+" "+x.message))||e.message||""))r()},true);addEventListener("unhandledrejection",function(e){var x=e.reason;if(x&&R.test((x.name||"")+" "+(x.message||"")))r()})})();`}
         />
         {PRELOAD_FONTS.map((f) => (
           <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
@@ -74,18 +71,15 @@ export default function SiteDocument({ lang, children }) {
             code runs. The libraries themselves still load lazily (below) and
             replay the queue; without these stubs, events fired while the page
             was loading (tour views, form starts) were silently dropped. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              // The team's own devices (gt_no_track, see lib/analytics.js) send
+        <InlineScript
+          code={// The team's own devices (gt_no_track, see lib/analytics.js) send
               // nothing: GA4 is switched off and the pixel is never started.
               `var gtOff=false;try{gtOff=localStorage.getItem('gt_no_track')==='1'}catch(e){}` +
               (process.env.NEXT_PUBLIC_GA_ID ? `if(gtOff)window['ga-disable-${process.env.NEXT_PUBLIC_GA_ID}']=true;` : "") +
               `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}` +
               (process.env.NEXT_PUBLIC_GA_ID ? `gtag('js',new Date());gtag('config','${process.env.NEXT_PUBLIC_GA_ID}');` : "") +
               `!function(f){if(f.fbq)return;var n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[]}(window);` +
-              `if(!gtOff){fbq('init','4302985556633819');fbq('track','PageView');}`,
-          }}
+              `if(!gtOff){fbq('init','4302985556633819');fbq('track','PageView');}`}
         />
       </head>
       <body>

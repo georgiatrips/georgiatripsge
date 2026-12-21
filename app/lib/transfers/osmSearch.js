@@ -3,8 +3,11 @@
  * (./data/osm-places.json, built by scripts/build-transfer-index.py from
  * Geofabrik's daily Georgia extract). Server only: the file is ~8 MB.
  *
- * Names are compared in a loose Latin form, so "batumi", "ბათუმი" and
- * "Батуми" all meet, and "kazbegi" finds "ყაზბეგი" (q≈k, kh≈k, …).
+ * Names are compared in a loose Latin form, so "batumi", "ბათუმი",
+ * "Батуми" and "Batum" all meet, and "kazbegi" finds "ყაზბეგი" (q≈k, kh≈k, …).
+ * Arabic is written without short vowels, so an Arabic query is compared by
+ * consonants only ("تبليسي" → tbls ≈ Tbilisi). Words such as "hotel",
+ * "სასტუმრო", "otel", "فندق" or "аэропорт" also match a place of that type.
  *
  * Row: [name, nameEn, nameRu, altNames, type, lat, lng, cityKa, cityEn, rank]
  */
@@ -22,10 +25,22 @@ const RU = {
   ъ: "", ы: "i", ь: "", э: "e", ю: "iu", я: "ia",
 };
 
+// Arabic letters to their usual Latin sound; long vowels become a/u/i.
+const AR = {
+  ا: "a", أ: "a", إ: "i", آ: "a", ٱ: "a", ب: "b", پ: "p", ت: "t", ث: "s", ج: "g", ح: "h", خ: "k", د: "d", ذ: "z",
+  ر: "r", ز: "z", ژ: "zh", س: "s", ش: "sh", ص: "s", ض: "d", ط: "t", ظ: "z", ع: "", غ: "g", ف: "f", ڤ: "v", ق: "k",
+  ك: "k", گ: "g", ل: "l", م: "m", ن: "n", ه: "h", ة: "a", و: "u", ي: "i", ى: "a", ء: "", ئ: "i", ؤ: "u",
+};
+const HAS_ARABIC = /[\u0600-\u06ff]/;
+
 /** Lower-case Latin skeleton of any name or query. */
 export function looseLatin(text) {
-  let s = String(text || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  s = s.replace(/[ა-ჰ]/g, (c) => KA[c] ?? "").replace(/[а-яё]/g, (c) => RU[c] ?? "");
+  let s = String(text || "").toLowerCase().replace(/ı/g, "i").normalize("NFD").replace(/[̀-ͯ]/g, "");
+  s = s
+    .replace(/[ა-ჰ]/g, (c) => KA[c] ?? "")
+    .replace(/[а-яё]/g, (c) => RU[c] ?? "")
+    .replace(/[\u064b-\u065f\u0670]/g, "") // Arabic vowel marks
+    .replace(/[\u0621-\u06ff]/g, (c) => AR[c] ?? "");
   return s
     .replace(/[^a-z0-9]+/g, " ")
     // "City" ≈ "სითი": c sounds s before e/i/y, k elsewhere (ch stays).
@@ -42,6 +57,22 @@ export function looseLatin(text) {
     .replace(/(.)\1+/g, "$1")
     .trim();
 }
+
+// Consonants only, with the sounds Arabic spells alike merged (p/f/v → b, j → g).
+const consonants = (word) => word.replace(/[aeiou]/g, "").replace(/[pfv]/g, "b").replace(/j/g, "g");
+
+// Place-type words in every site language (loose Latin form) → index type.
+const TYPE_WORDS = new Map([
+  ...["hotel", "otel", "sastumro", "gostinitsa", "hostel", "guesthouse", "pansion", "pansiyon"].map((w) => [w, "hotel"]),
+  ...["airport", "aeroport", "aeroporti", "havalimani", "havaalani"].map((w) => [w, "airport"]),
+  ...["station", "sadguri", "vokzal", "istasion", "otogar"].map((w) => [w, "station"]),
+]);
+// Arabic keywords, looked up before the consonant form loses them.
+const AR_TYPE_WORDS = new Map([["فندق", "hotel"], ["نزل", "hotel"], ["مطار", "airport"], ["محطة", "station"]]);
+const typeOfWord = (w) => {
+  for (const [key, type] of TYPE_WORDS) if (key.length >= 4 && (w === key || (w.length >= 4 && key.startsWith(w)))) return type;
+  return null;
+};
 
 let index = null;
 
@@ -75,29 +106,63 @@ const toResult = (r, lang, id) => ({
 
 /**
  * Best matches for a query: every query word must start a word of the
- * place's names, or of its town ("hilton batumi"), the first one a name word.
+ * place's names, or of its town ("hilton batumi"), or name its type
+ * ("hotel", "სასტუმრო"); at least one must be in the name, unless a type
+ * word and the town together pin it down ("სასტუმრო ბათუმი").
  */
 export function searchOsmPlaces(query, lang = "ka", limit = 12) {
-  const qWords = looseLatin(query).split(" ").filter(Boolean);
-  if (!qWords.length) return [];
-  const qFull = qWords.join(" ");
-  const hits = [];
-  for (let i = 0; i < getIndex().length; i++) {
-    const item = index[i];
-    const { words, cityWords } = item;
-    if (!words.some((w) => w.startsWith(qWords[0]))) continue;
-    let ok = true;
-    let inName = 1;
-    for (let k = 1; k < qWords.length && ok; k++) {
-      const q = qWords[k];
-      if (words.some((w) => w.startsWith(q))) inName++;
-      else if (!cityWords.some((w) => w.startsWith(q))) ok = false;
+  const arabic = HAS_ARABIC.test(query);
+  const raw = String(query || "").trim().split(/\s+/).filter(Boolean);
+  const qWords = [];
+  for (const part of raw) {
+    const arType = AR_TYPE_WORDS.get(part.replace(/^ال/, ""));
+    for (const w of looseLatin(part).split(" ").filter(Boolean)) {
+      const type = arType || typeOfWord(w);
+      const form = arabic ? consonants(w) : w;
+      if (form || type) qWords.push({ form, type });
     }
-    if (!ok) continue;
+  }
+  if (!qWords.length) return [];
+  const qFull = qWords.map((q) => q.form).join(" ");
+  const qLatin = looseLatin(query);
+  const nameWords = (item) => {
+    if (!arabic) return item.words;
+    item.skel ||= item.words.map(consonants);
+    return item.skel;
+  };
+  const townWords = (item) => {
+    if (!arabic) return item.cityWords;
+    item.cityskel ||= item.cityWords.map(consonants);
+    return item.cityskel;
+  };
+  const starts = (list, q) => q.length > 0 && list.some((w) => w.startsWith(q));
+
+  const hits = [];
+  const idx = getIndex();
+  for (let i = 0; i < idx.length; i++) {
+    const item = idx[i];
+    const words = nameWords(item);
+    let inName = 0;
+    let typed = false;
+    let inTown = false;
+    let ok = true;
+    for (const q of qWords) {
+      if (starts(words, q.form)) inName++;
+      else if (q.type && item.r[4] === q.type) typed = true;
+      else if (starts(townWords(item), q.form)) inTown = true;
+      else {
+        ok = false;
+        break;
+      }
+    }
+    if (!ok || !(inName || (typed && inTown))) continue;
     const r = item.r;
-    let score = r[9] + inName * 4;
-    if (item.full.some((f) => f === qFull)) score += 60;
-    else if (item.full.some((f) => f.startsWith(qFull))) score += 30;
+    let score = r[9] + inName * 4 + (typed ? 8 : 0);
+    if (!arabic) {
+      if (item.full.some((f) => f === qFull)) score += 60;
+      else if (item.full.some((f) => f.startsWith(qFull))) score += 30;
+    } else if (item.full.some((f) => f === qLatin)) score += 60;
+    else if (words.includes(qFull)) score += 30;
     hits.push({ i, score });
   }
   hits.sort((a, b) => b.score - a.score);

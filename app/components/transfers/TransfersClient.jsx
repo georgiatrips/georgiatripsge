@@ -9,7 +9,7 @@ import PageHero from "../PageHero";
 import DatePicker from "../DatePicker";
 import PlaceSearchField, { usePlaceField } from "./PlaceSearchField";
 import { WA_LINK, WhatsAppIcon } from "../../lib/shared";
-import { CalendarIcon, CarIcon, CheckIcon, ClockIcon, LuggageIcon, RouteIcon, UsersIcon } from "../Icons";
+import { CalendarIcon, CarIcon, CheckIcon, ClockIcon, LuggageIcon, PlaneIcon, RouteIcon, ShieldCheckIcon, UsersIcon, WalletIcon } from "../Icons";
 import { useLanguage } from "../../lib/i18n/LanguageContext";
 import { useCurrency } from "../../lib/currency/CurrencyContext";
 import { isValidPhone } from "../../lib/bookingModel";
@@ -22,7 +22,7 @@ import {
 import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS, quoteForCalculator } from "../../lib/transfers/transferQuote";
 import { setTransferPrices } from "../../lib/transfers/seasonalPrices";
 
-// Leaflet needs window and is only wanted on this page, so it loads on its own.
+// MapLibre needs window and is only wanted on this page, so it loads on its own.
 const TransferMap = dynamic(() => import("./TransferMap"), {
   ssr: false,
   loading: () => (
@@ -210,10 +210,10 @@ export default function TransfersClient({ children, prices = null }) {
   };
 
   const perks = [
-    { icon: "🪧", title: t("transfersPage.p1Title") || "აეროპორტის დახვედრა", desc: t("transfersPage.p1Desc") || "მძღოლი დაგხვდებათ ჩამოსვლის დარბაზში სახელიანი აბრით." },
-    { icon: "🛡️", title: t("transfersPage.p2Title") || "ფრენის მონიტორინგი", desc: t("transfersPage.p2Desc") || "თვალს ვადევნებთ თქვენს ფრენას. დაგვიანებაზე ლოდინი უფასოა." },
-    { icon: "✈️", title: t("transfersPage.p3Title") || "ფიქსირებული ტარიფები", desc: t("transfersPage.p3Desc") || "ფასი ფიქსირებულია და არ იცვლება საცობების ან ამინდის გამო." },
-    { icon: "💬", title: t("transfersPage.p4Title") || "24/7 მხარდაჭერა", desc: t("transfersPage.p4Desc") || "მყისიერი კომუნიკაცია და დახმარება WhatsApp-ის საშუალებით." },
+    { icon: <PlaneIcon size={22} strokeWidth={1.8} />, title: t("transfersPage.p1Title") || "აეროპორტის დახვედრა", desc: t("transfersPage.p1Desc") || "მძღოლი დაგხვდებათ ჩამოსვლის დარბაზში სახელიანი აბრით." },
+    { icon: <ClockIcon size={22} strokeWidth={1.8} />, title: t("transfersPage.p2Title") || "ფრენის მონიტორინგი", desc: t("transfersPage.p2Desc") || "თვალს ვადევნებთ თქვენს ფრენას. დაგვიანებაზე ლოდინი უფასოა." },
+    { icon: <WalletIcon size={22} strokeWidth={1.8} />, title: t("transfersPage.p3Title") || "ფიქსირებული ტარიფები", desc: t("transfersPage.p3Desc") || "ფასი ფიქსირებულია და არ იცვლება საცობების ან ამინდის გამო." },
+    { icon: <ShieldCheckIcon size={22} strokeWidth={1.8} />, title: t("transfersPage.p4Title") || "24/7 მხარდაჭერა", desc: t("transfersPage.p4Desc") || "მყისიერი კომუნიკაცია და დახმარება WhatsApp-ის საშუალებით." },
   ];
 
   const TRANSFER_TRUST_LABELS = {
@@ -222,12 +222,12 @@ export default function TransfersClient({ children, prices = null }) {
       payOnArrival: "გადახდა ადგილზე — წინასწარი გადახდის გარეშე",
       instantWa: "მყისიერი დასტური WhatsApp-ით",
       guaranteed: "გარანტირებული ტრანსფერი & პირადი მძღოლი",
-      aiBadge: "✨ AI ჭკვიანი ტრანსფერის კალკულატორი",
+      aiBadge: "AI ჭკვიანი ტრანსფერის კალკულატორი",
       calcTitle: "გამოთვალეთ მარშრუტი და ზუსტი ფასი",
       calcSub: "აირჩიეთ აყვანისა და ჩასვლის ადგილი. მანძილი, დრო და ფასი დაითვლება ავტომატურად.",
-      airportsTab: "✈️ აეროპორტები",
-      citiesTab: "🏙️ ქალაქები",
-      popularTab: "📍 პოპულარული მიმართულებები",
+      airportsTab: "აეროპორტები",
+      citiesTab: "ქალაქები",
+      popularTab: "პოპულარული მიმართულებები",
       distance: "მანძილი",
       estTime: "სავარაუდო დრო",
       totalPrice: "სრული ღირებულება",
@@ -238,12 +238,12 @@ export default function TransfersClient({ children, prices = null }) {
       pickupSearchPlaceholder: "აეროპორტი, სასტუმრო, მისამართი ან ნებისმიერი ადგილი...",
       dropoffSearchPlaceholder: "ჩაწერეთ ნებისმიერი ადგილი: სოფელი, სასტუმრო, მისამართი...",
       anyPlaceHint: "ჩაწერეთ საქართველოს ნებისმიერი ადგილი — მანძილს და ფასს რუკიდან დავითვლით",
-      mapResults: "📍 ადგილები რუკიდან",
+      mapResults: "ადგილები რუკიდან",
       searching: "ვეძებთ...",
       noResults: "ვერაფერი მოიძებნა — სცადეთ სხვანაირად დაწერა",
       calculating: "მარშრუტი ითვლება რუკიდან...",
       pickDropoff: "აირჩიეთ აყვანისა და დანიშნულების ადგილი სიიდან, რომ ნახოთ ფასი",
-      mapHint: "📌 ვერ იპოვეთ? გადაათრიეთ A ან B ნიშნული ზუსტ ადგილზე რუკაზე.",
+      mapHint: "ვერ იპოვეთ? გადაათრიეთ A ან B ნიშნული ზუსტ ადგილზე რუკაზე.",
       viaMap: "მანძილი დათვლილია რუკის მიხედვით",
       clear: "გასუფთავება",
       km: "კმ",
@@ -267,12 +267,12 @@ export default function TransfersClient({ children, prices = null }) {
       payOnArrival: "Pay on arrival — no prepayment needed",
       instantWa: "Instant WhatsApp confirmation",
       guaranteed: "Guaranteed transfer & private driver",
-      aiBadge: "✨ AI Smart Transfer Calculator",
+      aiBadge: "AI Smart Transfer Calculator",
       calcTitle: "Estimate Route, Distance & Instant Price",
       calcSub: "Select pickup and dropoff locations. Distance, time and price are calculated automatically.",
-      airportsTab: "✈️ Airports",
-      citiesTab: "🏙️ Cities",
-      popularTab: "📍 Popular Destinations",
+      airportsTab: "Airports",
+      citiesTab: "Cities",
+      popularTab: "Popular Destinations",
       distance: "Distance",
       estTime: "Estimated Time",
       totalPrice: "Total Fare",
@@ -283,12 +283,12 @@ export default function TransfersClient({ children, prices = null }) {
       pickupSearchPlaceholder: "Airport, hotel, address or any place...",
       dropoffSearchPlaceholder: "Type any place: village, hotel, address...",
       anyPlaceHint: "Type any place in Georgia — we calculate distance and price from the map",
-      mapResults: "📍 Places on the map",
+      mapResults: "Places on the map",
       searching: "Searching...",
       noResults: "Nothing found — try a different spelling",
       calculating: "Calculating route from the map...",
       pickDropoff: "Choose pickup and destination from the list to see the price",
-      mapHint: "📌 Can't find it? Drag pin A or B to the exact spot on the map.",
+      mapHint: "Can't find it? Drag pin A or B to the exact spot on the map.",
       viaMap: "Road distance calculated from the map",
       clear: "Clear",
       km: "km",
@@ -312,12 +312,12 @@ export default function TransfersClient({ children, prices = null }) {
       payOnArrival: "Оплата на месте — без предоплаты",
       instantWa: "Мгновенное подтверждение в WhatsApp",
       guaranteed: "Гарантированный трансфер и личный водитель",
-      aiBadge: "✨ Умный калькулятор трансферов AI",
+      aiBadge: "Умный калькулятор трансферов AI",
       calcTitle: "Рассчитайте маршрут, километраж и цену",
       calcSub: "Выберите место подачи и пункт назначения. Расстояние, время и стоимость рассчитаются мгновенно.",
-      airportsTab: "✈️ Аэропорты",
-      citiesTab: "🏙️ Города",
-      popularTab: "📍 Популярные направления",
+      airportsTab: "Аэропорты",
+      citiesTab: "Города",
+      popularTab: "Популярные направления",
       distance: "Расстояние",
       estTime: "Время в пути",
       totalPrice: "Итоговая стоимость",
@@ -328,12 +328,12 @@ export default function TransfersClient({ children, prices = null }) {
       pickupSearchPlaceholder: "Аэропорт, отель, адрес или любое место...",
       dropoffSearchPlaceholder: "Введите любое место: село, отель, адрес...",
       anyPlaceHint: "Введите любое место в Грузии — расстояние и цену посчитаем по карте",
-      mapResults: "📍 Места на карте",
+      mapResults: "Места на карте",
       searching: "Ищем...",
       noResults: "Ничего не найдено — попробуйте написать иначе",
       calculating: "Считаем маршрут по карте...",
       pickDropoff: "Выберите место подачи и пункт назначения из списка, чтобы увидеть цену",
-      mapHint: "📌 Не нашли? Перетащите метку A или B в нужное место на карте.",
+      mapHint: "Не нашли? Перетащите метку A или B в нужное место на карте.",
       viaMap: "Расстояние рассчитано по карте",
       clear: "Очистить",
       km: "км",
@@ -357,12 +357,12 @@ export default function TransfersClient({ children, prices = null }) {
       payOnArrival: "Varışta ödeme — ön ödeme gerekmez",
       instantWa: "WhatsApp ile anında onay",
       guaranteed: "Garantili transfer ve özel sürücü",
-      aiBadge: "✨ Akıllı Transfer Hesaplayıcı",
+      aiBadge: "Akıllı Transfer Hesaplayıcı",
       calcTitle: "Mesafe, Süre ve Fiyatı Anında Hesaplayın",
       calcSub: "Alış ve varış noktanızı seçin. Kilometre, süre ve ücret otomatik hesaplanır.",
-      airportsTab: "✈️ Havalimanları",
-      citiesTab: "🏙️ Şehirler",
-      popularTab: "📍 Popüler Noktalar",
+      airportsTab: "Havalimanları",
+      citiesTab: "Şehirler",
+      popularTab: "Popüler Noktalar",
       distance: "Mesafe",
       estTime: "Tahmini Süre",
       totalPrice: "Toplam Ücret",
@@ -373,12 +373,12 @@ export default function TransfersClient({ children, prices = null }) {
       pickupSearchPlaceholder: "Havalimanı, otel, adres veya herhangi bir yer...",
       dropoffSearchPlaceholder: "Herhangi bir yer yazın: köy, otel, adres...",
       anyPlaceHint: "Gürcistan'da herhangi bir yer yazın — mesafe ve fiyatı haritadan hesaplarız",
-      mapResults: "📍 Haritadaki yerler",
+      mapResults: "Haritadaki yerler",
       searching: "Aranıyor...",
       noResults: "Sonuç bulunamadı — farklı yazmayı deneyin",
       calculating: "Rota haritadan hesaplanıyor...",
       pickDropoff: "Fiyatı görmek için listeden alış ve varış noktası seçin",
-      mapHint: "📌 Bulamadınız mı? A veya B işaretini haritada tam yere sürükleyin.",
+      mapHint: "Bulamadınız mı? A veya B işaretini haritada tam yere sürükleyin.",
       viaMap: "Mesafe haritaya göre hesaplandı",
       clear: "Temizle",
       km: "km",
@@ -402,12 +402,12 @@ export default function TransfersClient({ children, prices = null }) {
       payOnArrival: "الدفع عند الوصول — بدون دفع مسبق",
       instantWa: "تأكيد فوري عبر واتساب",
       guaranteed: "توصيلة مضمونة وسائق خاص",
-      aiBadge: "✨ حاسبة التوصيل الذكية",
+      aiBadge: "حاسبة التوصيل الذكية",
       calcTitle: "احسب المسافة والوقت والسعر فوراً",
       calcSub: "اختر نقطة الانطلاق والوجهة لحساب المسافة والوقت والتكلفة تلقائياً.",
-      airportsTab: "✈️ المطارات",
-      citiesTab: "🏙️ المدن",
-      popularTab: "📍 الوجهات الشهيرة",
+      airportsTab: "المطارات",
+      citiesTab: "المدن",
+      popularTab: "الوجهات الشهيرة",
       distance: "المسافة",
       estTime: "الوقت المقدر",
       totalPrice: "السعر الإجمالي",
@@ -418,12 +418,12 @@ export default function TransfersClient({ children, prices = null }) {
       pickupSearchPlaceholder: "مطار، فندق، عنوان أو أي مكان...",
       dropoffSearchPlaceholder: "اكتب أي مكان: قرية، فندق، عنوان...",
       anyPlaceHint: "اكتب أي مكان في جورجيا — نحسب المسافة والسعر من الخريطة",
-      mapResults: "📍 أماكن على الخريطة",
+      mapResults: "أماكن على الخريطة",
       searching: "جارٍ البحث...",
       noResults: "لم يتم العثور على نتائج — جرّب كتابة مختلفة",
       calculating: "جارٍ حساب المسار من الخريطة...",
       pickDropoff: "اختر نقطة الانطلاق والوجهة من القائمة لرؤية السعر",
-      mapHint: "📌 لم تجده؟ اسحب العلامة A أو B إلى المكان الدقيق على الخريطة.",
+      mapHint: "لم تجده؟ اسحب العلامة A أو B إلى المكان الدقيق على الخريطة.",
       viaMap: "تم حساب المسافة من الخريطة",
       clear: "مسح",
       km: "كم",
@@ -657,7 +657,7 @@ export default function TransfersClient({ children, prices = null }) {
                   <PlaceSearchField
                     field={from}
                     id="tf-pickup"
-                    label={t("transfersPage.pickupLabel") || "აყვანის მისამართი (საიდან)"}
+                    label={t("transfersPage.pickupLabel") || "საიდან"}
                     placeholder={ui.pickupSearchPlaceholder}
                     dot="start"
                     fieldRef={pickupRef}
@@ -685,7 +685,7 @@ export default function TransfersClient({ children, prices = null }) {
                   <PlaceSearchField
                     field={to}
                     id="tf-dropoff"
-                    label={t("transfersPage.dropoffLabel") || "ჩასვლის მისამართი (სად)"}
+                    label={t("transfersPage.dropoffLabel") || "სად"}
                     placeholder={ui.dropoffSearchPlaceholder}
                     dot="end"
                     fieldRef={dropoffRef}
@@ -706,6 +706,7 @@ export default function TransfersClient({ children, prices = null }) {
                   path={mapRoute && mapRoute !== "error" ? mapRoute.path : null}
                   onPick={(which, lat, lng) => (which === "from" ? from : to).setPin(lat, lng)}
                   hint={ui.mapHint}
+                  lang={lang}
                 />
               </section>
 
@@ -1035,10 +1036,9 @@ export default function TransfersClient({ children, prices = null }) {
                       <span className="transfers-fleet-sub">{vMeta.subtitle || "კომფორტული მგზავრობა მძღოლით"}</span>
 
                       <div className="transfers-fleet-specs">
-                        <span className="transfers-spec-pill">👥 {t("transfersPage.capacityPax")?.replace("{count}", data.capacityPax) || `${data.capacityPax} pax`}</span>
-                        <span className="transfers-spec-pill">🧳 {t("transfersPage.capacityBags")?.replace("{count}", data.capacityBags) || `${data.capacityBags} bags`}</span>
-                        <span className="transfers-spec-pill">❄️ {t("transfersPage.climate") || "კონდიციონერი"}</span>
-                        <span className="transfers-spec-pill">📶 {t("transfersPage.wifi") || "უფასო Wi-Fi"}</span>
+                        {/* Air conditioning and Wi-Fi are in every car: the section heading says so. */}
+                        <span className="transfers-spec-pill"><UsersIcon size={14} /> {t("transfersPage.capacityPax")?.replace("{count}", data.capacityPax) || `${data.capacityPax} pax`}</span>
+                        <span className="transfers-spec-pill"><LuggageIcon size={14} /> {t("transfersPage.capacityBags")?.replace("{count}", data.capacityBags) || `${data.capacityBags} bags`}</span>
                       </div>
                     </div>
 
