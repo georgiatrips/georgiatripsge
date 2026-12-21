@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { SEASONAL_QUESTIONNAIRE, seasonalAnswersToTable } from "../../seasonalQuestionnaire.js";
 import { ROUTE_PAGES } from "../../transfers/routePages.js";
-import { EXTRA_MAIN_ROUTES } from "../../transfers/seasonalPrices.js";
+import { EXTRA_MAIN_ROUTES, normalizeTransferPrices } from "../../transfers/seasonalPrices.js";
 
 const all = SEASONAL_QUESTIONNAIRE.sections.flatMap((s: any) => s.groups.flatMap((g: any) => g.questions));
 const questions = all.filter((q: any) => q.id.startsWith("S-"));
@@ -36,8 +36,18 @@ test("seasonal answers fill only the cells that were given", () => {
   assert.equal(g.summer.sedan, 240);
   assert.equal(g.autumn.sedan, 250);
   assert.equal(table.routes["batumi-to-tbilisi"].seasons.winter.sedan, 450); // "unknown" is not applied
-  const kut = table.custom.find((r: any) => r.from === "kutaisi_airport" && r.to === "gudauri");
-  assert.equal(kut?.seasons.autumn.sedan, 560);
+  // Answered as an extra route, before it had a route page.
+  assert.equal(table.routes["kutaisi-airport-to-gudauri"].seasons.autumn.sedan, 560);
+});
+
+test("prices saved for an extra route move to its new route page", () => {
+  const seasons = Object.fromEntries(["winter", "spring", "summer", "autumn"].map((s) => [s, { sedan: 777 }]));
+  const saved = { model: "seasonal-2", routes: {}, custom: [{ from: "gudauri", to: "kutaisi_airport", note: "n", seasons }] };
+  const t: any = normalizeTransferPrices(saved);
+  assert.equal(t.routes["kutaisi-airport-to-gudauri"].seasons.summer.sedan, 777);
+  assert.equal(t.custom.length, 0);
+  // Saving the normalized table again keeps them there.
+  assert.equal((normalizeTransferPrices(t) as any).routes["kutaisi-airport-to-gudauri"].seasons.summer.sedan, 777);
 });
 
 test("rules: outside-city km, minimum price and AI confirmation reach the quote and the prompt", async () => {

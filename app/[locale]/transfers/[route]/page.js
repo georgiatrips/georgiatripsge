@@ -7,7 +7,6 @@ import { whatsappHref } from "../../../lib/shared";
 import { landingUi } from "../../../lib/landingUi";
 import { VEHICLES } from "../../../lib/vehicles";
 import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS } from "../../../lib/transfers/transferQuote";
-import { SEASONS, seasonLabel } from "../../../lib/transfers/seasonalPrices";
 import { loadTransferPrices } from "../../../lib/server/cachedData";
 import {
   DESTINATION_NOTES,
@@ -19,20 +18,11 @@ import {
   quoteRoutePage,
   routeCopy,
   routePagePath,
+  seasonNote,
 } from "../../../lib/transfers/routePages";
 
 // Every route page is known at build time; any other slug is a real 404.
 export const dynamicParams = false;
-
-// Prices are by season; the page shows the current one (refreshed when the
-// season changes, /api/cron/transfer-season).
-const SEASON_NOTE = {
-  ka: (name, range) => `ფასები მოქმედებს სეზონზე: ${name} (${range}). სხვა სეზონში ფასი შეიძლება განსხვავდებოდეს.`,
-  en: (name, range) => `${name} prices (${range}). Prices in other seasons may differ.`,
-  ru: (name, range) => `Цены сезона «${name}» (${range}). В другие сезоны цена может отличаться.`,
-  tr: (name, range) => `${name} sezonu fiyatları (${range}). Diğer sezonlarda fiyat farklı olabilir.`,
-  ar: (name, range) => `أسعار موسم ${name} (${range}). قد تختلف الأسعار في المواسم الأخرى.`,
-};
 
 export function generateStaticParams() {
   return ROUTE_PAGES.map((route) => ({ route: route.slug }));
@@ -199,7 +189,7 @@ export default async function TransferRoutePage({ params }) {
           </table>
         </div>
         {quote.season ? (
-          <p className="landing-note">{SEASON_NOTE[lang]?.(seasonLabel(quote.season, lang), SEASONS[quote.season].range[lang === "ka" ? "ka" : "en"]) || SEASON_NOTE.en(seasonLabel(quote.season, "en"), SEASONS[quote.season].range.en)}</p>
+          <p className="landing-note">{seasonNote(quote.season, lang)}</p>
         ) : null}
         {quote.isSvaneti ? <p className="landing-note">{copy.svanetiNote}</p> : null}
       </section>

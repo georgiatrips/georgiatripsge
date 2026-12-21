@@ -11,7 +11,7 @@
 
 import { LOCATION_BY_ID, estimateRouteDistance, formatDuration } from "./routeCalculator";
 import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS, quoteTransfer } from "./transferQuote";
-import { getTransferPrices, hasAnyFare, SEASON_KEYS } from "./seasonalPrices";
+import { getTransferPrices, hasAnyFare, SEASON_KEYS, SEASONS, seasonLabel } from "./seasonalPrices";
 
 export const ROUTE_PAGES = [
   // From Batumi — the team's home base
@@ -35,16 +35,23 @@ export const ROUTE_PAGES = [
   { slug: "kutaisi-airport-to-kutaisi", from: "kutaisi_airport", to: "kutaisi_city" },
   { slug: "kutaisi-airport-to-mestia", from: "kutaisi_airport", to: "mestia" },
   { slug: "kutaisi-airport-to-bakuriani", from: "kutaisi_airport", to: "bakuriani" },
+  { slug: "kutaisi-airport-to-gudauri", from: "kutaisi_airport", to: "gudauri" },
+  { slug: "kutaisi-airport-to-kazbegi", from: "kutaisi_airport", to: "kazbegi" },
+  { slug: "kutaisi-airport-to-borjomi", from: "kutaisi_airport", to: "borjomi" },
   // From Tbilisi airport and city
   { slug: "tbilisi-airport-to-tbilisi", from: "tbilisi_airport", to: "tbilisi_city" },
   { slug: "tbilisi-airport-to-batumi", from: "tbilisi_airport", to: "batumi_city" },
   { slug: "tbilisi-airport-to-gudauri", from: "tbilisi_airport", to: "gudauri" },
   { slug: "tbilisi-airport-to-kazbegi", from: "tbilisi_airport", to: "kazbegi" },
+  { slug: "tbilisi-airport-to-bakuriani", from: "tbilisi_airport", to: "bakuriani" },
   { slug: "tbilisi-to-gudauri", from: "tbilisi_city", to: "gudauri" },
   { slug: "tbilisi-to-kazbegi", from: "tbilisi_city", to: "kazbegi" },
   { slug: "tbilisi-to-sighnaghi", from: "tbilisi_city", to: "sighnaghi" },
   { slug: "tbilisi-to-borjomi", from: "tbilisi_city", to: "borjomi" },
   { slug: "tbilisi-to-bakuriani", from: "tbilisi_city", to: "bakuriani" },
+  { slug: "tbilisi-to-kutaisi", from: "tbilisi_city", to: "kutaisi_city" },
+  { slug: "tbilisi-to-telavi", from: "tbilisi_city", to: "telavi" },
+  { slug: "tbilisi-to-mestia", from: "tbilisi_city", to: "mestia" },
 ];
 
 const BY_SLUG = Object.fromEntries(ROUTE_PAGES.map((r) => [r.slug, r]));
@@ -70,6 +77,11 @@ export function calculatorHref(fromId, toId) {
 export function locationName(id, lang) {
   const names = LOCATION_BY_ID[id]?.names || {};
   return names[lang] || names.en || id;
+}
+
+/** "Batumi → Tbilisi"; the arrow follows the reading direction in Arabic. */
+export function routeLabel(route, lang) {
+  return `${locationName(route.from, lang)} ${lang === "ar" ? "←" : "→"} ${locationName(route.to, lang)}`;
 }
 
 /**
@@ -224,6 +236,13 @@ export const DESTINATION_NOTES = {
     tr: "Sarp, Batum'un güneyinde, sahildeki Gürcistan–Türkiye sınır kapısıdır. Yolcular Hopa ve Trabzon yönüne yaya veya araçla geçer.",
     ar: "سارپي معبر حدودي بين جورجيا وتركيا على الساحل جنوب باتومي. يعبره المسافرون سيراً أو بالسيارة نحو هوبا وطرابزون.",
   },
+  telavi: {
+    en: "Telavi is the main town of the Kakheti wine region, with the fortress of King Erekle II, Alaverdi Cathedral a short drive away and family wineries all around.",
+    ka: "თელავი კახეთის ღვინის მხარის მთავარი ქალაქია — ერეკლე მეორის ციხე-სასახლით; ახლოსაა ალავერდის ტაძარი, ირგვლივ კი საოჯახო მარნები.",
+    ru: "Телави — главный город винной Кахетии с крепостью царя Ираклия II; неподалёку собор Алаверди, а вокруг — семейные винодельни.",
+    tr: "Telavi, Kakheti şarap bölgesinin ana şehridir; Kral II. Erekle'nin kalesi buradadır, Alaverdi Katedrali kısa bir sürüş mesafesindedir ve çevresi aile şaraphaneleriyle doludur.",
+    ar: "تيلافي المدينة الرئيسية في منطقة كاخيتي للنبيذ، وفيها قلعة الملك إيراكلي الثاني، وعلى مسافة قصيرة منها كاتدرائية ألافيردي، وتحيط بها مصانع نبيذ عائلية.",
+  },
   sighnaghi: {
     en: "Sighnaghi is a walled hilltop town in the Kakheti wine region, overlooking the Alazani Valley, with Bodbe Monastery a few minutes away.",
     ka: "სიღნაღი გალავნიანი ქალაქია კახეთის ღვინის მხარეში, ალაზნის ველზე გადმოყურებს; რამდენიმე წუთშია ბოდბის მონასტერი.",
@@ -232,6 +251,22 @@ export const DESTINATION_NOTES = {
     ar: "سيغناغي بلدة مسوّرة على تل في منطقة كاخيتي للنبيذ، تطل على وادي ألازاني، ودير بودبي على بعد دقائق.",
   },
 };
+
+// Prices are by season; a page shows the current one (refreshed when the
+// season changes, /api/cron/transfer-season).
+const SEASON_NOTE = {
+  ka: (name, range) => `ფასები მოქმედებს სეზონზე: ${name} (${range}). სხვა სეზონში ფასი შეიძლება განსხვავდებოდეს.`,
+  en: (name, range) => `${name} prices (${range}). Prices in other seasons may differ.`,
+  ru: (name, range) => `Цены сезона «${name}» (${range}). В другие сезоны цена может отличаться.`,
+  tr: (name, range) => `${name} sezonu fiyatları (${range}). Diğer sezonlarda fiyat farklı olabilir.`,
+  ar: (name, range) => `أسعار موسم ${name} (${range}). قد تختلف الأسعار في المواسم الأخرى.`,
+};
+
+export function seasonNote(season, lang) {
+  if (!SEASONS[season]) return null;
+  const l = SEASON_NOTE[lang] ? lang : "en";
+  return SEASON_NOTE[l](seasonLabel(season, l), SEASONS[season].range[l === "ka" ? "ka" : "en"]);
+}
 
 const fmt = (n) => (n == null ? "—" : `₾${n}`);
 

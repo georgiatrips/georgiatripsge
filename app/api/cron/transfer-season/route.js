@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
 import { hasCronSecret } from "../../../lib/server/cronGuard";
 import { requireAdmin } from "../../../lib/server/adminAuth";
+import { submitToIndexNow } from "../../../lib/server/indexNow";
 
 // Transfer prices are by season (transfers/seasonalPrices.js) and the route
 // pages are static, so when a season starts (1 Mar, Jun, Sep, Dec — see
@@ -15,5 +16,7 @@ export async function GET(request) {
     if (admin.error) return NextResponse.json({ ok: false }, { status: 401 });
   }
   revalidateTag("transfers", { expire: 0 });
+  // The prices on these pages just changed: tell Bing, Yandex, Naver, Seznam.
+  after(() => submitToIndexNow(["/transfers"]).catch((err) => console.warn("[indexNow]", err.message)));
   return NextResponse.json({ ok: true, revalidated: "transfers", at: Date.now() });
 }

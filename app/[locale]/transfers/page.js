@@ -1,76 +1,90 @@
-import React from "react";
-import { SOCIAL_PROFILES } from "../../lib/shared";
 import TransfersClient from "../../components/transfers/TransfersClient";
-import RouteLinks from "../../components/transfers/RouteLinks";
-import { ROUTE_PAGES, quoteRoutePage, routeCopy } from "../../lib/transfers/routePages";
+import RouteTables from "../../components/transfers/RouteTables";
+import { ROUTE_PAGES, quoteRoutePage, routeLabel, routePagePath, seasonNote } from "../../lib/transfers/routePages";
+import { exampleFares, hubCopy, routeGroups } from "../../lib/transfers/transferHub";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata } from "../../lib/siteConfig";
 import { loadTransferPrices } from "../../lib/server/cachedData";
 import "./transfers.css";
 import "../../landing.css";
 
-const COPY = {
-  ka: { title: "აეროპორტის ტრანსფერები და პირადი მძღოლი საქართველოში | GeorgiaTrips", description: "კომფორტული და უსაფრთხო ტრანსფერები თბილისის, ქუთაისისა და ბათუმის აეროპორტებიდან გუდაურში, ყაზბეგში, მესტიაში და მთელ საქართველოში. სედანი, მინივენი, ჯიპი, სპრინტერი.", home: "მთავარი", crumb: "ტრანსფერები" },
-  en: { title: "Airport Transfers & Private Driver in Georgia | GeorgiaTrips", description: "Comfortable and safe transfers from Tbilisi, Kutaisi and Batumi airports to Gudauri, Kazbegi, Mestia and all of Georgia. Sedan, minivan, jeep, sprinter.", home: "Home", crumb: "Transfers" },
-  ru: { title: "Трансферы из аэропорта и личный водитель в Грузии | GeorgiaTrips", description: "Комфортные и безопасные трансферы из аэропортов Тбилиси, Кутаиси и Батуми в Гудаури, Казбеги, Местию и по всей Грузии. Седан, минивэн, джип, спринтер.", home: "Главная", crumb: "Трансферы" },
-  tr: { title: "Gürcistan'da Havalimanı Transferi ve Özel Şoför | GeorgiaTrips", description: "Tiflis, Kutaisi ve Batum havalimanlarından Gudauri, Kazbegi, Mestia ve tüm Gürcistan'a konforlu ve güvenli transferler.", home: "Ana Sayfa", crumb: "Transferler" },
-  ar: { title: "توصيل من المطار وسائق خاص في جورجيا | GeorgiaTrips", description: "توصيل مريح وآمن من مطارات تبليسي وكوتايسي وباتومي إلى غوداوري وكازبيجي وميستيا وجميع مناطق جورجيا.", home: "الرئيسية", crumb: "خدمات التوصيل" },
-};
+// This season's price range over all route pages.
+function fareRange(lang) {
+  const fares = ROUTE_PAGES.flatMap((route) => Object.values(quoteRoutePage(route, lang)?.fares || {})).filter((f) => f != null);
+  return fares.length ? { min: Math.min(...fares), max: Math.max(...fares) } : null;
+}
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   const lang = getRequestLocale(locale);
-  const c = COPY[lang] || COPY.en;
-  return buildLocalizedMetadata({ path: "/transfers", lang, title: c.title, description: c.description, image: "/hero.webp" });
+  const copy = hubCopy(lang);
+  await loadTransferPrices();
+  return buildLocalizedMetadata({
+    path: "/transfers",
+    lang,
+    title: copy.metaTitle,
+    description: copy.metaDescription(fareRange(lang)?.min ?? 50),
+    image: "/hero.webp",
+  });
 }
 
 export default async function TransfersPage({ params }) {
   const { locale } = await params;
   const lang = getRequestLocale(locale);
-  const c = COPY[lang] || COPY.en;
-  const routes = routeCopy(lang);
-  // The admin's seasonal prices, for the route list and the calculator.
+  const copy = hubCopy(lang);
+  // The admin's seasonal prices, for the route tables and the calculator.
   const prices = await loadTransferPrices();
-  const routeFares = ROUTE_PAGES.map((route) => quoteRoutePage(route, lang))
-    .flatMap((q) => (q ? Object.values(q.fares) : []))
-    .filter((fare) => fare != null);
+  const groups = routeGroups(lang);
+  const range = fareRange(lang);
+  const season = groups[0]?.routes[0]?.quote.season;
+  const faqs = copy.faqs(exampleFares(lang));
 
-  const transferJsonLd = {
+  const pageUrl = `${SITE_URL}/${lang}/transfers`;
+  const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": ["TaxiService", "Service"],
-        "@id": `${SITE_URL}/${lang}/transfers#service`,
-        "name": "GeorgiaTrips — Airport Transfers & Private Drivers in Georgia",
-        "description": "Private airport transfers from Tbilisi (TBS), Kutaisi (KUT), and Batumi (BUS) airports to Gudauri, Kazbegi, Mestia, and all regions of Georgia.",
-        "provider": {
-          "@type": "TravelAgency",
-          "name": "GeorgiaTrips",
-          "url": SITE_URL,
-          "telephone": "+995504220020",
-          "sameAs": SOCIAL_PROFILES,
-        },
-        "areaServed": [
-          { "@type": "Country", "name": "Georgia" },
-          { "@type": "City", "name": "Tbilisi" },
-          { "@type": "City", "name": "Batumi" },
-          { "@type": "City", "name": "Kutaisi" },
-          { "@type": "City", "name": "Gudauri" },
-          { "@type": "City", "name": "Kazbegi" },
-        ],
-        "offers": {
-          "@type": "AggregateOffer",
-          // The cheapest and dearest fares across the route pages, from the price list.
-          "lowPrice": routeFares.length ? Math.min(...routeFares) : undefined,
-          "highPrice": routeFares.length ? Math.max(...routeFares) : undefined,
-          "priceCurrency": "GEL",
-        },
+        "@id": `${pageUrl}#service`,
+        name: copy.metaTitle.split(" | ")[0],
+        description: copy.metaDescription(range?.min ?? 50),
+        url: pageUrl,
+        inLanguage: lang,
+        serviceType: "Private transfer",
+        // The company itself is described once, in the layout.
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: { "@type": "Country", name: "Georgia", sameAs: "https://www.wikidata.org/wiki/Q230" },
+        ...(range
+          ? { offers: { "@type": "AggregateOffer", lowPrice: range.min, highPrice: range.max, priceCurrency: "GEL", offerCount: ROUTE_PAGES.length } }
+          : {}),
+      },
+      {
+        "@type": "ItemList",
+        "@id": `${pageUrl}#routes`,
+        name: copy.routesTitle,
+        itemListElement: groups
+          .flatMap((group) => group.routes)
+          .map(({ route }, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: routeLabel(route, lang),
+            url: `${SITE_URL}/${lang}${routePagePath(route)}`,
+          })),
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${pageUrl}#faq`,
+        mainEntity: faqs.map((faq) => ({
+          "@type": "Question",
+          name: faq.q,
+          acceptedAnswer: { "@type": "Answer", text: faq.a },
+        })),
       },
       {
         "@type": "BreadcrumbList",
-        "@id": `${SITE_URL}/${lang}/transfers#breadcrumbs`,
-        "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": c.home, "item": `${SITE_URL}/${lang}` },
-          { "@type": "ListItem", "position": 2, "name": c.crumb, "item": `${SITE_URL}/${lang}/transfers` },
+        "@id": `${pageUrl}#breadcrumbs`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: copy.home, item: `${SITE_URL}/${lang}` },
+          { "@type": "ListItem", position: 2, name: copy.crumb, item: pageUrl },
         ],
       },
     ],
@@ -78,17 +92,32 @@ export default async function TransfersPage({ params }) {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(transferJsonLd) }}
-      />
-      <TransfersClient prices={prices}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <TransfersClient
+        prices={prices}
+        afterPerks={
+          <section id="transfer-faq" className="landing-section" aria-labelledby="transfer-faq-title">
+            <div className="landing-section-header">
+              <h2 id="transfer-faq-title" className="landing-section-title">{copy.faqTitle}</h2>
+            </div>
+            <div className="landing-faq-grid">
+              {faqs.map((faq) => (
+                <div key={faq.q} className="landing-faq-item">
+                  <h3 className="landing-faq-q">{faq.q}</h3>
+                  <p className="landing-faq-a">{faq.a}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        }
+      >
         <section id="popular-routes" className="landing-section" aria-labelledby="popular-routes-title">
           <div className="landing-section-header">
-            <h2 id="popular-routes-title" className="landing-section-title">{routes.popularTitle}</h2>
-            <p className="landing-section-desc">{routes.popularDesc}</p>
+            <h2 id="popular-routes-title" className="landing-section-title">{copy.routesTitle}</h2>
+            <p className="landing-section-desc">{copy.routesDesc}</p>
           </div>
-          <RouteLinks routes={ROUTE_PAGES} lang={lang} />
+          <RouteTables groups={groups} copy={copy} lang={lang} />
+          {season ? <p className="landing-note">{seasonNote(season, lang)}</p> : null}
         </section>
       </TransfersClient>
     </>

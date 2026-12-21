@@ -25,11 +25,18 @@ import ScrollReveal from "./ScrollReveal";
 import InlineScript from "./InlineScript";
 import SeasonalEffects from "./SeasonalEffects";
 
-// Fonts are self-hosted (styles/fonts.css, files in public/fonts): the
-// Georgian body and heading fonts and Playfair's Latin file are preloaded so
-// a reload doesn't swap from a fallback font. Arabic and Cyrillic files load
-// only when a page uses those letters (unicode-range).
-const PRELOAD_FONTS = ["noto-sans-georgian-2", "noto-serif-georgian-1", "playfair-display-4"];
+// Fonts are self-hosted (styles/fonts.css, files in public/fonts). Only the
+// files the page's own language needs are preloaded, so a reload doesn't swap
+// from a fallback font and an English page doesn't fetch 107 KB of Georgian
+// ones before its photo. Any other file loads when a page uses its letters
+// (unicode-range). Arabic is not preloaded: 166 KB would delay the hero image.
+const PRELOAD_FONTS = {
+  ka: ["noto-sans-georgian-2", "noto-serif-georgian-1", "playfair-display-4"],
+  en: ["noto-sans-georgian-7", "playfair-display-4"],
+  tr: ["noto-sans-georgian-7", "playfair-display-4"],
+  ru: ["playfair-display-1"],
+  ar: [],
+};
 
 export default function SiteDocument({ lang, children }) {
   return (
@@ -52,7 +59,7 @@ export default function SiteDocument({ lang, children }) {
         <InlineScript
           code={`(function(){var K="gt-error-reload-at",C=30000,R=/ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|dynamically imported module|Importing a module script failed|Unable to preload CSS/i;function r(){try{var l=+sessionStorage.getItem(K)||0;if(Date.now()-l<C)return;sessionStorage.setItem(K,String(Date.now()))}catch(e){return}location.reload()}addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.tagName==="SCRIPT"||t.tagName==="LINK")){if(String(t.src||t.href||"").indexOf("/_next/static/")>-1)r();return}var x=e.error;if(R.test((x&&(x.name+" "+x.message))||e.message||""))r()},true);addEventListener("unhandledrejection",function(e){var x=e.reason;if(x&&R.test((x.name||"")+" "+(x.message||"")))r()})})();`}
         />
-        {PRELOAD_FONTS.map((f) => (
+        {(PRELOAD_FONTS[lang] || PRELOAD_FONTS.ka).map((f) => (
           <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
         ))}
         <link rel="icon" href="/favicon.ico" sizes="any" />

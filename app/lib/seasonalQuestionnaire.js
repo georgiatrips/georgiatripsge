@@ -137,9 +137,11 @@ export function seasonalAnswersToTable(answers = {}, base = null) {
     }
     byId.set(pairId(r.from, r.to), entry.seasons);
   }
+  // Answers given before a route got its own page are under its pair id.
+  const oldId = new Map(ROUTE_PAGES.map((r) => [pageId(r.slug), pairId(r.from, r.to)]));
   let cells = 0;
   for (const [id, seasons] of byId) {
-    const a = answers[id];
+    const a = answers[id] ?? answers[oldId.get(id)];
     if (a?.status !== "answered" || !Array.isArray(a.value)) continue;
     SEASON_KEYS.forEach((s, i) => {
       const row = a.value[i] || {};

@@ -69,13 +69,13 @@ test("quote: seasonal prices follow the trip date; routes added in the admin are
   const sp: any = await import("../../transfers/seasonalPrices.js");
   const table = sp.defaultTransferPrices();
   table.routes["tbilisi-airport-to-gudauri"].seasons.winter.sedan = 320;
-  table.custom = [{ from: "kutaisi_airport", to: "gudauri", note: "", seasons: Object.fromEntries(sp.SEASON_KEYS.map((s: string) => [s, { sedan: 600, minivan: 700, jeep: 800, sprinter: 1000 }])) }];
+  table.custom = [{ from: "kutaisi_airport", to: "sighnaghi", note: "", seasons: Object.fromEntries(sp.SEASON_KEYS.map((s: string) => [s, { sedan: 600, minivan: 700, jeep: 800, sprinter: 1000 }])) }];
   sp.setTransferPrices(table);
   try {
     assert.equal(fares(quoteTransfer(id("tbilisi_airport"), id("gudauri"), { date: "2027-01-15" })).sedan, 320);
     assert.equal(fares(quoteTransfer(id("gudauri"), id("tbilisi_airport"), { date: "2027-07-15" })).sedan, 270);
     assert.equal(quoteTransfer(id("tbilisi_airport"), id("gudauri"), { date: "2027-01-15" })?.season, "winter");
-    const q = quoteTransfer(id("gudauri"), id("kutaisi_airport"));
+    const q = quoteTransfer(id("sighnaghi"), id("kutaisi_airport"));
     assert.equal(q?.kind, "fixed");
     assert.equal(fares(q).sedan, 600);
     assert.equal(sp.seasonOf("2027-04-01"), "spring");

@@ -47,17 +47,10 @@ export const SEASONS = {
 // without prices, for the owner to fill in. Until then they are estimated.
 export const EXTRA_MAIN_ROUTES = [
   { from: "tbilisi_airport", to: "kutaisi_city" },
-  { from: "tbilisi_airport", to: "bakuriani" },
   { from: "tbilisi_airport", to: "borjomi" },
   { from: "tbilisi_airport", to: "sighnaghi" },
   { from: "tbilisi_airport", to: "telavi" },
   { from: "tbilisi_airport", to: "mestia" },
-  { from: "tbilisi_city", to: "kutaisi_city" },
-  { from: "tbilisi_city", to: "mestia" },
-  { from: "tbilisi_city", to: "telavi" },
-  { from: "kutaisi_airport", to: "gudauri" },
-  { from: "kutaisi_airport", to: "kazbegi" },
-  { from: "kutaisi_airport", to: "borjomi" },
   { from: "kutaisi_airport", to: "tbilisi_airport" },
 ];
 
@@ -153,6 +146,24 @@ export function normalizeRules(raw) {
 const cleanSeasons = (src, fallback) =>
   Object.fromEntries(SEASON_KEYS.map((s) => [s, cleanFares(src?.[s] ?? fallback?.[s])]));
 
+// Routes that got a page after prices could already be saved (2026-12-22). In
+// a table saved before that, the owner's prices for them are under "custom".
+const PAGES_ADDED_LATER = {
+  "kutaisi-airport-to-gudauri": ["gudauri", "kutaisi_airport"],
+  "kutaisi-airport-to-kazbegi": ["kazbegi", "kutaisi_airport"],
+  "kutaisi-airport-to-borjomi": ["borjomi", "kutaisi_airport"],
+  "tbilisi-airport-to-bakuriani": ["bakuriani", "tbilisi_airport"],
+  "tbilisi-to-kutaisi": ["kutaisi_city", "tbilisi_city"],
+  "tbilisi-to-telavi": ["tbilisi_city", "telavi"],
+  "tbilisi-to-mestia": ["mestia", "tbilisi_city"],
+};
+
+function savedCustomRoute(custom, slug) {
+  const pair = PAGES_ADDED_LATER[slug]?.join("|");
+  if (!pair || !Array.isArray(custom)) return null;
+  return custom.find((r) => [String(r?.from || ""), String(r?.to || "")].sort().join("|") === pair) || null;
+}
+
 /**
  * A stored or edited table in a consistent shape. Anything that is not a
  * seasonal table (nothing saved yet) gives the defaults; route pages missing
@@ -164,11 +175,13 @@ export function normalizeTransferPrices(raw) {
   const routes = {};
   for (const slug of Object.keys(def.routes)) {
     const r = raw.routes?.[slug];
-    routes[slug] = r
-      ? { note: String(r.note || "").slice(0, 300), seasons: cleanSeasons(r.seasons) }
+    const moved = r ? null : savedCustomRoute(raw.custom, slug);
+    routes[slug] = r || moved
+      ? { note: String((r || moved).note || "").slice(0, 300), seasons: cleanSeasons((r || moved).seasons) }
       : def.routes[slug];
   }
-  const seen = new Set();
+  // A pair that has its own route page now is priced there only.
+  const seen = new Set(Object.values(PAGES_ADDED_LATER).map((pair) => pair.join("|")));
   const custom = [];
   for (const r of Array.isArray(raw.custom) ? raw.custom : []) {
     const from = String(r?.from || "");

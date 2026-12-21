@@ -3,6 +3,7 @@ import { listPlaces } from "../placesFirestore";
 import { listReviews } from "../reviewsFirestore";
 import { SITE_URL, SUPPORTED_LANGUAGES } from "../siteConfig";
 import { tourPath, placePath } from "../slugs";
+import { ROUTE_PAGES, routePagePath } from "../transfers/routePages";
 
 // Daily SEO health check over the real inventory and the live site. It does
 // not change anything: it reports what a person should fix (a missing
@@ -136,6 +137,8 @@ export async function runSeoHealthCheck() {
     "/en",
     "/en/tours",
     "/en/places",
+    "/en/transfers",
+    ...ROUTE_PAGES.map((route) => `/en${routePagePath(route)}`),
     ...tours.map((tour) => `/en${tourPath(tour)}`),
     ...places.map((place) => `/en${placePath(place)}`),
   ];

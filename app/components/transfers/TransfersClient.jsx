@@ -52,7 +52,7 @@ function formatTripDate(iso, lang) {
   }
 }
 
-export default function TransfersClient({ children, prices = null }) {
+export default function TransfersClient({ children, afterPerks = null, prices = null }) {
   // The admin's seasonal prices (from the server), before any quote below.
   const priceTable = useMemo(() => setTransferPrices(prices), [prices]);
   const { t, lang, isEnglish } = useLanguage();
@@ -1000,6 +1000,9 @@ export default function TransfersClient({ children, prices = null }) {
         </div>
       </section>
 
+      {/* Server-rendered routes and prices from the page. */}
+      {children}
+
       {/* SECTION 2: LUXURY FLEET OVERVIEW */}
       <section className="section">
         <div className="container">
@@ -1092,8 +1095,8 @@ export default function TransfersClient({ children, prices = null }) {
         </div>
       </section>
 
-      {/* Server-rendered extras from the page, e.g. the popular routes list. */}
-      {children}
+      {/* Server-rendered questions and answers from the page. */}
+      {afterPerks}
 
       <Footer />
     </div>

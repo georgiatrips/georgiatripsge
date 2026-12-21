@@ -28,6 +28,8 @@ export async function createBooking(payload) {
     const headers = { "Content-Type": "application/json" };
     try {
       const { auth } = await import("./firebase");
+      // Firebase may have only just loaded: wait until it knows who is signed in.
+      await auth.authStateReady();
       const token = await auth.currentUser?.getIdToken(/* forceRefresh */ true);
       if (token) headers.Authorization = `Bearer ${token}`;
     } catch (_) {}

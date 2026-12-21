@@ -1,18 +1,36 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { auth, db, onAuthStateChanged, logOut as fbLogOut } from "./firebase";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { whenIdle } from "./whenIdle";
 
 const AuthContext = createContext(null);
+
+// Firebase (auth + Firestore) is ~175 KB of compressed JavaScript, and most
+// visitors of the public pages never sign in. It loads at once for someone who
+// was signed in last time and on the account/admin pages; everyone else gets
+// it when the page is idle, so it never delays the first render.
+const loadFirebase = () => Promise.all([import("./firebase"), import("firebase/firestore")]);
+const PUBLIC_PAGE = /^\/(ka|en|ru|tr|ar)(\/|$)/;
+
+function needsAuthNow() {
+  try {
+    if (localStorage.getItem("gt_user_logged_in") === "true") return true;
+  } catch (_) {}
+  return !PUBLIC_PAGE.test(window.location.pathname);
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined); // undefined = loading, null = logged out, object = logged in
 
   useEffect(() => {
     let cancelled = false;
+    let unsubscribe = () => {};
+    let cancelIdle = () => {};
 
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    const start = async () => {
+    const [{ auth, db, onAuthStateChanged }, { doc, getDoc, setDoc }] = await loadFirebase();
+    if (cancelled) return;
+    unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (cancelled) return;
 
       if (firebaseUser) {
@@ -71,15 +89,27 @@ export function AuthProvider({ children }) {
         } catch (_) {}
       }
     });
+    };
+
+    // A failed download (offline, blocked) means "not signed in", not a page
+    // that waits forever.
+    const run = () => start().catch((e) => {
+      console.error("Auth failed to load:", e);
+      if (!cancelled) setUser(null);
+    });
+    if (needsAuthNow()) run();
+    else cancelIdle = whenIdle(run);
 
     return () => {
       cancelled = true;
+      cancelIdle();
       unsubscribe();
     };
   }, []);
 
   const handleLogOut = async () => {
     try {
+      const { logOut: fbLogOut } = await import("./firebase");
       await fbLogOut();
       setUser(null);
       if (typeof document !== "undefined") {

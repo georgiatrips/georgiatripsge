@@ -223,7 +223,7 @@ export default function TransferPricingManager() {
         const res = await adminFetch("/api/admin/revalidate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tag: "transfers" }),
+          body: JSON.stringify({ tag: "transfers", changed: ["/transfers"] }),
         });
         refreshed = res.ok;
       } catch (err) {

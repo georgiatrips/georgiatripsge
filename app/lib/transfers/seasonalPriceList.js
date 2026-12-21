@@ -60,22 +60,23 @@ export const SEASONAL_ROUTE_PRICES = {
   "tbilisi-to-sighnaghi": same([300, 400, 500, 700]),
   "tbilisi-to-borjomi": [[300, 450, 500, 750], [300, 450, 450, 750], [300, 450, 450, 750], [300, 450, 450, 750]],
   "tbilisi-to-bakuriani": [[350, 500, 550, 800], [350, 500, 500, 800], [350, 500, 500, 800], [350, 500, 500, 800]],
+
+  "kutaisi-airport-to-gudauri": [[550, 650, 700, 900], [550, 650, 700, 900], [550, 650, 700, 1000], [550, 650, 700, 900]],
+  "kutaisi-airport-to-kazbegi": [[600, 700, 750, 1000], [600, 700, 750, 1000], [600, 700, 750, 1100], [600, 700, 750, 1000]],
+  "kutaisi-airport-to-borjomi": [[300, 450, 500, 700], [300, 450, 500, 700], [300, 450, 500, 800], [300, 450, 500, 700]],
+  "tbilisi-airport-to-bakuriani": [[350, 500, 550, 800], [350, 500, 500, 800], [350, 500, 500, 800], [350, 500, 500, 800]],
+  "tbilisi-to-kutaisi": [[350, 450, 500, 700], [350, 450, 500, 700], [400, 500, 500, 800], [350, 450, 500, 700]],
+  "tbilisi-to-telavi": same([300, 400, 400, 700]),
+  "tbilisi-to-mestia": [[650, 800, 900, 1500], [650, 800, 800, 1500], [700, 850, 800, 1500], [650, 800, 800, 1500]],
 };
 
 // Main routes without a route page (shown in the admin panel as added routes).
 export const SEASONAL_EXTRA_PRICES = [
   { from: "tbilisi_airport", to: "kutaisi_city", seasons: [[350, 450, 500, 700], [350, 450, 500, 700], [400, 500, 500, 800], [350, 450, 500, 700]] },
-  { from: "tbilisi_airport", to: "bakuriani", seasons: [[350, 500, 550, 800], [350, 500, 500, 800], [350, 500, 500, 800], [350, 500, 500, 800]] },
   { from: "tbilisi_airport", to: "borjomi", seasons: [[300, 450, 500, 750], [300, 450, 450, 750], [300, 450, 450, 750], [300, 450, 450, 750]] },
   { from: "tbilisi_airport", to: "sighnaghi", seasons: same([300, 400, 500, 700]) },
   { from: "tbilisi_airport", to: "telavi", seasons: same([300, 400, 400, 700]) },
   { from: "tbilisi_airport", to: "mestia", seasons: [[650, 800, 900, 1500], [650, 800, 800, 1500], [700, 850, 800, 1500], [650, 800, 800, 1500]] },
-  { from: "tbilisi_city", to: "kutaisi_city", seasons: [[350, 450, 500, 700], [350, 450, 500, 700], [400, 500, 500, 800], [350, 450, 500, 700]] },
-  { from: "tbilisi_city", to: "mestia", seasons: [[650, 800, 900, 1500], [650, 800, 800, 1500], [700, 850, 800, 1500], [650, 800, 800, 1500]] },
-  { from: "tbilisi_city", to: "telavi", seasons: same([300, 400, 400, 700]) },
-  { from: "kutaisi_airport", to: "gudauri", seasons: [[550, 650, 700, 900], [550, 650, 700, 900], [550, 650, 700, 1000], [550, 650, 700, 900]] },
-  { from: "kutaisi_airport", to: "kazbegi", seasons: [[600, 700, 750, 1000], [600, 700, 750, 1000], [600, 700, 750, 1100], [600, 700, 750, 1000]] },
-  { from: "kutaisi_airport", to: "borjomi", seasons: [[300, 450, 500, 700], [300, 450, 500, 700], [300, 450, 500, 800], [300, 450, 500, 700]] },
   { from: "kutaisi_airport", to: "tbilisi_airport", seasons: [[350, 450, 500, 700], [350, 450, 500, 700], [400, 500, 500, 800], [350, 450, 500, 700]] },
 ];
 
