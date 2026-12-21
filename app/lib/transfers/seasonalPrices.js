@@ -3,8 +3,9 @@
  * (+ an optional minivan price for 7–8 people). Edited in the admin panel
  * (admin → "ტრანსფერის ფასები"), stored in Firestore settings/transfer_prices.
  *
- * Until the owner saves the table, every season gets the questionnaire
- * price list (./priceList.js).
+ * Until the owner saves the table, the seasonal questionnaire's prices
+ * apply (./seasonalPriceList.js). A table saved under an older model (the
+ * prices before that questionnaire) is ignored.
  *
  * Shape:
  *   {
@@ -13,6 +14,7 @@
  *     routes: { [routePages slug]: { note, seasons: { winter: Fares, … } } },  // the route pages
  *     custom: [ { from, to, note, seasons: { winter: Fares, … } } ],          // routes added in the admin
  *     rules:  { cityRadiusKm, outsideKmRate, minFare, … },                   // seasonal questionnaire "R"
+ *     (cityRadiusKm: one number for all cities, or { tbilisi_city: 15, … })
  *   }
  *   Fares = { sedan, minivan, minivan7, jeep, sprinter }, GEL per vehicle, null = no price.
  *
@@ -24,9 +26,11 @@
  * No Firebase here: the public calculator and the tests import this file.
  */
 
-import { BATUMI_CITY_PRICES, ROUTE_PRICES } from "./priceList";
+import { SEASONAL_CITY_PRICES, SEASONAL_ROUTE_PRICES, SEASONAL_EXTRA_PRICES, SEASONAL_DEFAULT_RULES } from "./seasonalPriceList";
 
-export const TRANSFER_PRICES_MODEL = "seasonal-1";
+// "seasonal-2": the seasonal questionnaire's prices (2026-12-21). Tables saved
+// as "seasonal-1" held the older prices and are not used any more.
+export const TRANSFER_PRICES_MODEL = "seasonal-2";
 export const SEASON_KEYS = ["winter", "spring", "summer", "autumn"];
 export const PRICE_VEHICLE_KEYS = ["sedan", "minivan", "jeep", "sprinter"];
 const FARE_KEYS = ["sedan", "minivan", "minivan7", "jeep", "sprinter"];
@@ -69,23 +73,25 @@ export function cleanFares(src) {
   return out;
 }
 
-const emptyFares = () => cleanFares({});
-const allSeasons = (fares) => Object.fromEntries(SEASON_KEYS.map((s) => [s, cleanFares(fares)]));
+// [[sedan, minivan, jeep, sprinter] × 4 seasons] → { winter: Fares, … }
+const fromRows = (rows) =>
+  Object.fromEntries(SEASON_KEYS.map((s, i) => [s, cleanFares(Object.fromEntries(PRICE_VEHICLE_KEYS.map((k, j) => [k, rows?.[i]?.[j]])))]));
 
 export function hasAnyFare(fares) {
   return PRICE_VEHICLE_KEYS.some((k) => fares?.[k] != null);
 }
 
-/** The questionnaire price list, the same in every season. */
+/** The seasonal questionnaire's prices and rules (./seasonalPriceList.js). */
 export function defaultTransferPrices() {
   const routes = {};
-  for (const [slug, p] of Object.entries(ROUTE_PRICES)) routes[slug] = { note: p.note || "", seasons: allSeasons(p) };
+  for (const [slug, rows] of Object.entries(SEASONAL_ROUTE_PRICES)) routes[slug] = { note: "", seasons: fromRows(rows) };
+  const extra = (r) => SEASONAL_EXTRA_PRICES.find((x) => (x.from === r.from && x.to === r.to) || (x.from === r.to && x.to === r.from));
   return {
     model: TRANSFER_PRICES_MODEL,
-    city: allSeasons(BATUMI_CITY_PRICES),
+    city: fromRows(SEASONAL_CITY_PRICES),
     routes,
-    custom: EXTRA_MAIN_ROUTES.map((r) => ({ ...r, note: "", seasons: allSeasons(emptyFares()) })),
-    rules: {},
+    custom: EXTRA_MAIN_ROUTES.map((r) => ({ ...r, note: "", seasons: fromRows(extra(r)?.seasons) })),
+    rules: normalizeRules(SEASONAL_DEFAULT_RULES),
   };
 }
 
@@ -99,24 +105,41 @@ const vehicleNums = (v, max) => {
   return Object.values(out).some((x) => x != null) ? out : null;
 };
 const text = (v) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 300) : null);
+const CITY_RADIUS_IDS = ["tbilisi_city", "batumi_city", "kutaisi_city"];
+const cityRadius = (v) => {
+  if (v && typeof v === "object") {
+    const out = Object.fromEntries(CITY_RADIUS_IDS.map((id) => [id, posNum(v[id], 60)]).filter(([, n]) => n != null));
+    return Object.keys(out).length ? out : null;
+  }
+  return posNum(v, 60);
+};
+
+/** The owner's city radius (km) for one city id, or null. */
+export function cityRadiusKmFor(rules, id) {
+  const r = rules?.cityRadiusKm;
+  if (!r || !CITY_RADIUS_IDS.includes(id)) return null;
+  return typeof r === "object" ? r[id] ?? null : r;
+}
 
 /**
  * The owner's pricing rules (seasonal questionnaire, section R):
  *   cityRadiusKm      km from a city centre that still count as the city
+ *                     (a number, or per city: { tbilisi_city, batumi_city, kutaisi_city })
  *   outsideKmRate     ₾ per km beyond that, per vehicle (added to the city's route price)
  *   minFare           lowest price of any trip, per vehicle
- *   returnDiscountPct, waitingPerHour, dayRate (per vehicle), dayKm, holidays (text)
+ *   returnDiscountPct, waitingPerHour, returnWaitingFree, dayRate (per vehicle), dayKm, holidays (text)
  *   bigGroup          "sum" | "discount" | "manager"
  *   aiConfirm         "always" | "limit" | "never"; aiConfirmLimit ₾
  */
 export function normalizeRules(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   const out = {
-    cityRadiusKm: posNum(r.cityRadiusKm, 60),
+    cityRadiusKm: cityRadius(r.cityRadiusKm),
     outsideKmRate: vehicleNums(r.outsideKmRate, 50),
     minFare: vehicleNums(r.minFare, 5000),
     returnDiscountPct: posNum(r.returnDiscountPct, 90),
     waitingPerHour: posNum(r.waitingPerHour, 1000),
+    returnWaitingFree: r.returnWaitingFree === true ? true : null,
     dayRate: vehicleNums(r.dayRate, 20000),
     dayKm: text(r.dayKm),
     holidays: text(r.holidays),
@@ -261,15 +284,21 @@ const vehText = (v) =>
 export function ownerRulesText() {
   const r = getTransferPrices().rules;
   const lines = [];
-  if (r.cityRadiusKm) lines.push(`Up to ${r.cityRadiusKm} km from a city centre counts as the city (same price as the city).`);
+  if (r.cityRadiusKm && typeof r.cityRadiusKm === "object") {
+    const names = { tbilisi_city: "Tbilisi", batumi_city: "Batumi", kutaisi_city: "Kutaisi" };
+    const parts = Object.entries(r.cityRadiusKm).map(([id, n]) => `${names[id]} ${n} km`);
+    lines.push(`Distance from the city centre that still counts as the city (same price as the city): ${parts.join(", ")}.`);
+  } else if (r.cityRadiusKm) lines.push(`Up to ${r.cityRadiusKm} km from a city centre counts as the city (same price as the city).`);
   if (r.outsideKmRate) lines.push(`Pickup or drop-off outside the city: the city's route price plus, per km beyond the city: ${vehText(r.outsideKmRate)} (already included in the prices computed for the places in this chat).`);
   if (r.minFare) lines.push(`Minimum price of any trip: ${vehText(r.minFare)}.`);
   if (r.returnDiscountPct) lines.push(`Return trip the same day: ${r.returnDiscountPct}% off the two one-way prices.`);
-  if (r.waitingPerHour) lines.push(`Waiting during a return trip: ${r.waitingPerHour} ₾ per hour.`);
+  if (r.returnWaitingFree) lines.push("Waiting during a same-day return trip is free: nothing is added for it.");
+  else if (r.waitingPerHour) lines.push(`Waiting during a return trip: ${r.waitingPerHour} ₾ per hour.`);
   if (r.dayRate) lines.push(`Driver for a full day (8 hours): ${vehText(r.dayRate)}${r.dayKm ? `; km included / extra km: ${r.dayKm}` : ""}.`);
   if (r.holidays) lines.push(`Holidays: ${r.holidays}`);
   if (r.bigGroup === "sum") lines.push("A group that does not fit one vehicle: two vehicles, the two prices added up.");
   if (r.bigGroup === "discount") lines.push("A group that does not fit one vehicle: two vehicles, with a discount the team gives.");
+  if (r.bigGroup === "manager") lines.push("A group that does not fit one vehicle: a manager decides the vehicles and the price (needsOperator).");
   if (r.aiConfirm === "always") lines.push("The owner lets you confirm estimated prices yourself (no manager needed for the price).");
   if (r.aiConfirm === "limit" && r.aiConfirmLimit) lines.push(`The owner lets you confirm an estimated price yourself when it is at most ${r.aiConfirmLimit} ₾; above that the team confirms it.`);
   if (!lines.length) return "";

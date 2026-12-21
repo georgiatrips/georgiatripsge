@@ -271,7 +271,7 @@ export const getCachedTransferPrices = unstable_cache(
       return normalizeTransferPrices(null);
     }
   },
-  ["transfer-prices-cache-v1"],
+  ["transfer-prices-cache-v2"],
   { revalidate: false, tags: ["transfers"] }
 );
 

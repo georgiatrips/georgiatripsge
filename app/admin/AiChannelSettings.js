@@ -103,6 +103,7 @@ function AiBar({ ai, onChange }) {
       {ai.mode === "suggest" && <small>AI წერს მონახაზს, თქვენ აგზავნით.</small>}
       {ai.mode === "auto" && <small>AI თვითონ პასუხობს; ჩატში თქვენ თუ დაწერეთ, იქ 3 საათი ჩუმადაა.</small>}
       {ai.ready && ai.usage && <AiUsage usage={ai.usage} />}
+      {ai.ready && ai.chatLearn && <AiChatLearn learn={ai.chatLearn} onChange={onChange} />}
       {ai.ready && <AiInstructions saved={ai.instructions || ""} />}
       {ai.ready && ai.forward && <AiForward forward={ai.forward} />}
     </div>
@@ -177,10 +178,63 @@ function AiUsage({ usage }) {
   );
 }
 
+// Learning from chats (lib/server/chatLearning.js): the team's replies with
+// prices and conditions become knowledge-base entries by themselves, every
+// 20 minutes; text the admin selects in a chat ("🧠 ასწავლე AI-ს") at once.
+function AiChatLearn({ learn, onChange }) {
+  const [run, setRun] = useState(null);
+  const now = async () => {
+    setRun({ busy: true });
+    try {
+      const res = await inboxAction({ action: "ai-chat-learn-now" });
+      const r = res.run || {};
+      setRun({ ok: r.busy ? "ახლა უკვე სწავლობს, ცოტა ხანში სცადეთ." : `წაიკითხა ${r.read || 0} პასუხი, ისწავლა ${r.saved || 0}${r.titles?.length ? `: ${r.titles.join(" · ")}` : ""}` });
+    } catch (err) {
+      setRun({ error: err.message });
+    }
+  };
+  return (
+    <div className="inbox-ai-usage">
+      <label className="inbox-ai-channel">
+        <input type="checkbox" checked={learn.on} onChange={(e) => onChange({ action: "ai-chat-learn-settings", on: e.target.checked })} />
+        🧠 AI თვითონ სწავლობს გუნდის პასუხებიდან (ფასები, პირობები, სერვისები → ცოდნის ბაზა)
+      </label>
+      <span>
+        ნასწავლი ჩანაწერები: <strong>{learn.saved}</strong>
+        {learn.at && ` · ბოლოს წაიკითხა ${formatClock(learn.at)}-ზე`}
+        {learn.last?.length > 0 && ` · ბოლოს ისწავლა: ${learn.last.join(" · ")}`}
+      </span>
+      <small className="admin-hint">
+        ყველა ნასწავლი ჩანაწერი ჩანს ქვემოთ, ცოდნის ბაზაში (ავტორი „🤖 AI · ჩატიდან“): შეგიძლიათ შეასწოროთ ან დაარქივოთ. ჩატში ხელით
+        ასასწავლად მონიშნეთ ტექსტი და დააჭირეთ „🧠 ასწავლე AI-ს“.
+      </small>
+      {learn.on && (
+        <span>
+          <button type="button" className="admin-btn-ghost wa-reconnect" onClick={now} disabled={run?.busy}>
+            {run?.busy ? "..." : "ახლავე წაიკითხე ახალი პასუხები"}
+          </button>
+        </span>
+      )}
+      {run?.ok && <span className="wa-connected">{run.ok}</span>}
+      {run?.error && <span className="wa-warn">{run.error}</span>}
+    </div>
+  );
+}
+
 // Every Gemini / Groq account (API key in Vercel: GEMINI_API_KEY,
 // GEMINI_API_KEY_2 ...) with today's requests. When one account's quota is
 // spent, the next one answers by itself (lib/ai/keys.ts).
 function AiKeys({ keys, resetAt }) {
+  const [check, setCheck] = useState(null);
+  const runCheck = async () => {
+    setCheck({ busy: true });
+    try {
+      setCheck({ list: (await inboxAction({ action: "ai-keys-check" })).keys || [] });
+    } catch (err) {
+      setCheck({ error: err.message });
+    }
+  };
+  const checked = (k) => check?.list?.find((c) => c.provider === k.provider && c.index === k.index);
   const count = (p) => keys.filter((k) => k.provider === p).length;
   const label = { gemini: "Gemini", groq: "Groq" };
   const status = (k) => {
@@ -201,9 +255,19 @@ function AiKeys({ keys, resetAt }) {
             {label[k.provider]} {k.index + 1} (…{k.end}): დღეს <strong>{k.used}</strong> მოთხოვნა
             {k.limit ? ` / ლიმიტი ${k.limit}` : ""}
             {k.failed ? `, ${k.failed} უარი` : ""} — <span className={cls}>{text}</span>
+            {checked(k) &&
+              (checked(k).ok ? (
+                <span className="wa-connected"> · გასაღები სწორია ✓</span>
+              ) : (
+                <span className="wa-warn"> · გასაღები არ მუშაობს ({checked(k).status || "ქსელი"}): {checked(k).message}</span>
+              ))}
           </span>
         );
       })}
+      <button type="button" className="admin-btn-ghost wa-reconnect" onClick={runCheck} disabled={check?.busy}>
+        {check?.busy ? "..." : "გასაღებების შემოწმება"}
+      </button>
+      {check?.error && <span className="wa-warn"> {check.error}</span>}
     </span>
   );
 }

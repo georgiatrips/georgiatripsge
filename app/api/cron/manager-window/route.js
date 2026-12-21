@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { keepManagerWindowOpen } from "../../../lib/server/tourRequests";
 import { LEARNING, learnPending } from "../../../lib/server/inboxAi";
+import { autoLearnChats } from "../../../lib/server/chatLearning";
 import { mailReady, syncMail } from "../../../lib/server/mailReader";
 import { hasCronSecret as authorized, openCronRunAllowed } from "../../../lib/server/cronGuard";
 
@@ -33,6 +34,14 @@ export async function GET(request) {
           })
       : null;
     // New e-mails are read and summarized on the same schedule (mailReader.js).
+    // The team's new replies → knowledge-base entries (chatLearning.js).
+    const chatLearned =
+      Date.now() - started < 30000
+        ? await autoLearnChats({ budgetMs: 35000 }).catch((err) => {
+            console.error("[manager window] chat learning:", err?.message || err);
+            return { error: true };
+          })
+        : null;
     const ready = await mailReady().catch(() => ({}));
     const mail =
       ready.gmail && ready.gemini && Date.now() - started < 40000
@@ -43,7 +52,7 @@ export async function GET(request) {
               return { error: true };
             })
         : null;
-    return NextResponse.json({ ...result, learned, mail });
+    return NextResponse.json({ ...result, learned, chatLearned, mail });
   } catch (err) {
     console.error("[manager window]", err?.message || err);
     return NextResponse.json({ error: "failed" }, { status: 500 });

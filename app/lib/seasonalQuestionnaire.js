@@ -13,8 +13,7 @@
 
 import { ROUTE_PAGES } from "./transfers/routePages";
 import { LOCATION_BY_ID } from "./transfers/routeCalculator";
-import { ROUTE_PRICES, BATUMI_CITY_PRICES } from "./transfers/priceList";
-import { EXTRA_MAIN_ROUTES, PRICE_VEHICLE_KEYS, SEASONS, SEASON_KEYS, normalizeTransferPrices } from "./transfers/seasonalPrices";
+import { EXTRA_MAIN_ROUTES, PRICE_VEHICLE_KEYS, SEASONS, SEASON_KEYS, defaultTransferPrices, normalizeTransferPrices } from "./transfers/seasonalPrices";
 
 export const SEASONAL_QUESTIONNAIRE_KEY = "pricing_questionnaire_seasonal";
 
@@ -25,10 +24,11 @@ const ROWS = SEASON_KEYS.map((s) => ({ [SEASON_COL]: `${SEASONS[s].ka} (${SEASON
 
 const name = (id) => LOCATION_BY_ID[id]?.names?.ka || id;
 
-function currentText(prices) {
-  if (!prices) return "ამ მარშრუტს ფასი ჯერ არ აქვს (საიტი სავარაუდოდ ითვლის).";
-  const parts = PRICE_VEHICLE_KEYS.map((k) => `${VEHICLE_COLS[k].replace(" ₾", "")} ${prices[k] != null ? `${prices[k]} ₾` : "—"}`);
-  return `ახლანდელი ფასი (ყველა სეზონზე ერთნაირი): ${parts.join(", ")}.`;
+// The site's default prices of a route ({ winter: Fares, … }), as a note.
+function currentText(seasons) {
+  if (!seasons || !SEASON_KEYS.some((s) => PRICE_VEHICLE_KEYS.some((k) => seasons[s]?.[k] != null))) return "ამ მარშრუტს ფასი ჯერ არ აქვს (საიტი სავარაუდოდ ითვლის).";
+  const row = (p) => PRICE_VEHICLE_KEYS.map((k) => `${VEHICLE_COLS[k].replace(" ₾", "")} ${p?.[k] != null ? `${p[k]} ₾` : "—"}`).join(", ");
+  return `ახლანდელი ფასი: ${SEASON_KEYS.map((s) => `${SEASONS[s].ka}: ${row(seasons[s])}`).join("; ")}.`;
 }
 
 function question(id, label, prices) {
@@ -80,9 +80,11 @@ const ORIGINS = [
 ];
 
 function buildQuestionnaire() {
+  const def = defaultTransferPrices();
+  const extra = (r) => def.custom.find((c) => c.from === r.from && c.to === r.to)?.seasons;
   const routes = [
-    ...ROUTE_PAGES.map((r) => ({ id: pageId(r.slug), from: r.from, to: r.to, prices: ROUTE_PRICES[r.slug] })),
-    ...EXTRA_MAIN_ROUTES.map((r) => ({ id: pairId(r.from, r.to), from: r.from, to: r.to, prices: null })),
+    ...ROUTE_PAGES.map((r) => ({ id: pageId(r.slug), from: r.from, to: r.to, prices: def.routes[r.slug]?.seasons })),
+    ...EXTRA_MAIN_ROUTES.map((r) => ({ id: pairId(r.from, r.to), from: r.from, to: r.to, prices: extra(r) })),
   ];
   const sections = ORIGINS.map((o) => ({
     id: o.key.toUpperCase(),
@@ -92,7 +94,7 @@ function buildQuestionnaire() {
       {
         title: o.title.split(". ")[1],
         questions: [
-          ...(o.key === "batumi" ? [question("S-batumi-city", "ბათუმის შიგნით (10–15 კმ)", BATUMI_CITY_PRICES)] : []),
+          ...(o.key === "batumi" ? [question("S-batumi-city", "ბათუმის შიგნით (10–15 კმ)", def.city)] : []),
           ...routes
             .filter((r) => o.ids.includes(r.from))
             .map((r) => question(r.id, `${name(r.from)} → ${name(r.to)}`, r.prices)),

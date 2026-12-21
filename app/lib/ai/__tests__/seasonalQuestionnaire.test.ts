@@ -35,7 +35,7 @@ test("seasonal answers fill only the cells that were given", () => {
   assert.equal(g.spring.minivan, 300); // empty cell keeps the old price
   assert.equal(g.summer.sedan, 240);
   assert.equal(g.autumn.sedan, 250);
-  assert.equal(table.routes["batumi-to-tbilisi"].seasons.winter.sedan, 500); // "unknown" is not applied
+  assert.equal(table.routes["batumi-to-tbilisi"].seasons.winter.sedan, 450); // "unknown" is not applied
   const kut = table.custom.find((r: any) => r.from === "kutaisi_airport" && r.to === "gudauri");
   assert.equal(kut?.seasons.autumn.sedan, 560);
 });

@@ -69,6 +69,9 @@ const SCHEMA = [
   // E-mail chats: the Gmail thread to answer in ({ threadId, messageId,
   // references, subject }), from the customer's latest e-mail.
   `alter table inbox_conversations add column if not exists email_meta jsonb`,
+  // When the assistant last sent a gentle follow-up in this chat (inboxAi.js
+  // sendFollowUps): at most one per message of ours.
+  `alter table inbox_conversations add column if not exists ai_nudged_at bigint`,
   `create table if not exists inbox_contacts (
     phone text primary key,
     name text not null default '',
@@ -320,6 +323,31 @@ export async function claimAiTurn(channel, id, at) {
   return rows.length > 0;
 }
 
+// Chats where our side wrote last, between two moments, with no follow-up
+// sent after that message yet (inboxAi.js sendFollowUps).
+export async function listAwaitingCustomer(from, to, limit = 25) {
+  const rows = await query(
+    `select * from inbox_conversations
+     where last_direction = 'out' and channel <> 'email' and not ai_off
+       and last_message_at >= $1 and last_message_at <= $2
+       and (ai_nudged_at is null or ai_nudged_at < last_message_at)
+     order by last_message_at desc limit $3`,
+    [from, to, limit]
+  );
+  return rows.map(toConversation);
+}
+
+// True for one caller: marks that the follow-up for our message at `at` is sent.
+export async function claimFollowUp(channel, id, at) {
+  const rows = await query(
+    `update inbox_conversations set ai_nudged_at = $4
+     where channel = $1 and id = $2 and last_message_at = $3 and (ai_nudged_at is null or ai_nudged_at < $3)
+     returning id`,
+    [channel, id, at, Date.now()]
+  );
+  return rows.length > 0;
+}
+
 export async function setAiDraft(channel, id, text) {
   await query(`update inbox_conversations set ai_draft = $3, ai_draft_at = $4 where channel = $1 and id = $2`, [
     channel,
@@ -386,11 +414,11 @@ const TEAM_TEXT = `direction = 'out' and coalesce(source, '') <> 'ai' and coales
 
 export async function listTeamMessagesAfter(after, limit = 15) {
   const rows = await query(
-    `select channel, conversation_id, timestamp from inbox_messages
+    `select channel, conversation_id, timestamp, text from inbox_messages
      where ${TEAM_TEXT} and timestamp > $1 order by timestamp asc limit $2`,
     [after, limit]
   );
-  return rows.map((r) => ({ channel: r.channel, conversationId: r.conversation_id, timestamp: Number(r.timestamp) || 0 }));
+  return rows.map((r) => ({ channel: r.channel, conversationId: r.conversation_id, timestamp: Number(r.timestamp) || 0, text: r.text || "" }));
 }
 
 export async function countTeamMessagesAfter(after) {

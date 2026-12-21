@@ -207,3 +207,58 @@ export function holdingText(language: string): string {
 }
 
 export const isHoldingText = (text: string) => Object.values(HOLDING).includes(String(text || "").trim());
+
+// A gentle follow-up when the customer has not answered our offer or
+// question for a few minutes (inboxAi.js sendFollowUps): once, friendly,
+// never pushing. [after a price or offer, after a question]
+const FOLLOW_UP: Record<string, [string, string]> = {
+  ka: [
+    "ეს შეთავაზება თუ მოგწონთ? 😊 რამე კითხვა თუ გაქვთ, სიამოვნებით გიპასუხებთ.",
+    "როცა მოგიხერხდებათ, მომწერეთ და მაშინვე დაგეხმარებით 😊",
+  ],
+  en: [
+    "Does this option work for you? 😊 I'm happy to answer any questions.",
+    "Whenever you're ready, just write to me and I'll help you right away 😊",
+  ],
+  ru: [
+    "Подходит ли Вам этот вариант? 😊 С удовольствием отвечу на любые вопросы.",
+    "Когда Вам будет удобно, просто напишите, и я сразу помогу 😊",
+  ],
+  uk: [
+    "Чи підходить Вам цей варіант? 😊 Із задоволенням відповім на будь-які питання.",
+    "Коли Вам буде зручно, просто напишіть, і я одразу допоможу 😊",
+  ],
+  tr: [
+    "Bu seçenek size uygun mu? 😊 Sorularınız varsa memnuniyetle yanıtlarım.",
+    "Hazır olduğunuzda bana yazmanız yeterli, hemen yardımcı olurum 😊",
+  ],
+  ar: [
+    "هل يناسبكم هذا الخيار؟ 😊 يسعدني الإجابة عن أي سؤال.",
+    "عندما يناسبكم، اكتبوا لي وسأساعدكم فورًا 😊",
+  ],
+  he: [
+    "האם האפשרות הזו מתאימה לכם? 😊 אשמח לענות על כל שאלה.",
+    "מתי שנוח לכם, פשוט כתבו לי ואעזור מיד 😊",
+  ],
+};
+
+export function followUpText(language: string, afterOffer: boolean): string {
+  const texts = FOLLOW_UP[language] || FOLLOW_UP[languageCode(language)] || FOLLOW_UP.en;
+  return texts[afterOffer ? 0 : 1];
+}
+
+export const isFollowUpText = (text: string) => Object.values(FOLLOW_UP).some((t) => t.includes(String(text || "").trim()));
+
+// The fixed "request received" texts: then we wait for the manager, not the customer.
+export const isReceivedText = (text: string) => Object.values(RECEIVED).some((t) => t.includes(String(text || "").trim()));
+
+// Looks unfinished: ends in a comma, "..." or a joining word, or is a few
+// words without an end mark in the middle of a burst.
+const JOINING = /(?:^|\s)(and|or|but|we|i|want|need|to|for|with|from|the|a|და|ან|მაგრამ|მინდა|გვინდა|и|или|но|хочу|хотим|в|на|из|ve|veya|ama|istiyorum|و|أو)$/iu;
+export function looksUnfinished(text: string): boolean {
+  const t = String(text || "").trim().toLowerCase();
+  if (!t) return false;
+  if (/[,:;\-–]$|\.\.\.$|…$/.test(t)) return true;
+  if (/[.!?？؟)😊🙂👍🙏]$/u.test(t)) return false;
+  return JOINING.test(t.replace(/[^\p{L}\s]/gu, "").trim());
+}

@@ -198,6 +198,30 @@ export default function InboxManager() {
   // Meta allows replies for 24 hours after the customer's last message; e-mail has no such window.
   const canReply = Boolean(info?.noWindow) || (current?.lastIncomingAt && Date.now() - current.lastIncomingAt < REPLY_WINDOW_MS);
 
+  // Text selected in the open chat, for "🧠 ასწავლე AI-ს" (chatLearning.js).
+  const [selection, setSelection] = useState("");
+  const [learning, setLearning] = useState(false);
+  useEffect(() => setSelection(""), [selected?.channel, selected?.id]);
+  const readSelection = () => {
+    const sel = typeof window !== "undefined" ? window.getSelection() : null;
+    const text = sel ? sel.toString().trim() : "";
+    setSelection(text.length >= 3 ? text.slice(0, 4000) : "");
+  };
+  const teachAi = async () => {
+    if (!current || !selection) return;
+    setLearning(true);
+    try {
+      const { entry } = await inboxAction({ action: "ai-learn-chat", channel: current.channel, id: current.id, text: selection });
+      showMsg("success", `🧠 AI-მ ისწავლა და შეინახა „AI ასისტენტი“ → ცოდნის ბაზაში: „${entry.title.ka || entry.title.en}“ — ${entry.content.ka || entry.content.en}`);
+      setSelection("");
+      window.getSelection()?.removeAllRanges();
+    } catch (err) {
+      showMsg("error", err.message);
+    } finally {
+      setLearning(false);
+    }
+  };
+
   const runAction = async (body) => {
     try {
       await inboxAction(body);
@@ -376,7 +400,7 @@ export default function InboxManager() {
                 </div>
               )}
 
-              <ol className="wa-messages" onScroll={onThreadScroll}>
+              <ol className="wa-messages" onScroll={onThreadScroll} onMouseUp={readSelection} onTouchEnd={readSelection} onKeyUp={readSelection}>
                 {messages.map((m) => {
                   const caption = messageCaption(m, Boolean(m.mediaUrl || m.mediaId));
                   return (
@@ -395,6 +419,22 @@ export default function InboxManager() {
                 })}
                 <li ref={threadEnd} aria-hidden="true" />
               </ol>
+
+              {selection ? (
+                <div className="inbox-ai-learn">
+                  <span>
+                    მონიშნულია: „{selection.length > 140 ? `${selection.slice(0, 140)}…` : selection}“
+                  </span>
+                  <button type="button" className="admin-btn-primary" disabled={learning} onClick={teachAi}>
+                    {learning ? "AI სწავლობს..." : "🧠 ასწავლე AI-ს"}
+                  </button>
+                  <button type="button" className="admin-btn-ghost" onClick={() => setSelection("")}>
+                    ✕
+                  </button>
+                </div>
+              ) : (
+                <small className="admin-hint inbox-ai-learn-hint">🧠 AI-ს რომ რამე ასწავლოთ (ფასი, პირობა), მონიშნეთ ტექსტი ჩატში.</small>
+              )}
 
               {aiDraft && canReply && (
                 <div className="inbox-ai-draft">

@@ -105,3 +105,26 @@ export async function generateJson(req: JsonRequest, baseConfig: AiConfig = read
 }
 
 export { AllProvidersFailed };
+
+// Asks each provider whether it accepts each key, with its model list (free:
+// no quota is spent). For the admin's "check keys" button.
+export async function checkKeys(
+  config: AiConfig = readConfig(),
+  fetchImpl: typeof fetch = fetch
+): Promise<{ provider: ProviderName; index: number; end: string; ok: boolean; status: number | null; message: string }[]> {
+  const ask = async (provider: ProviderName, key: string, index: number) => {
+    const url = provider === "gemini" ? "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1" : "https://api.groq.com/openai/v1/models";
+    const headers: Record<string, string> = provider === "gemini" ? { "x-goog-api-key": key } : { Authorization: `Bearer ${key}` };
+    try {
+      const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(8000) });
+      const data = (await res.json().catch(() => ({}))) as any;
+      return { provider, index, end: key.slice(-4), ok: res.ok, status: res.status, message: res.ok ? "" : String(data?.error?.message || res.statusText).slice(0, 200) };
+    } catch (err) {
+      return { provider, index, end: key.slice(-4), ok: false, status: null, message: String((err as Error)?.message || err).slice(0, 200) };
+    }
+  };
+  return Promise.all([
+    ...(config.geminiKeys || []).map((k, i) => ask("gemini", k, i)),
+    ...(config.groqKeys || []).map((k, i) => ask("groq", k, i)),
+  ]);
+}

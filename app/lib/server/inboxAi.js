@@ -41,7 +41,9 @@ import { sendTelegram } from "./notifyBooking";
 import { SITE_URL } from "../siteConfig";
 import {
   claimAiTurn,
+  claimFollowUp,
   claimLock,
+  listAwaitingCustomer,
   countTeamMessagesAfter,
   getConfig,
   getConversation,
@@ -70,7 +72,7 @@ import {
 } from "./tourRequests";
 import { buildOffer, offerMessage, priceFrom } from "../ai/offer.ts";
 import { mixedScript, polish } from "../ai/polish.ts";
-import { greetingWithIntro, holdingText, isHoldingText, languageCode, quickReply, requestReceivedText } from "../ai/quick.ts";
+import { followUpText, looksUnfinished, greetingWithIntro, holdingText, isFollowUpText, isHoldingText, isReceivedText, languageCode, quickReply, requestReceivedText } from "../ai/quick.ts";
 import { chatLanguage, languageName, replyMatchesLanguage } from "../ai/language.ts";
 import { validateReply } from "../ai/validator.ts";
 import { companyFactsText } from "../ai/company.ts";
@@ -83,8 +85,15 @@ import { toJsonSchema } from "../ai/schema.ts";
 // questionnaire is done; AI_LEARNING=1 in Vercel turns it back on.
 export const LEARNING = process.env.AI_LEARNING === "1";
 
-// Customers often write in a few quick messages: wait, then answer them all.
+// Customers often write in a few quick messages: wait until they have been
+// quiet for a moment, then answer them all at once. Meta does not tell a
+// business that the customer is typing, so the wait is read from the
+// messages themselves (waitUntilQuiet): longer when the latest one looks
+// unfinished ("We want", "and...") or comes in a quick burst.
 const SETTLE_MS = 3000;
+const QUIET_MS = 7000;
+const QUIET_UNFINISHED_MS = 16000;
+const MAX_WAIT_MS = 24000;
 // After the team writes in a chat, the chat is theirs for this long.
 const HUMAN_PAUSE_MS = 3 * 60 * 60 * 1000;
 const HISTORY = 30;
@@ -131,6 +140,14 @@ export async function getAiSettings() {
     learnPending: cursor ? unread : Math.min(unread, LEARN_BACKLOG),
     maxLearned: MAX_LEARNED,
     forward: forwardSettingsFrom(saved),
+    // Learning from the team's chat replies into the knowledge base
+    // (chatLearning.js): on unless switched off.
+    chatLearn: {
+      on: saved?.chatLearn !== false,
+      at: Number(saved?.chatLearnAt) || null,
+      saved: Number(saved?.chatLearnSaved) || 0,
+      last: Array.isArray(saved?.chatLearnLast) ? saved.chatLearnLast : [],
+    },
     usage: usageView(usage),
   };
 }
@@ -991,7 +1008,53 @@ export async function sendDueOffers() {
       }
     }
   }
-  return { checked: true, due: due.length, sent };
+  const followUps = await sendFollowUps().catch((err) => {
+    console.error("[inbox ai] follow-ups:", err?.message || err);
+    return 0;
+  });
+  return { checked: true, due: due.length, sent, followUps };
+}
+
+// ── Gentle follow-ups ────────────────────────────────────────────────
+// The assistant gave a price or asked the customer something, and the
+// customer has not answered for FOLLOW_UP_MS: one short, friendly message
+// in their language ("Does this option work for you? 😊"), never a second
+// one in a row, never at night (Batumi time), only where the assistant
+// answers by itself, and not after the team has written in the chat.
+const FOLLOW_UP_MS = 5 * 60 * 1000;
+const FOLLOW_UP_UNTIL_MS = 3 * 60 * 60 * 1000;
+const WAITING_FOR_ANSWER = /[?？؟]|₾|\bgel\b|lari|ლარ|лари|\d{2,}\s*(₾|gel|usd|\$|€)/i;
+
+export async function sendFollowUps(now = Date.now()) {
+  const hour = Number(new Date(now).toLocaleString("en-GB", { timeZone: "Asia/Tbilisi", hour: "2-digit", hour12: false }));
+  if (hour < 9 || hour >= 23) return 0;
+  const settings = await getAiSettings();
+  const chats = await listAwaitingCustomer(now - FOLLOW_UP_UNTIL_MS, now - FOLLOW_UP_MS);
+  let sent = 0;
+  for (const c of chats) {
+    if (modeFor(settings, c.channel) !== "auto" || settings.channels[c.channel] === false) continue;
+    if (await isForwardTarget(c.channel, c.id)) continue;
+    const messages = await listMessages(c.channel, c.id, 12);
+    const last = messages.at(-1);
+    if (!last || last.direction !== "out" || last.source !== "ai" || !last.text) continue;
+    // The team took over this chat, or the customer never wrote (24-hour window).
+    if (messages.some((m) => m.direction === "out" && m.source !== "ai" && now - m.timestamp < HUMAN_PAUSE_MS)) continue;
+    const incoming = messages.filter((m) => m.direction === "in" && m.text);
+    if (!incoming.length || now - incoming.at(-1).timestamp > 23 * 60 * 60 * 1000) continue;
+    // Only after a price or a question, and not after our own fixed texts
+    // (a follow-up, "our team will reply", "request received").
+    if (!WAITING_FOR_ANSWER.test(last.text) || isFollowUpText(last.text) || isHoldingText(last.text) || isReceivedText(last.text)) continue;
+    if (!(await claimFollowUp(c.channel, c.id, c.lastMessageAt))) continue;
+    const language = chatLanguage(incoming.map((m) => m.text)) || "en";
+    const afterOffer = /₾|\bgel\b|lari|ლარ|лари|\d{2,}\s*(₾|gel|usd|\$|€)/i.test(last.text);
+    try {
+      await sendToChat(c.channel, c.id, followUpText(language, afterOffer));
+      sent++;
+    } catch (err) {
+      console.error("[inbox ai] follow-up not sent:", c.channel, c.id, err?.message || err);
+    }
+  }
+  return sent;
 }
 
 async function getForwardSettingsCached() {
@@ -1203,6 +1266,23 @@ async function answerChat(channel, id) {
   }
 }
 
+// Waits while the customer is still writing (see QUIET_MS), at most until
+// MAX_WAIT_MS after the webhook. A newer message's own run answers it then;
+// claimAiTurn makes sure only one of them does.
+async function waitUntilQuiet(channel, id, started) {
+  while (Date.now() - started < MAX_WAIT_MS) {
+    const incoming = (await listMessages(channel, id, 6)).filter((m) => m.direction === "in");
+    const last = incoming.at(-1);
+    if (!last) return;
+    const prev = incoming.at(-2);
+    const burst = prev && last.timestamp - prev.timestamp < 25000;
+    const need = looksUnfinished(last.text) ? QUIET_UNFINISHED_MS : burst ? QUIET_MS + 3000 : QUIET_MS;
+    const quietFor = Date.now() - last.timestamp;
+    if (quietFor >= need) return;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(need - quietFor, 4000, MAX_WAIT_MS - (Date.now() - started)) + 200));
+  }
+}
+
 // Called after a webhook delivery with its new customer messages, as
 // [{ channel, id }]. Runs in after(), once the webhook has been answered.
 export async function answerNewMessages(chats) {
@@ -1210,6 +1290,7 @@ export async function answerNewMessages(chats) {
   const unique = [...new Map(chats.map((c) => [`${c.channel}:${c.id}`, c])).values()];
   if (!unique.length || !aiReady()) return;
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  await Promise.all(unique.map((c) => waitUntilQuiet(c.channel, c.id, started).catch(() => {})));
   await Promise.all(
     unique.map((c) =>
       answerChat(c.channel, c.id).catch((err) => {

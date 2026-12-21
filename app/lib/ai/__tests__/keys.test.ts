@@ -134,3 +134,19 @@ test("keys: a spent daily quota rests the key until the reset, then it is used a
   await withKeys("gemini", ["k1", "k2"], "g", call, now);
   assert.equal(used[0], "k1");
 });
+
+test("typing: unfinished messages make the assistant wait longer", async () => {
+  const { looksUnfinished } = await import("../quick.ts");
+  for (const t of ["We want", "and", "We are interesting about snow places,", "ხვალ გვინდა", "Мы хотим", "wait..."]) assert.equal(looksUnfinished(t), true, t);
+  for (const t of ["Which tours have?", "We are 3 persons", "Thank you!", "Ok 👍", "24-25-26"]) assert.equal(looksUnfinished(t), false, t);
+});
+
+test("follow-up: gentle, in the customer's language, recognised so it is never sent twice", async () => {
+  const { followUpText, isFollowUpText, isReceivedText, requestReceivedText } = await import("../quick.ts");
+  assert.match(followUpText("en", true), /option work for you/);
+  assert.match(followUpText("ka", false), /მომწერეთ/);
+  assert.equal(followUpText("xx", true), followUpText("en", true));
+  assert.ok(isFollowUpText(followUpText("ru", false)));
+  assert.ok(!isFollowUpText("Hello"));
+  assert.ok(isReceivedText(requestReceivedText("en", true)!));
+});

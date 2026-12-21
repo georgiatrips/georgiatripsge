@@ -6,7 +6,7 @@
  *   1. A route in the price list (either direction): its fixed price.
  *      Both ends are "snapped" to the list's places, so a hotel in Batumi
  *      counts as Batumi.
- *   2. Inside Batumi (rides up to about 15 km): the city price. From Batumi
+ *   2. Inside Batumi (the owner's city radius, else about 15 km): the city price. From Batumi
  *      Airport to a place in the Batumi zone outside the city: the airport
  *      price + 10% (questionnaire C01).
  *   3. Areas the assistant never prices (Tusheti, Khevsureti…) or does not
@@ -21,7 +21,7 @@
  * or of today. The owner edits them in the admin panel; the estimates follow.
  */
 
-import { pricesForSeason, seasonOf, hasAnyFare } from "./seasonalPrices";
+import { pricesForSeason, seasonOf, hasAnyFare, cityRadiusKmFor } from "./seasonalPrices";
 import { LOCATION_BY_ID, estimateRouteDistance, formatDuration } from "./routeCalculator";
 import { ROUTE_PAGES } from "./routePages";
 
@@ -89,8 +89,7 @@ function routeForPair(P, idA, idB) {
 
 /** The listed place a point counts as, or null. */
 // The owner's city radius (rule R01) replaces the built-in one for the cities.
-const CITY_IDS = new Set(["tbilisi_city", "batumi_city", "kutaisi_city"]);
-const snapKm = (id, rules) => (rules?.cityRadiusKm && CITY_IDS.has(id) ? rules.cityRadiusKm : SNAP_KM[id] ?? DEFAULT_SNAP_KM);
+const snapKm = (id, rules) => cityRadiusKmFor(rules, id) ?? SNAP_KM[id] ?? DEFAULT_SNAP_KM;
 
 export function snapToKnown(point, rules = null) {
   if (!point) return null;
@@ -224,7 +223,9 @@ function quoteWith(P, from, to, distanceKm) {
   const idA = snapToKnown(a, P.rules);
   const idB = snapToKnown(b, P.rules);
   const batumi = LOCATION_BY_ID.batumi_city;
-  const inZone = (p) => km(p, batumi) <= BATUMI_ZONE_KM;
+  // The Batumi zone: the owner's Batumi city radius (R01) when set.
+  const zoneKm = cityRadiusKmFor(P.rules, "batumi_city") ?? BATUMI_ZONE_KM;
+  const inZone = (p) => km(p, batumi) <= zoneKm;
 
   if (idA && idB && idA !== idB) {
     const route = routeForPair(P, idA, idB);

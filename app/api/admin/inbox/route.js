@@ -15,6 +15,8 @@ import {
   unreadCounts,
 } from "../../../lib/server/inboxStore";
 import { importFromFirestore } from "../../../lib/server/inboxImport";
+import { autoLearnChats, learnFromSelection } from "../../../lib/server/chatLearning";
+import { checkKeys } from "../../../lib/ai/json.ts";
 import { saveForwardSettings, submitTemplate, templateStatus } from "../../../lib/server/tourRequests";
 import {
   AI_MODES,
@@ -136,6 +138,32 @@ export async function POST(request) {
       } catch (err) {
         return NextResponse.json({ error: err.message }, { status: 400 });
       }
+    }
+    // Text the admin selected in a chat → one knowledge-base entry.
+    if (payload.action === "ai-learn-chat") {
+      try {
+        const actor = admin.user?.email || "admin";
+        return NextResponse.json(await learnFromSelection({ channel: channelOf(payload.channel), id: String(payload.id || ""), text: payload.text, actor }));
+      } catch (err) {
+        return NextResponse.json({ error: err.message }, { status: 400 });
+      }
+    }
+    // Automatic learning from the team's replies: on/off, or one run now.
+    if (payload.action === "ai-chat-learn-settings") {
+      await setConfig("ai", { chatLearn: payload.on !== false });
+      return NextResponse.json(await getAiSettings());
+    }
+    if (payload.action === "ai-chat-learn-now") {
+      try {
+        const run = await autoLearnChats();
+        return NextResponse.json({ ...(await getAiSettings()), run });
+      } catch (err) {
+        return NextResponse.json({ error: err.message }, { status: 400 });
+      }
+    }
+    // Is every Gemini / Groq key accepted? (no quota is spent)
+    if (payload.action === "ai-keys-check") {
+      return NextResponse.json({ keys: await checkKeys() });
     }
     if (payload.action === "ai-chat") {
       await setAiOff(channelOf(payload.channel), String(payload.id || ""), payload.off);
