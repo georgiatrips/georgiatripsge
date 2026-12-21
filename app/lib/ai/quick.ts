@@ -136,11 +136,11 @@ export class ReplyCache {
 
 // The first greeting of a chat introduces the assistant.
 const INTRO: Record<string, string> = {
-  ka: "გამარჯობა! მე ვარ Georgia Trips-ის ვირტუალური ასისტენტი. რით შემიძლია დაგეხმაროთ?",
-  en: "Hello! I am the Georgia Trips virtual assistant. How can I help you?",
-  ru: "Здравствуйте! Я виртуальный ассистент Georgia Trips. Чем могу помочь?",
-  tr: "Merhaba! Ben Georgia Trips'in sanal asistanıyım. Size nasıl yardımcı olabilirim?",
-  ar: "مرحبًا! أنا المساعد الافتراضي لشركة Georgia Trips. كيف يمكنني مساعدتك؟",
+  ka: "გამარჯობა! მე ვარ გიდო, Georgia Trips-ის ვირტუალური ასისტენტი. რით შემიძლია დაგეხმაროთ?",
+  en: "Hello! I am Guido, the Georgia Trips virtual assistant. How can I help you?",
+  ru: "Здравствуйте! Я Гидо, виртуальный ассистент Georgia Trips. Чем могу помочь?",
+  tr: "Merhaba! Ben Guido, Georgia Trips'in sanal asistanıyım. Size nasıl yardımcı olabilirim?",
+  ar: "مرحبًا! أنا غيدو، المساعد الافتراضي لشركة Georgia Trips. كيف يمكنني مساعدتك؟",
 };
 
 export function greetingWithIntro(reply: AssistantReply): AssistantReply {
@@ -188,3 +188,22 @@ export function languageCode(language: string): string {
   if (/^(ar|arabic|عرب)/.test(l)) return "ar";
   return "";
 }
+
+// When no model could answer (every quota spent) or a reply could not be
+// written in the customer's language: one short, fixed message, so the
+// customer is never left without an answer while the team takes over.
+const HOLDING: Record<string, string> = {
+  ka: "გმადლობთ შეტყობინებისთვის! ჩვენი გუნდი მალე გიპასუხებთ.",
+  en: "Thank you for your message! Our team will reply to you shortly.",
+  ru: "Спасибо за сообщение! Наша команда скоро Вам ответит.",
+  uk: "Дякуємо за повідомлення! Наша команда незабаром Вам відповість.",
+  tr: "Mesajınız için teşekkürler! Ekibimiz kısa süre içinde size yanıt verecek.",
+  ar: "شكرًا لرسالتكم! سيرد عليكم فريقنا قريبًا.",
+  he: "תודה על ההודעה! הצוות שלנו יענה לכם בקרוב.",
+};
+
+export function holdingText(language: string): string {
+  return HOLDING[language] || HOLDING[languageCode(language)] || HOLDING.en;
+}
+
+export const isHoldingText = (text: string) => Object.values(HOLDING).includes(String(text || "").trim());

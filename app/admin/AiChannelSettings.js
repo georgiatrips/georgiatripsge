@@ -148,6 +148,7 @@ function AiUsage({ usage }) {
           </span>
         ))}
       </span>
+      {usage.keys?.length > 0 && <AiKeys keys={usage.keys} resetAt={usage.resetAt} />}
       <span>
         ლიმიტი განახლდება: <strong>{formatClock(usage.resetAt)}</strong>
         {allSpent && <span className="wa-warn"> — მანამდე AI ვერ უპასუხებს</span>}
@@ -173,6 +174,37 @@ function AiUsage({ usage }) {
       {test?.ok && <span className="wa-connected">{test.ok}</span>}
       {test?.error && <span className="wa-warn">{test.error}</span>}
     </div>
+  );
+}
+
+// Every Gemini / Groq account (API key in Vercel: GEMINI_API_KEY,
+// GEMINI_API_KEY_2 ...) with today's requests. When one account's quota is
+// spent, the next one answers by itself (lib/ai/keys.ts).
+function AiKeys({ keys, resetAt }) {
+  const count = (p) => keys.filter((k) => k.provider === p).length;
+  const label = { gemini: "Gemini", groq: "Groq" };
+  const status = (k) => {
+    if (k.exhausted) return [`დღის ლიმიტი ამოიწურა, ჩაირთვება ${formatClock(resetAt)}-ზე`, "wa-warn"];
+    if (k.lastStatus === 429) return ["წუთის ლიმიტი, 1 წუთში ისევ ჩაირთვება", "wa-warn"];
+    if (k.lastStatus === 401 || k.lastStatus === 403) return ["გასაღები არასწორია ან გაუქმებულია", "wa-warn"];
+    if (k.lastStatus === "ok") return ["✓ მუშაობს", "wa-connected"];
+    if (k.lastStatus) return [`ბოლოს შეცდომა: ${k.lastStatus}`, ""];
+    return ["დღეს ჯერ არ გამოყენებულა", ""];
+  };
+  return (
+    <span>
+      ანგარიშები: Gemini <strong>{count("gemini")}</strong> · Groq <strong>{count("groq")}</strong>
+      {keys.map((k) => {
+        const [text, cls] = status(k);
+        return (
+          <span key={`${k.provider}${k.index}`} style={{ display: "block" }}>
+            {label[k.provider]} {k.index + 1} (…{k.end}): დღეს <strong>{k.used}</strong> მოთხოვნა
+            {k.limit ? ` / ლიმიტი ${k.limit}` : ""}
+            {k.failed ? `, ${k.failed} უარი` : ""} — <span className={cls}>{text}</span>
+          </span>
+        );
+      })}
+    </span>
   );
 }
 

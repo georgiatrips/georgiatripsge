@@ -34,7 +34,7 @@ const RE = {
 const GEORGIAN_LATIN = /\b(gamarjoba|gamarjobat|gaumarjos|madloba|gmadlobt|ra\s+g?h?irs|ramdeni|rogor|minda|gvinda|sad\s+aris|kargi|kargad|dzalian|xval|khval|zeg|dghes|dges|batumidan|tbilisshi|tbilisidan|manqana|mankana|turi|transferi)\b/u;
 const RUSSIAN_LATIN = /\b(privet|zdravstvu\w*|skolko|stoit|spasibo|pozhalu\w*|hochu|khochu|nuzhno|mozhno|zavtra|segodnya|ekskursi\w*|mashin\w*|dobryy|dobriy|dobry)\b/u;
 const TURKISH_WORDS = /\b(merhaba|selam|fiyat|fiyatı|kaç|kac|nasıl|nasil|için|icin|yarın|yarin|bugün|bugun|teşekkür\w*|tesekkur\w*|lütfen|lutfen|kişi|kisi|otel|havalimanı|havalimani)\b/u;
-const ENGLISH_WORDS = /\b(the|how|much|price|cost|tour|tours|transfer|want|need|hello|hi|please|tomorrow|people|airport|from|book)\b/u;
+const ENGLISH_WORDS = /\b(the|how|much|price|cost|tour|tours|transfer|want|need|hello|hi|please|tomorrow|people|airport|from|book|we|are|you|what|which|have|can|would|like|trip|day|days|interested|persons|thanks|thank)\b/u;
 
 const count = (text: string, re: RegExp) => (text.match(re) || []).length;
 
@@ -92,4 +92,18 @@ export function replyMatchesLanguage(reply: string, code: string): boolean {
   // A Latin-script language (en, tr, de...): the reply must be mostly Latin.
   const other = count(t, RE.georgian) + count(t, RE.arabic) + count(t, RE.hebrew) + count(t, RE.cyrillic);
   return other <= latin * 0.2;
+}
+
+// English names of the languages detectLanguage returns, for the prompt.
+const NAMES: Record<string, string> = { ka: "Georgian", en: "English", ru: "Russian", uk: "Ukrainian", tr: "Turkish", ar: "Arabic", fa: "Persian", he: "Hebrew" };
+export const languageName = (code: string) => NAMES[code] || "";
+
+// The language of a chat: the customer's latest message, or when that one
+// does not tell (a short "We are 3 persons"), their few messages before it.
+export function chatLanguage(customerMessages: string[]): string {
+  const recent = customerMessages.filter(Boolean).slice(-4);
+  const latest = detectLanguage(recent.at(-1) || "");
+  if (latest.code && latest.confident) return latest.code;
+  const all = detectLanguage(recent.join("\n"));
+  return all.code || latest.code;
 }

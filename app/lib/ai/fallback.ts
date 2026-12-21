@@ -1,3 +1,5 @@
+import { fits, learnLimit } from "./limits.ts";
+import type { KeyEvent } from "./keys.ts";
 import { ProviderError, type FailureKind, type GenerateRequest, type Provider, type ProviderName, type ProviderResult } from "./types.ts";
 
 // Automatic fallback between providers, with a bounded number of attempts.
@@ -15,6 +17,8 @@ export interface Attempt {
   status?: number | null;
   latencyMs: number;
   message?: string;
+  // Which API keys were tried (keys.ts), for the per-account usage panel.
+  keys?: KeyEvent[];
 }
 
 export interface FallbackResult {
@@ -87,12 +91,16 @@ export async function generateWithFallback(
     const t0 = now();
     try {
       const result = await provider.generate(model, { ...req, timeoutMs: Math.min(req.timeoutMs, left) });
-      attempts.push({ provider: name, model, ok: true, latencyMs: now() - t0 });
+      attempts.push({ provider: name, model, ok: true, latencyMs: now() - t0, keys: (result as { keyLog?: KeyEvent[] }).keyLog });
       return { result, attempts, fellBack: name !== order[0] };
     } catch (err) {
       const e = err instanceof ProviderError ? err : new ProviderError(name, model, "unavailable", (err as Error)?.message || String(err));
+      // Too large for this model: its limit is learned, so the next request
+      // of that size skips it without a call (limits.ts). No rest: a
+      // smaller request still fits.
+      if (e.kind === "too_large") learnLimit(name, model, e.message, req);
       rest(e, now());
-      attempts.push({ provider: name, model, ok: false, kind: e.kind, status: e.status, latencyMs: now() - t0, message: e.message.slice(0, 300) });
+      attempts.push({ provider: name, model, ok: false, kind: e.kind, status: e.status, latencyMs: now() - t0, message: e.message.slice(0, 300), keys: (err as { keyLog?: KeyEvent[] })?.keyLog });
       // A key the provider refuses fails for its other models too.
       return e.kind === "auth" ? "auth" : null;
     }
@@ -105,6 +113,7 @@ export async function generateWithFallback(
     for (const model of provider.models) {
       if (attempts.length >= maxAttempts) break main;
       if (isResting(name, model, now())) continue;
+      if (!fits(name, model, req)) continue;
       if (budgetMs - (now() - started) < 2000) throw new AllProvidersFailed(attempts);
       const r = await tryModel(name, provider, model);
       if (r === "auth") break;
@@ -116,7 +125,7 @@ export async function generateWithFallback(
   for (const name of order) {
     if (!reserve.includes(name)) continue;
     const provider = byName.get(name);
-    const model = provider?.models.find((m) => !isResting(name, m, now()));
+    const model = provider?.models.find((m) => !isResting(name, m, now()) && fits(name, m, req));
     if (!provider || !model || budgetMs - (now() - started) < 2000) continue;
     const r = await tryModel(name, provider, model);
     if (r && r !== "auth") return r;

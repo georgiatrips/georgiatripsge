@@ -7,6 +7,7 @@ import {
   type Provider,
   type ProviderResult,
 } from "../types.ts";
+import { asKeys, withKeys } from "../keys.ts";
 
 // Groq's OpenAI-compatible chat completions API.
 // Models with constrained decoding (strict json_schema) get the schema
@@ -23,15 +24,20 @@ export function createGroqProvider({
   models,
   fetchImpl = fetch,
 }: {
-  apiKey: string;
+  // One key, or several (each Groq account has a quota of its own; keys.ts).
+  apiKey: string | string[];
   models: string[];
   fetchImpl?: FetchLike;
 }): Provider {
+  const keys = asKeys(apiKey);
   return {
     name: "groq",
     models,
-    configured: Boolean(apiKey) && models.length > 0,
-    async generate(model: string, req: GenerateRequest): Promise<ProviderResult> {
+    configured: keys.length > 0 && models.length > 0,
+    generate: (model: string, req: GenerateRequest) => withKeys("groq", keys, model, (key) => generateWith(key, model, req)),
+  };
+
+  async function generateWith(apiKey: string, model: string, req: GenerateRequest): Promise<ProviderResult> {
       const started = Date.now();
       // Strict mode needs every property required; the other schemas
       // (inbox) have optional ones, so they go in the prompt.
@@ -88,6 +94,5 @@ export function createGroqProvider({
         },
         latencyMs: Date.now() - started,
       };
-    },
-  };
+  }
 }

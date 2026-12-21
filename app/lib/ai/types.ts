@@ -87,6 +87,7 @@ export type FailureKind =
   | "auth" // 401/403: a wrong key; the other provider may still work
   | "bad_request" // 400: this model refused the request
   | "not_found" // 404: no such model (retired, or not on this account)
+  | "too_large" // 413: the request is over this model's token limit (Groq free TPM)
   | "invalid_output"; // not the JSON we asked for
 
 export class ProviderError extends Error {
@@ -118,6 +119,7 @@ export function failureFromStatus(status: number): FailureKind {
   if (status === 401 || status === 403) return "auth";
   if (status === 408 || status === 504) return "timeout";
   if (status === 404) return "not_found";
+  if (status === 413) return "too_large";
   if (status >= 500) return "unavailable";
   return "bad_request";
 }

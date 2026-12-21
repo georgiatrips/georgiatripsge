@@ -7,6 +7,7 @@ import {
   type Provider,
   type ProviderResult,
 } from "../types.ts";
+import { asKeys, withKeys } from "../keys.ts";
 
 // Google Gemini over REST (the same API inboxAi.js uses), one model per call.
 // Gemini caches a repeated prompt prefix by itself (implicit caching), so the
@@ -22,16 +23,22 @@ export function createGeminiProvider({
   thinkingLevel = "minimal",
   fetchImpl = fetch,
 }: {
-  apiKey: string;
+  // One key, or several: each Google account has a free quota of its own
+  // (keys.ts), so a second account answers when the first one's is spent.
+  apiKey: string | string[];
   models: string[];
   thinkingLevel?: string;
   fetchImpl?: FetchLike;
 }): Provider {
+  const keys = asKeys(apiKey);
   return {
     name: "gemini",
     models,
-    configured: Boolean(apiKey) && models.length > 0,
-    async generate(model: string, req: GenerateRequest): Promise<ProviderResult> {
+    configured: keys.length > 0 && models.length > 0,
+    generate: (model: string, req: GenerateRequest) => withKeys("gemini", keys, model, (key) => generateWith(key, model, req)),
+  };
+
+  async function generateWith(apiKey: string, model: string, req: GenerateRequest): Promise<ProviderResult> {
       const started = Date.now();
       const contents = req.turns.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
       // Gemini wants the conversation to start with the user.
@@ -95,6 +102,5 @@ export function createGeminiProvider({
         },
         latencyMs: Date.now() - started,
       };
-    },
-  };
+  }
 }

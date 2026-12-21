@@ -70,12 +70,13 @@ import {
 } from "./tourRequests";
 import { buildOffer, offerMessage, priceFrom } from "../ai/offer.ts";
 import { mixedScript, polish } from "../ai/polish.ts";
-import { greetingWithIntro, languageCode, quickReply, requestReceivedText } from "../ai/quick.ts";
+import { greetingWithIntro, holdingText, isHoldingText, languageCode, quickReply, requestReceivedText } from "../ai/quick.ts";
+import { chatLanguage, languageName, replyMatchesLanguage } from "../ai/language.ts";
 import { validateReply } from "../ai/validator.ts";
 import { companyFactsText } from "../ai/company.ts";
 import { approvedExamples } from "./aiExamples";
 import { isTooLateToBook, tooLateMessage } from "../bookingLeadTime";
-import { aiReady, allModels, generateJson } from "../ai/json.ts";
+import { aiReady, allModels, generateJson, keyEndings } from "../ai/json.ts";
 import { toJsonSchema } from "../ai/schema.ts";
 
 // Learning from the team's replies is paused until the transfer pricing
@@ -180,6 +181,23 @@ function usageView(usage) {
       limit: usage?.limits?.[name] || null,
       exhausted: today && usage.exhausted?.[name] === true,
     })),
+    // Every Gemini and Groq account (API key) with today's requests.
+    keys: Object.entries(keyEndings()).flatMap(([provider, ends]) =>
+      ends.map((end, index) => {
+        const k = (today && usage.keys?.[`${provider}#${index}`]) || {};
+        return {
+          provider,
+          index,
+          end,
+          used: k.used || 0,
+          failed: k.failed || 0,
+          exhausted: k.exhausted === true,
+          limit: k.limit || null,
+          lastStatus: k.lastStatus || null,
+          lastOkAt: k.lastOkAt || null,
+        };
+      })
+    ),
     lastOkAt: usage?.lastOkAt || null,
     lastError: usage?.lastError || null,
   };
@@ -194,8 +212,26 @@ async function recordUsage(attempts) {
     const fresh = usage.day === day;
     const counts = fresh ? { ...usage.counts } : {};
     const exhausted = fresh ? { ...usage.exhausted } : {};
-    const patch = { day, counts, exhausted, limits: usage.limits || {} };
+    const keys = fresh ? { ...usage.keys } : {};
+    const patch = { day, counts, exhausted, keys, limits: usage.limits || {} };
     for (const a of attempts) {
+      // Per account (API key): requests, failures, a spent daily quota.
+      for (const ev of a.keys || []) {
+        const id = `${a.provider}#${ev.index}`;
+        const k = { ...keys[id] };
+        k.used = (k.used || 0) + 1;
+        if (ev.ok) {
+          k.lastOkAt = Date.now();
+          k.lastStatus = "ok";
+        } else {
+          k.failed = (k.failed || 0) + 1;
+          k.lastStatus = ev.status || "error";
+          if (ev.daily) k.exhausted = true;
+          const m = /\blimit:\s*(\d+)|\bLimit\s+(\d+),/.exec(ev.message || "");
+          if (ev.status === 429 && (m?.[1] || m?.[2])) k.limit = Number(m[1] || m[2]);
+        }
+        keys[id] = k;
+      }
       const { model, ok, status, message } = a;
       counts[model] = (counts[model] || 0) + 1;
       if (ok) {
@@ -205,7 +241,9 @@ async function recordUsage(attempts) {
       patch.lastError = { model, status: status || a.kind, message: String(message || "").slice(0, 400), at: Date.now() };
       if (status === 429) {
         // Gemini: "limit: 20"; Groq: "Limit 1000, Used 1000".
-        const limit = Number(/limit:?\s*(\d+)/i.exec(message || "")?.[1]);
+        // Not "rate_limit 429" (the status) itself.
+        const m = /\blimit:\s*(\d+)|\bLimit\s+(\d+),/.exec(message || "");
+        const limit = Number(m?.[1] || m?.[2]);
         if (limit) patch.limits = { ...patch.limits, [model]: limit };
         // A per-day quota (not a per-minute one) is spent until the reset.
         if (/per ?day|PerDay|\bRPD\b|\bTPD\b/i.test(message || "")) exhausted[model] = true;
@@ -220,10 +258,12 @@ async function recordUsage(attempts) {
 const RULES = `You are the virtual assistant of Georgia Trips, a tour and transfer company in Batumi, Georgia, answering customers who write to the company in {CHANNEL}.
 
 How to answer:
-- Reply in the customer's language (Georgian, Russian, English, Turkish, Arabic, ...). Georgian written in Latin letters ("gamarjoba, ra girs?") is Georgian: reply in Georgian script. Russian in Latin letters is Russian: reply in Cyrillic.
+- LANGUAGE (most important): "reply" is always in the language of the customer's latest message. English → English, Russian → Russian, Hebrew → Hebrew, and so on. Never answer an English message in Georgian, even though this prompt, the notes and the examples are partly in Georgian. Georgian written in Latin letters ("gamarjoba, ra girs?") is Georgian: reply in Georgian script. Russian in Latin letters is Russian: reply in Cyrillic.
 - Write as a careful native speaker would: correct grammar, spelling, agreement and punctuation, natural word order, no word-for-word translation, no mixing of languages or scripts in one reply (place and brand names may stay in Latin letters).
 - Polite: Georgian "თქვენ" forms ("გთხოვთ", "შეგიძლიათ", "მოგწერთ"), Russian "Вы", Turkish "siz", Arabic Modern Standard Arabic. Never slang, never familiar forms.
-- Simple and short: 1-3 short sentences, about 40 words, one idea per sentence. Only a trip plan may be longer (at most 6 short lines). If you are not sure what the customer means, ask one short question instead of guessing.
+- VERY SHORT (customers do not read long messages): 1-2 short sentences, at most 30 words, like a friendly person typing in WhatsApp. Answer first, then at most one short question. No filler ("We offer a wide range of...", "To help me suggest the best...", "Could you please let me know..."). Only a trip plan the customer asked for may be longer (at most 5 short lines). If you are not sure what the customer means, ask one short question instead of guessing.
+  Too long: "Thank you! To help me suggest the best tour for your group of 3, could you please tell me which places or regions you are interested in visiting, your preferred date, and where you would like to be picked up?"
+  Good: "Great, 3 people! Which places would you like to see, and on what date? 🚗"
 - No headings, no markdown, no bold. At most one emoji, and only where it fits (most replies need none). Plain links only.
 - The company is always "Georgia Trips": two words, Latin letters, in every language (Georgian: "Georgia Trips-ის"); never "GeorgiaTrips", "Georgian Trips" or a transliteration. Georgian terms: ტრანსფერი, ტური, მინივენი, სედანი, აყვანა (pickup), "ფასი მანქანაზე" / "ფასი ერთ ადამიანზე".
 - Every vehicle comes with a professional driver; Georgia Trips does not rent cars for self-drive. A service the brief does not list: say a team member will check, never invent it.
@@ -237,7 +277,7 @@ How to answer:
 - Answer the customer's latest message itself, like a person continuing the chat. Never repeat what you or the team already wrote in this chat: no second greeting or introduction, no repeated sentences, and no stock closing such as "How can we help you?" after you have asked it once.
 - Introduce yourself only in your very first reply of a chat, in a few words. Give the website or the phone number only when the customer asks for it or a specific link is the next step (e.g. one tour's page); the customer is already writing to us, so do not add them to every message.
 
-Ready requests: a manager needs four things to prepare an offer: what the customer wants (a tour, places to visit, a transfer route, or a multi-day package or itinerary, with or without hotels), the date or dates, the number of people, and where to pick them up (hotel, address or city; for a package with airport transfers, the airport counts). Customers often give these over several messages, minutes apart: gather them from the whole chat, not only the latest message. While any of the four is missing, set "requestReady" to false and ask for all the missing ones together in one short question (not one at a time, and never for something already said). As soon as the whole chat has all four, set "requestReady" to true. Requests from travel agencies, for several package options, for hotel categories or for "best rates" are ready requests too, not handoffs. When a request is ready, forward it even if it asks for prices, availability or things the brief does not cover: the manager answers those. Then:
+Ready requests: a manager needs four things to prepare an offer: what the customer wants (a tour, places to visit, a transfer route, or a multi-day package or itinerary, with or without hotels), the date or dates, the number of people, and where to pick them up (hotel, address or city; for a package with airport transfers, the airport counts). Customers often give these over several messages, minutes apart: gather them from the whole chat, not only the latest message. While any of the four is missing, set "requestReady" to false and ask for what is missing in one short question of a few words ("Which date, and where should we pick you up?"); never for something already said. If the customer asks what tours there are, first name one to three fitting tours from the brief with their price, then ask. As soon as the whole chat has all four, set "requestReady" to true. Requests from travel agencies, for several package options, for hotel categories or for "best rates" are ready requests too, not handoffs. When a request is ready, forward it even if it asks for prices, availability or things the brief does not cover: the manager answers those. Then:
 - write "requestSummary": one line with every trip detail from the whole chat (earlier messages too, with later corrections winning), as "label: value; label: value" (თარიღი, ხალხი, ადგილები/მარშრუტი, აყვანა, დრო, სასტუმრო, and any wishes or questions such as car type, language, budget, entrance tickets, currency). It goes to a partner manager, so write it in clear, correct Georgian, translating everything the customer wrote (place names too, e.g. Diamond Bridge → ბრილიანტის ხიდი, Tbilisi → თბილისი; dates as "3 ნოემბერი"), and never include the customer's name, phone, e-mail, profile or any other contact detail;
 - price offer: if the brief lists the price of exactly what they want (a tour's price per person or per vehicle, a transfer route's price for a vehicle type), fill "offerItems" with one line per price: "label" (what it is, in Georgian), "unitPrice" (the number exactly as the brief writes it, in lari), "qty" (per person: the number of people; per vehicle: the number of vehicles, usually 1). Pick the vehicle that fits the group. Never use a price the brief does not state, never change or round it, never add discounts. Then write "offerText": a short message to the customer in their language that presents the offer with the literal placeholder {PRICE} where the total goes (e.g. "For 4 people in a minivan the price is {PRICE} for the whole car. Does that suit you?"). If the brief has no price for it, leave "offerItems" empty and "offerText" empty;
 - in "reply", tell the customer in their language that their request has been received and a manager is preparing their trip; if you filled "offerItems", add that they will get the price within about 15 minutes. Do not quote a price in "reply" itself, and do not set "handoff".
@@ -369,7 +409,7 @@ function withTripPrices(brief, messages) {
   return trips ? `${brief}\n${trips}\n` : brief;
 }
 
-function systemPrompt(channel, brief, { instructions = "", learned = "", learnedActive = false, examples = [] } = {}) {
+function systemPrompt(channel, brief, { instructions = "", learned = "", learnedActive = false, examples = [], language = "" } = {}) {
   const today = new Date().toLocaleString("en-GB", { timeZone: "Asia/Tbilisi", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   let prompt = RULES.replace("{CHANNEL}", CHANNEL_LABELS[channel]).replace("{TODAY}", today).replace("{BRIEF}", brief);
   if (learnedActive && learned.trim()) prompt += LEARNED.replace("{LEARNED}", learned.trim());
@@ -380,8 +420,11 @@ function systemPrompt(channel, brief, { instructions = "", learned = "", learned
   if (instructions.trim()) prompt += OWNER_RULES.replace("{RULES}", instructions.trim());
   if (channel === "email") prompt += EMAIL_RULES;
   // The notes and examples are mostly Georgian; the reply still follows the customer.
+  const name = languageName(language);
   prompt +=
-    '\n\nLanguage: write "reply" in the language of the customer\'s latest message (English → English, Russian → Russian, and so on), even though the notes and examples above are in Georgian. Only "requestSummary" is always Georgian.';
+    '\n\nLanguage: write "reply" in the language of the customer\'s latest message (English → English, Russian → Russian, and so on), even though the notes and examples above are in Georgian. Only "requestSummary" is always Georgian.' +
+    (name ? ` This customer writes in ${name}: "reply" must be in ${name}, and "language" is "${name}".` : "") +
+    (channel === "email" ? "" : " Keep \"reply\" to 1-2 short sentences, at most 30 words.");
   return prompt;
 }
 
@@ -663,8 +706,10 @@ export async function generate(system, contents, schema = REPLY_SCHEMA, { prefer
   } catch (err) {
     const attempts = err?.attempts || [];
     await recordUsage(attempts);
+    // Every model with its status first (all of them fit in the panel),
+    // then the messages.
     const message = attempts.length
-      ? attempts.map((a) => `${a.model.replace("gemini-", "")} ${a.status || a.kind}: ${a.message || ""}`).join(" | ")
+      ? `${attempts.map((a) => `${a.model.replace("gemini-", "")} ${a.status || a.kind}`).join(", ")} — ${attempts.map((a) => clip(String(a.message || "").replace(/^\S+ \w+ \d*:?\s*/, ""), 120)).join(" | ")}`
       : err?.message || String(err);
     try {
       await setConfig(USAGE_KEY, { lastError: { model: "all", status: attempts.at(-1)?.status || "-", message: message.slice(0, 600), at: Date.now() } });
@@ -702,8 +747,9 @@ export async function testAi(question) {
     const customerText = messages.filter((m) => m.direction === "in").map((m) => m.text).join("\n");
     const brief = withTripPrices(baseBrief, messages);
     const examples = pickExamples(pairs, customerText, "");
+    const language = chatLanguage(messages.filter((m) => m.direction === "in").map((m) => m.text));
     const { out: answer, model } = await generate(
-      systemPrompt("whatsapp", brief, { ...settings, examples }) + chatSoFar(messages),
+      systemPrompt("whatsapp", brief, { ...settings, examples, language }) + chatSoFar(messages),
       toContents(messages)
     );
     const out = withLeadTime(answer);
@@ -976,6 +1022,26 @@ export async function forwardRequestDraft(channel, id, summary) {
   return result;
 }
 
+const wordCount = (text) => (String(text || "").match(/[\p{L}\p{N}]+/gu) || []).length;
+
+// No model could answer. A fixed "our team will reply shortly" in the
+// customer's language (once: not again if it is already our last message),
+// and a Telegram alert, so a person answers.
+async function holdOn(channel, id, name, messages, language, deliver, err) {
+  console.error("[inbox ai] no model answered:", channel, id, err?.message || err);
+  const lastOut = messages.filter((m) => m.direction === "out" && m.text).at(-1);
+  const already = lastOut && isHoldingText(lastOut.text);
+  const text = holdingText(language || "en");
+  // E-mail gets no fixed text: a person writes the e-mail.
+  if (channel !== "email" && !already) await deliver(text).catch((e) => console.error("[inbox ai] holding text not sent:", e?.message || e));
+  const customer = messages.filter((m) => m.direction === "in" && m.text).slice(-3).map((m) => clip(m.text, 300)).join("\n");
+  await sendTelegram(
+    `⚠️ AI-მ ვერ უპასუხა (ყველა მოდელის ლიმიტი ამოიწურა ან გადატვირთულია) — ${CHANNEL_LABELS[channel]}, ${name}\n` +
+      `გთხოვთ, უპასუხოთ თქვენ.${channel !== "email" && !already ? `\nკლიენტს გაეგზავნა: ${text}` : ""}\n\nკლიენტი:\n${customer}\n\nადმინი: ${SITE_URL}/admin`,
+    "inbox-ai"
+  ).catch(() => {});
+}
+
 // Answers the latest customer message of one chat, if the settings allow.
 async function answerChat(channel, id) {
   const settings = await getAiSettings();
@@ -1034,19 +1100,41 @@ async function answerChat(channel, id) {
   ]);
   const brief = withTripPrices(baseBrief, messages);
   const examples = pickExamples(pairs, customerText, id);
-  const system = systemPrompt(channel, brief, { ...settings, examples }) + chatSoFar(messages, conversation, request);
-  let { out } = await generate(system, toContents(messages));
-  // One more try at most (free quotas): for words of another script mixed
-  // in ("გმადლობთ, спасибо") or a reply too close to one already sent.
+  // The customer's language, from their own messages (language.ts), so the
+  // model is told it and its reply is checked against it.
+  const language = chatLanguage(messages.filter((m) => m.direction === "in" && m.text).map((m) => m.text));
+  const system = systemPrompt(channel, brief, { ...settings, examples, language }) + chatSoFar(messages, conversation, request);
+  let out;
+  try {
+    ({ out } = await generate(system, toContents(messages)));
+  } catch (err) {
+    // Every model and every key failed: the customer still gets a short
+    // answer in their language, and the team is told to take over.
+    await holdOn(channel, id, name, messages, language, deliver, err);
+    return;
+  }
+  // One more try at most (free quotas): for a reply in the wrong language,
+  // words of another script mixed in ("გმადლობთ, спасибо"), a reply too long
+  // to be read, or one too close to a message already sent.
   const sent = messages.filter((m) => m.direction === "out" && m.text).slice(-5);
+  const wrongLanguage = (text) => Boolean(language) && Boolean(String(text || "").trim()) && !replyMatchesLanguage(text, language);
+  const tooLong = (text) => channel !== "email" && !out.requestReady && wordCount(text) > (String(text || "").split("\n").length >= 3 ? 90 : 45);
   const problems = [
+    wrongLanguage(out.reply) && `It is not written in ${languageName(language)}: the customer writes in ${languageName(language)}, so write the whole reply in ${languageName(language)}.`,
     mixedScript(out.reply) && "It mixes languages or scripts: write it entirely in the customer's language, with correct grammar.",
+    tooLong(out.reply) && "It is too long: customers do not read long messages. Write 1-2 short sentences, at most 30 words: the answer first, then at most one short question.",
     sent.some((m) => similarity(out.reply, m.text) > 0.7) &&
       "It repeats an earlier message: write a different, shorter answer to the customer's latest message only, without greeting or introducing yourself.",
   ].filter(Boolean);
   if (problems.length) {
     const again = await generate(`${system}\n\nYour first draft was: "${clip(out.reply, 400)}". ${problems.join(" ")}`, toContents(messages)).catch(() => null);
-    if (again?.out?.reply && !mixedScript(again.out.reply)) out = again.out;
+    if (again?.out?.reply && !mixedScript(again.out.reply) && !wrongLanguage(again.out.reply)) out = again.out;
+  }
+  // Still in the wrong language: never sent. A fixed text in the customer's
+  // language goes instead, and the team is asked to answer.
+  if (wrongLanguage(out.reply)) {
+    console.warn("[inbox ai] reply in the wrong language replaced:", language, clip(String(out.reply), 200));
+    out = { ...out, language: languageName(language), reply: holdingText(language), handoff: true, requestReady: false, reason: `AI-მ ვერ დაწერა ${languageName(language)} ენაზე` };
   }
   out = withLeadTime(out);
   // E-mail that needs no answer (a "thank you"): nothing is sent.

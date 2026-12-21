@@ -1,4 +1,5 @@
 import type { ProviderName } from "./types.ts";
+import { keysFrom } from "./keys.ts";
 
 // All assistant settings come from environment variables (Vercel → Settings →
 // Environment Variables), so models can change without a deploy of new code.
@@ -8,6 +9,10 @@ export interface AiConfig {
   enabled: boolean;
   geminiKey: string;
   groqKey: string;
+  // Every key, the first one included: GEMINI_API_KEY, GEMINI_API_KEY_2 ...
+  // (a second free account answers when the first one's quota is spent).
+  geminiKeys: string[];
+  groqKeys: string[];
   // Optional, paid: Anthropic Claude (providers/claude.ts).
   claudeKey: string;
   claudeModels: string[];
@@ -54,8 +59,10 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   const provider = String(env.AI_DEFAULT_PROVIDER || "auto").toLowerCase();
   return {
     enabled: env.AI_ASSISTANT_ENABLED === "1",
-    geminiKey: env.GEMINI_API_KEY || "",
-    groqKey: env.GROQ_API_KEY || "",
+    geminiKey: keysFrom(env, "GEMINI")[0] || "",
+    groqKey: keysFrom(env, "GROQ")[0] || "",
+    geminiKeys: keysFrom(env, "GEMINI"),
+    groqKeys: keysFrom(env, "GROQ"),
     claudeKey: env.ANTHROPIC_API_KEY || "",
     claudeModels: list(env.ANTHROPIC_MODEL, ["claude-opus-5-5"]),
     claudeRole: env.AI_CLAUDE_ROLE === "complex" || env.AI_CLAUDE_ROLE === "off" ? env.AI_CLAUDE_ROLE : "fallback",
