@@ -1,6 +1,9 @@
 import React from "react";
 import Link from "next/link";
 import LandingShell from "../../components/site/LandingShell";
+import { LocationIcon, MailIcon, PhoneIcon, WhatsAppIcon } from "../../components/Icons";
+import { TelegramGlyph } from "../../components/SocialIcons";
+import { HeroStage } from "../../components/PageHero";
 import { getTranslator } from "../../lib/i18n/translate";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata, getLocalizedHref } from "../../lib/siteConfig";
 import {
@@ -150,11 +153,10 @@ export default async function ContactPage({ params }) {
   const t = getTranslator(lang);
 
   const channels = [
-    { icon: "💬", title: c.whatsapp, desc: c.whatsappDesc, value: PHONE_DISPLAY, href: whatsappHref(t("site.generalWa")), external: true },
-    { icon: "📞", title: c.phone, desc: c.phoneDesc, value: PHONE_DISPLAY, href: `tel:${PHONE_TEL}` },
-    { icon: "✈️", title: c.telegram, desc: c.telegramDesc, value: PHONE_DISPLAY, href: TELEGRAM_LINK, external: true },
-    { icon: "✉️", title: c.email, desc: c.emailDesc, value: EMAIL, href: `mailto:${EMAIL}` },
-    { icon: "📍", title: c.office, desc: t("footer.address"), value: c.openMap, href: COMPANY_PROFILE.googleMapsUrl, external: true },
+    { Icon: PhoneIcon, title: c.phone, desc: c.phoneDesc, value: PHONE_DISPLAY, href: `tel:${PHONE_TEL}` },
+    { Icon: TelegramGlyph, title: c.telegram, desc: c.telegramDesc, value: PHONE_DISPLAY, href: TELEGRAM_LINK, external: true },
+    { Icon: MailIcon, title: c.email, desc: c.emailDesc, value: EMAIL, href: `mailto:${EMAIL}` },
+    { Icon: LocationIcon, title: c.office, desc: t("footer.address"), value: c.openMap, href: COMPANY_PROFILE.googleMapsUrl, external: true, text: true },
   ];
   const socials = [
     { label: `Instagram @${INSTAGRAM_HANDLE}`, href: INSTAGRAM_LINK },
@@ -192,42 +194,47 @@ export default async function ContactPage({ params }) {
   return (
     <LandingShell active="home" jsonLd={jsonLd}>
       <section className="landing-hero">
+        <HeroStage image="/adjara.jpg" />
         <div className="landing-hero-inner">
           <nav className="landing-breadcrumbs" aria-label="Breadcrumb">
             <Link href={getLocalizedHref("/", lang)}>{ui.home}</Link>
             <span className="sep">/</span>
             <span>{c.crumb}</span>
           </nav>
-          <div className="landing-badge">📇 {c.badge}</div>
           <h1 className="landing-title">
             {c.title} <span>{c.highlight}</span>
           </h1>
           <p className="landing-subtitle">{c.intro}</p>
+          {/* The fastest channel is the page's main action. */}
+          <div className="landing-hero-actions">
+            <a href={whatsappHref(t("site.generalWa"))} target="_blank" rel="noopener noreferrer" className="landing-btn-primary">
+              <WhatsAppIcon size={20} />
+              {ui.whatsapp}
+            </a>
+          </div>
         </div>
       </section>
 
       <section className="landing-section">
-        <div className="landing-features-grid">
-          {channels.map((ch) => (
-            <a
-              key={ch.title}
-              href={ch.href}
-              className="landing-feature-card"
-              style={{ textDecoration: "none", color: "inherit" }}
-              {...(ch.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            >
-              <span className="landing-feature-icon" aria-hidden="true">{ch.icon}</span>
-              <h2 style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "0.5rem" }}>{ch.title}</h2>
-              <p>{ch.desc}</p>
-              <p style={{ marginTop: "0.75rem", fontWeight: 700, color: "var(--gt-primary, #1767ae)" }} dir="ltr">{ch.value}</p>
-            </a>
+        <ul className="contact-channels">
+          {channels.map(({ Icon, title, desc, value, href, external, text }) => (
+            <li key={title}>
+              <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                <Icon size={26} />
+                <span className="contact-channel-text">
+                  <strong>{title}</strong>
+                  <span>{desc}</span>
+                </span>
+                <span className="contact-channel-value" dir={text ? undefined : "ltr"}>{value}</span>
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
 
-        <div className="landing-section-header" style={{ marginBottom: "1.5rem" }}>
+        <div className="landing-section-header">
           <h2 className="landing-section-title">{c.socialTitle}</h2>
         </div>
-        <ul className="landing-route-links" style={{ maxWidth: 760 }}>
+        <ul className="landing-route-links">
           {socials.map((s) => (
             <li key={s.href}>
               <a href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a>
@@ -239,8 +246,8 @@ export default async function ContactPage({ params }) {
           <h2>{c.bookTitle}</h2>
           <p>{c.bookText}</p>
           <div className="landing-hero-actions">
-            <Link href={getLocalizedHref("/tours", lang)} className="landing-btn-primary" prefetch={false}>🏔️ {c.tours}</Link>
-            <Link href={getLocalizedHref("/transfers", lang)} className="landing-btn-secondary" prefetch={false}>🚐 {c.transfers}</Link>
+            <Link href={getLocalizedHref("/tours", lang)} className="landing-btn-primary" prefetch={false}>{c.tours}</Link>
+            <Link href={getLocalizedHref("/transfers", lang)} className="landing-btn-secondary" prefetch={false}>{c.transfers}</Link>
           </div>
         </div>
       </section>

@@ -7,11 +7,13 @@ import TourPrice from "../components/TourPrice";
 import TourGrid from "../components/site/TourGrid";
 import HotOffers from "../components/site/HotOffers";
 import RouteLinks from "../components/transfers/RouteLinks";
+import Blade from "../components/site/Blade";
 import ReviewsSection, { visibleReviews } from "../components/site/ReviewsSection";
 import TripPlannerForm from "../components/homepage/TripPlannerForm";
 import HeroSearch from "../components/homepage/HeroSearch";
 import GeorgiaMap from "../components/homepage/GeorgiaMap";
 import HeroSlides from "../components/homepage/HeroSlides";
+import HashScroll from "../components/homepage/HashScroll";
 import { getCachedPlaces, getCachedReviews, getCachedTours } from "../lib/server/cachedData";
 import { compareRecommended, formatTourDate, isLowSeats, toTourViews } from "../lib/tourView";
 import { tourPath, placePath } from "../lib/slugs";
@@ -235,6 +237,7 @@ export default async function HomePage({ params }) {
       <Navbar active="home" />
 
       <main>
+        <HashScroll />
         {/* 1. Hero: the logo's blade as a blue panel, the photo untouched beside it */}
         <section className="gt-hero" aria-labelledby="hero-title">
           <div className="gt-hero-stage">
@@ -246,14 +249,8 @@ export default async function HomePage({ params }) {
               goLabel={t("homepage.heroSlideGo")}
             />
             {/* Drawn twice: a side edge for wide screens, a lower edge for phones. */}
-            <svg className="gt-hero-blade gt-hero-blade--side" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <path className="gt-blade-aqua" d="M0 0H72C57 27 51 62 54.5 100H0Z" />
-              <path className="gt-blade-blue" d="M0 0H72C54.500 26 48 61 51 100H0Z" />
-            </svg>
-            <svg className="gt-hero-blade gt-hero-blade--under" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <path className="gt-blade-aqua" d="M0 100V76C38 84 74 58 100 0V100Z" />
-              <path className="gt-blade-blue" d="M0 100V84C40 92 76 68 100 0V100Z" />
-            </svg>
+            <Blade edge="side" />
+            <Blade edge="under" />
           </div>
 
           <div className="gt-container gt-hero-inner">
@@ -359,6 +356,7 @@ export default async function HomePage({ params }) {
               t={t}
               reveal
               lead
+              swipe
               help={multiDayTours.length ? null : helpCard(dayTours.length)}
             />
           </div>
@@ -573,7 +571,7 @@ export default async function HomePage({ params }) {
         </section>
 
         {/* 8. Reviews — only when real reviews exist */}
-        <ReviewsSection reviews={reviews} t={t} />
+        <ReviewsSection reviews={reviews} t={t} tone="mist" />
 
         {/* 9. FAQ */}
         <section className="gt-section gt-section--white" id="faq" aria-labelledby="faq-title">
@@ -606,11 +604,10 @@ export default async function HomePage({ params }) {
 
         {/* 10. Final CTA */}
         <section className="gt-final" aria-labelledby="final-title">
-          <Image src="/mestia.webp" alt="" fill sizes="100vw" className="gt-final-img" />
-          <svg className="gt-final-blade" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <path className="gt-blade-aqua" d="M0 100V52C34 62 72 44 100 0V100Z" />
-            <path className="gt-blade-blue" d="M0 100V58C36 68 74 50 100 0V100Z" />
-          </svg>
+          <div className="gt-final-stage">
+            <Image src="/mestia.webp" alt="" fill sizes="100vw" />
+            <Blade edge="under" />
+          </div>
           <div className="gt-container gt-final-copy">
             <h2 id="final-title" className="gt-h2">{t("homepage.finalTitle")}</h2>
             <p>{t("homepage.finalText")}</p>

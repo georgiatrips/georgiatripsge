@@ -5,24 +5,41 @@ import Image from "next/image";
 import Link from "next/link";
 import Navbar from "../Navbar";
 import Footer from "../Footer";
+import PageHero from "../PageHero";
+import { ClockIcon, WhatsAppIcon } from "../Icons";
+import { interpolate } from "../../lib/i18n/translateCore";
+import { whatsappHref } from "../../lib/shared";
 import { formatRegionName } from "../../lib/placesMeta";
 import { useLanguage } from "../../lib/i18n/LanguageContext";
-import { asLocalizedText } from "../../lib/toursShared";
+import { asLocalizedText, translateDuration } from "../../lib/toursShared";
 import { getLocalizedHref } from "../../lib/siteConfig";
 import { placePath, tourPath } from "../../lib/slugs";
 import "../../[locale]/places/places.css";
 
 function SmallPlaceCard({ place, lang }) {
+  const title = asLocalizedText(place.title, lang);
   return (
-    <Link href={getLocalizedHref(placePath(place), lang)} className="place-mini-card" prefetch={false}>
-      <div className="place-mini-media">
-        <Image src={place.img} alt={asLocalizedText(place.title, lang)} fill sizes="180px" style={{ objectFit: "cover" }} />
+    <Link href={getLocalizedHref(placePath(place), lang)} className="place-card" prefetch={false}>
+      <div className="place-card-media">
+        <Image src={place.img} alt={title} fill sizes="(max-width: 680px) 78vw, 33vw" style={{ objectFit: "cover" }} />
       </div>
-      <div>
-        <span>{formatRegionName(asLocalizedText(place.region, lang), lang)}</span>
-        <h3>{asLocalizedText(place.title, lang)}</h3>
-      </div>
+      <h3>{title}</h3>
+      <span className="place-card-region">{formatRegionName(asLocalizedText(place.region, lang), lang)}</span>
     </Link>
+  );
+}
+
+function RelatedSection({ title, link = null, tone = "white", children }) {
+  return (
+    <section className={`gt-section gt-section--${tone}`}>
+      <div className="gt-container">
+        <div className="gt-section-head gt-section-head--split">
+          <h2 className="gt-h2">{title}</h2>
+          {link}
+        </div>
+        <div className="place-related-grid">{children}</div>
+      </div>
+    </section>
   );
 }
 
@@ -59,128 +76,94 @@ export default function PlaceDetailClient({ initialPlace = null, initialAllPlace
     );
   }
 
+  // The admin's gallery sometimes holds the same photo twice.
+  const gallery = [...new Set(place.gallery || [])];
+  const title = asLocalizedText(place.title, lang);
+  const region = formatRegionName(asLocalizedText(place.region, lang), lang);
+
   return (
     <div className="places-page">
       <Navbar active="places" />
       <main>
-        <section className="place-detail-hero">
-          <Image src={place.img} alt={asLocalizedText(place.title, lang)} fill priority sizes="100vw" style={{ objectFit: "cover" }} />
-          <div className="place-detail-overlay" />
-          <div className="container place-detail-hero-content">
-            <Link href={getLocalizedHref("/places", lang)} className="place-back-link">{t("placeDetail.backAll")}</Link>
-            <span className="places-kicker">{formatRegionName(asLocalizedText(place.region, lang), lang)}</span>
-            <h1>{asLocalizedText(place.title, lang)}</h1>
+        <PageHero title={title} subtitle={region} image={place.img} alt={title}>
+          <div className="place-hero-actions">
+            {toursHere.length > 0 ? (
+              <a href="#tours-here" className="gt-btn gt-btn--cta gt-btn--lg">{t("placeDetail.toursHereTitle")}</a>
+            ) : (
+              <Link href={getLocalizedHref("/#plan", lang)} className="gt-btn gt-btn--cta gt-btn--lg" prefetch={false}>{t("homepage.finalPlan")}</Link>
+            )}
           </div>
-        </section>
+        </PageHero>
 
         <section className="place-detail-body">
-          <div className="container place-detail-layout">
+          <div className="gt-container place-detail-layout">
             <article className="place-detail-main">
-              <div className="place-detail-copy">
-                <span className="places-kicker">{t("placeDetail.aboutTitle")}</span>
-                <h2>{t("placeDetail.aboutSubtitle")}</h2>
-                <p style={{ whiteSpace: "pre-line", lineHeight: 1.75 }}>
-                  {asLocalizedText(place.desc, lang)}
-                </p>
-              </div>
-              {place.gallery?.length > 0 && (
-                <div className="place-gallery">
-                  {place.gallery.map((image, index) => (
-                    <Image
-                      key={`${image}-${index}`}
-                      src={image}
-                      alt={`${asLocalizedText(place.title, lang)} ${index + 1}`}
-                      width={900}
-                      height={600}
-                      sizes={place.gallery.length === 1 ? "(max-width: 1100px) 100vw, 880px" : "(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 440px"}
-                    />
-                  ))}
-                </div>
-              )}
+              <Link href={getLocalizedHref("/places", lang)} className="gt-link place-back-link" prefetch={false}>{t("placeDetail.backAll")}</Link>
+              <h2 className="gt-h2">{t("placeDetail.aboutTitle")}</h2>
+              <p className="place-detail-copy">{asLocalizedText(place.desc, lang)}</p>
             </article>
+            {/* The way from "what is this place" to "take me there". */}
             <aside className="place-detail-aside">
-              <div className="place-fact">
-                <span>{t("placeDetail.regionLabel")}</span>
-                <strong>{formatRegionName(asLocalizedText(place.region, lang), lang)}</strong>
-              </div>
-              <div className="place-fact">
-                <span>{t("placeDetail.statusLabel")}</span>
-                <strong>{place.isPopular ? t("placeDetail.popularPlace") : t("placeDetail.discoverPlace")}</strong>
-              </div>
-              <Link href={getLocalizedHref("/places", lang)} className="place-aside-action">{t("placeDetail.viewMore")}</Link>
+              <h2>{t("homepage.finalPlan")}</h2>
+              <p>{t("homepage.finalText")}</p>
+              <Link href={getLocalizedHref("/#plan", lang)} className="gt-btn gt-btn--blue gt-btn--block" prefetch={false}>{t("homepage.finalPlan")}</Link>
+              <a href={whatsappHref(interpolate(t("homepage.destWa"), { place: title }))} target="_blank" rel="noopener noreferrer" className="gt-btn gt-btn--wa gt-btn--block">
+                <WhatsAppIcon size={18} />
+                {t("site.chatWhatsapp")}
+              </a>
             </aside>
           </div>
-        </section>
-
-        {toursHere.length > 0 && (
-          <section className="place-related">
-            <div className="container">
-              <div className="place-related-head">
-                <div>
-                  <span className="places-kicker">{t("placeDetail.toursHereKicker")}</span>
-                  <h2>{t("placeDetail.toursHereTitle")}</h2>
-                </div>
-                <Link href={getLocalizedHref("/tours", lang)}>{t("placeDetail.viewAll")}</Link>
-              </div>
-              <div className="place-mini-grid">
-                {toursHere.map((tour) => (
-                  <Link
-                    key={tour.id}
-                    href={getLocalizedHref(tourPath(tour), lang)}
-                    className="place-mini-card"
-                    prefetch={false}
-                  >
-                    <div className="place-mini-media">
-                      <Image
-                        src={tour.img || "/hero.webp"}
-                        alt={asLocalizedText(tour.title, lang)}
-                        fill
-                        sizes="180px"
-                        style={{ objectFit: "cover" }}
-                      />
-                    </div>
-                    <div>
-                      <span>{asLocalizedText(tour.duration, lang)}</span>
-                      <h3>{asLocalizedText(tour.title, lang)}</h3>
-                    </div>
-                  </Link>
+          {gallery.length > 0 && (
+            <div className="gt-container">
+              <div className="place-gallery">
+                {gallery.map((image, index) => (
+                  <Image
+                    key={`${image}-${index}`}
+                    src={image}
+                    alt={`${title} ${index + 1}`}
+                    width={900}
+                    height={600}
+                    sizes={gallery.length === 1 ? "(max-width: 1320px) 100vw, 1256px" : "(max-width: 640px) 100vw, 50vw"}
+                  />
                 ))}
               </div>
             </div>
-          </section>
+          )}
+        </section>
+
+        {toursHere.length > 0 && (
+          <div id="tours-here" className="place-anchor">
+            <RelatedSection
+              tone="mist"
+              title={t("placeDetail.toursHereTitle")}
+              link={<Link href={getLocalizedHref("/tours", lang)} className="gt-link" prefetch={false}>{t("placeDetail.viewAll")}</Link>}
+            >
+              {toursHere.map((tour) => (
+                <Link key={tour.id} href={getLocalizedHref(tourPath(tour), lang)} className="place-card place-card--tour" prefetch={false}>
+                  <div className="place-card-media">
+                    <Image src={tour.img || "/hero.webp"} alt={asLocalizedText(tour.title, lang)} fill sizes="(max-width: 680px) 78vw, 33vw" style={{ objectFit: "cover" }} />
+                  </div>
+                  <h3>{asLocalizedText(tour.title, lang)}</h3>
+                  <span className="place-card-region"><ClockIcon size={16} />{translateDuration(tour.duration, lang)}</span>
+                </Link>
+              ))}
+            </RelatedSection>
+          </div>
         )}
 
         {similar.length > 0 && (
-          <section className="place-related">
-            <div className="container">
-              <div className="place-related-head">
-                <div>
-                  <span className="places-kicker">{t("placeDetail.sameRegionKicker")}</span>
-                  <h2>{t("placeDetail.similarTitle")}</h2>
-                </div>
-                <Link href={getLocalizedHref(`/places?region=${encodeURIComponent(place.region)}`, lang)}>{t("placeDetail.viewAll")}</Link>
-              </div>
-              <div className="place-mini-grid">
-                {similar.map((item) => <SmallPlaceCard key={item.id} place={item} lang={lang} />)}
-              </div>
-            </div>
-          </section>
+          <RelatedSection
+            title={t("placeDetail.similarTitle")}
+            link={<Link href={getLocalizedHref(`/places?region=${encodeURIComponent(place.region)}`, lang)} className="gt-link" prefetch={false}>{t("placeDetail.viewAll")}</Link>}
+          >
+            {similar.map((item) => <SmallPlaceCard key={item.id} place={item} lang={lang} />)}
+          </RelatedSection>
         )}
 
         {popular.length > 0 && (
-          <section className="place-related place-related-muted">
-            <div className="container">
-              <div className="place-related-head">
-                <div>
-                  <span className="places-kicker">{t("placeDetail.featuredKicker")}</span>
-                  <h2>{t("placeDetail.mostPopularTitle")}</h2>
-                </div>
-              </div>
-              <div className="place-mini-grid">
-                {popular.map((item) => <SmallPlaceCard key={item.id} place={item} lang={lang} />)}
-              </div>
-            </div>
-          </section>
+          <RelatedSection tone="mist" title={t("placeDetail.mostPopularTitle")}>
+            {popular.map((item) => <SmallPlaceCard key={item.id} place={item} lang={lang} />)}
+          </RelatedSection>
         )}
       </main>
       <Footer />

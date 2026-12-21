@@ -13,8 +13,9 @@ import "../../styles/tour-card.css";
 // The column count comes from container queries in tour-card.css (1, 2 or 3
 // columns by available width); data-rem2 / data-rem3 tell the CSS what is left
 // in the last row for two and three columns.
+// `swipe` turns the grid into a sideways strip on phones (homepage).
 // `lead` gives the first tour two cells, as the opening photo of the section.
-export default function TourGrid({ items = [], lang, t, help = null, reveal = false, lead = false }) {
+export default function TourGrid({ items = [], lang, t, help = null, reveal = false, lead = false, swipe = false }) {
   const hasLead = lead && items.length > 2;
   const count = items.length;
   const cells = count + (hasLead ? 1 : 0);
@@ -27,6 +28,7 @@ export default function TourGrid({ items = [], lang, t, help = null, reveal = fa
         data-rem2={cells % 2}
         data-rem3={cells % 3}
         data-lead={hasLead ? "" : undefined}
+        data-swipe={swipe && count > 1 ? "" : undefined}
         data-reveal-group={reveal ? "" : undefined}
       >
         {items.map(({ tour, eager = false, dateMatch = null }, index) => (

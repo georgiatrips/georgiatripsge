@@ -225,7 +225,7 @@ export default function ToursCatalogClient({ initialTours = [] }) {
     <>
       <Navbar active="tours" />
       <main>
-        <PageHero compact kicker={t("toursPage.kicker")} title={t("toursPage.title")} subtitle={t("toursPage.subtitle")} image="/gudauri.webp" />
+        <PageHero compact title={t("toursPage.title")} subtitle={t("toursPage.subtitle")} image="/gudauri.webp" />
 
         <section className="gt-catalog" aria-labelledby="catalog-results">
           <div className="gt-container">

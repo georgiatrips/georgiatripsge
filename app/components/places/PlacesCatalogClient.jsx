@@ -12,6 +12,7 @@ import { asLocalizedText, matchesMultiLang } from "../../lib/toursShared";
 import { getLocalizedHref } from "../../lib/siteConfig";
 import { placePath } from "../../lib/slugs";
 import { SearchIcon } from "../Icons";
+import "../../[locale]/tours/tours.css";
 
 function PlaceCard({ place, lang }) {
   return (
@@ -24,13 +25,9 @@ function PlaceCard({ place, lang }) {
           sizes="(max-width: 560px) 100vw, (max-width: 1020px) 50vw, 25vw"
           style={{ objectFit: "cover" }}
         />
-        <span className="place-card-region">
-          {formatRegionName(asLocalizedText(place.region, lang), lang)}
-        </span>
-      </div>
-      <div className="place-card-title">
-        <h3>{asLocalizedText(place.title, lang)}</h3>
-      </div>
+        </div>
+      <h3>{asLocalizedText(place.title, lang)}</h3>
+      <span className="place-card-region">{formatRegionName(asLocalizedText(place.region, lang), lang)}</span>
     </Link>
   );
 }
@@ -76,7 +73,7 @@ export default function PlacesCatalogClient({ initialPlaces = [] }) {
       <Navbar active="places" />
       <main>
         <PageHero
-          kicker={t("placesPage.kicker")}
+          compact
           title={t("placesPage.title")}
           subtitle={t("placesPage.subtitle")}
           image="/tbilisi.webp"
@@ -84,7 +81,7 @@ export default function PlacesCatalogClient({ initialPlaces = [] }) {
         />
 
         <section className="places-catalog-section">
-          <div className="container">
+          <div className="gt-container">
             <div className="places-filter-bar" aria-label={t("placesPage.title")}>
               <div className="places-filter-tabs">
                 {filterTabs.map((item) => (
@@ -92,6 +89,7 @@ export default function PlacesCatalogClient({ initialPlaces = [] }) {
                     key={item.value}
                     type="button"
                     className={filter === item.value ? "is-active" : ""}
+                    aria-pressed={filter === item.value}
                     onClick={() => {
                       setFilter(item.value);
                       setPage(1);
@@ -143,18 +141,18 @@ export default function PlacesCatalogClient({ initialPlaces = [] }) {
                   ))}
                 </div>
                 {totalPages > 1 && (
-                <div className="catalog-pagination" aria-label={t("placesPage.title")}>
+                <nav className="gt-pagination" aria-label={t("placesPage.title")}>
                   {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
                     <button
                       key={number}
                       type="button"
-                      className={page === number ? "is-active" : ""}
+                      aria-current={page === number ? "page" : undefined}
                       onClick={() => setPage(number)}
                     >
                       {number}
                     </button>
                   ))}
-                </div>
+                </nav>
                 )}
               </>
             )}

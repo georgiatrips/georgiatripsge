@@ -36,11 +36,11 @@ export default function TourDetailRouteMap({ tour, openLightbox }) {
     });
 
   return (
-    <article className="tdp-card-block tdp-route" id="route" aria-labelledby="tdp-route-title">
-      <div className="tdp-card-header">
+    <article className="tp-block tdp-route" id="route" aria-labelledby="tdp-route-title">
+      <div className="tp-head">
         <div>
           <h2 id="tdp-route-title">{t("tourDetail.routeTitle")}</h2>
-          <p className="subtitle">{interpolate(t("tourDetail.routeLead"), { count: stops.length })}</p>
+          <p className="tp-sub">{interpolate(t("tourDetail.routeLead"), { count: stops.length })}</p>
         </div>
       </div>
 

@@ -295,7 +295,7 @@ html[lang="ar"] {
 @media (max-width: 520px) {
   .gt-btn { white-space: normal; padding-block: 0.55rem; }
 }
-.gt-btn--sm { min-height: 40px; padding: 0 0.95rem; font-size: 0.9rem; border-radius: 9px; }
+.gt-btn--sm { min-height: 40px; padding: 0 0.95rem; font-size: 0.9rem; }
 .gt-btn--block { width: 100%; }
 
 .gt-link {
@@ -325,12 +325,13 @@ html[dir="rtl"] .gt-link:hover svg { transform: translateX(-3px); }
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.3;
-  background: var(--gt-stone);
+  background: var(--gt-chip-bg, var(--gt-stone));
   color: var(--gt-ink-2);
   white-space: nowrap;
 }
 
 .gt-chip svg { flex: none; }
+.gt-section--mist { --gt-chip-bg: #fff; }
 .gt-chip--light { background: rgba(255, 255, 255, 0.94); color: var(--gt-ink); }
 .gt-chip--teal { background: var(--gt-teal-soft); color: var(--gt-teal-700); }
 .gt-chip--gold { background: var(--gt-gold-soft); color: var(--gt-gold-ink); }
@@ -381,6 +382,18 @@ html[dir="rtl"] .gt-link:hover svg { transform: translateX(-3px); }
 .gt-icon-badge--sm { inline-size: 38px; block-size: 38px; border-radius: 10px; }
 .gt-icon-badge--gold { background: var(--gt-gold-soft); color: var(--gt-gold-ink); }
 .gt-section--navy .gt-icon-badge { background: rgba(255, 174, 20, 0.14); color: var(--gt-gold); }
+
+/* The logo's blades between a colour panel and a photo (Blade.jsx). */
+.gt-blade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gt-blade-blue { fill: var(--gt-primary); }
+.gt-blade-aqua { fill: var(--gt-aqua); }
+.gt-blade--under { display: none; }
+html[dir="rtl"] .gt-blade { transform: scaleX(-1); }
+
+@media (max-width: 900px) {
+  .gt-blade--side { display: none; }
+  .gt-blade--under { display: block; inset: auto 0 -1px; height: 38%; }
+}
 
 /* ---------- Grids ---------- */
 

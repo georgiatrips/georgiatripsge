@@ -17,6 +17,24 @@
   .gt-tour-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Homepage strip: phones swipe sideways instead of scrolling past every card. */
+@media (max-width: 640px) {
+  .gt-tour-grid[data-swipe] {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 84%;
+    gap: 1rem;
+    margin-inline: calc(var(--gt-gutter) * -1);
+    padding-inline: var(--gt-gutter);
+    overflow-x: auto;
+    scroll-padding-inline: var(--gt-gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .gt-tour-grid[data-swipe]::-webkit-scrollbar { display: none; }
+  .gt-tour-grid[data-swipe] > * { scroll-snap-align: start; }
+}
+
 @container gt-tours (min-width: 60rem) {
   .gt-tour-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -175,7 +193,7 @@ html[dir="rtl"] .gt-tour-card-region { padding: 0.5rem 0.1rem 0.4rem 0.9rem; }
   overflow: hidden;
   container: gt-help / inline-size;
   border-radius: var(--gt-radius-lg);
-  border-end-end-radius: var(--gt-sweep-lg);
+  border-end-end-radius: var(--gt-sweep);
   background: var(--gt-primary);
   color: #fff;
 }
@@ -274,6 +292,8 @@ html[dir="rtl"] .gt-tour-card-region { padding: 0.5rem 0.1rem 0.4rem 0.9rem; }
   }
 
   .gt-hot-cell .gt-tour-card-body {
+    flex: 1 1 0;
+    min-width: 0;
     justify-content: center;
     gap: 0.95rem;
     padding: 0.5rem 0 0.5rem clamp(1.5rem, 5cqi, 4rem);

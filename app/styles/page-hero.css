@@ -1,45 +1,31 @@
 /* ==========================================================================
-   Inner-page hero (tours, places, transfers, hotels, articles).
-   A static, scrimmed photo with the page title as the LCP element — no
-   scroll-linked parallax. Content aligns with .gt-container below it.
+   Inner-page hero (PageHero.js) and the landing pages' hero photo.
+   Blue panel, clean photo, the logo's blade between them (Blade.jsx).
    ========================================================================== */
 
 .page-hero {
   position: relative;
   isolation: isolate;
   display: flex;
-  align-items: flex-end;
-  min-height: clamp(360px, 52vh, 480px);
-  padding-block: calc(var(--gt-header-h) + 2.5rem) clamp(2.5rem, 5vw, 3.5rem);
-  overflow: hidden;
-  background: var(--gt-stone);
+  align-items: center;
+  min-height: clamp(400px, 56vh, 540px);
+  padding-block: calc(var(--gt-header-h) + 2rem) 2rem;
+  background: var(--gt-primary);
   color: #fff;
 }
 
-.page-hero--compact {
-  min-height: clamp(300px, 40vh, 380px);
-  padding-block-end: clamp(4rem, 6vw, 5rem);
-}
+.page-hero--compact { min-height: calc(var(--gt-header-h) + clamp(230px, 32vh, 300px)); }
 
-.page-hero-bg { position: absolute; inset: 0; z-index: -2; }
-.page-hero-bg img { object-fit: cover; }
-
-.page-hero-scrim {
+.page-hero-stage {
   position: absolute;
-  inset: 0;
+  inset: var(--gt-header-h) 0 0;
   z-index: -1;
-  background:
-    linear-gradient(90deg, rgba(6, 44, 82, 0.72) 0%, rgba(6, 44, 82, 0.42) 50%, rgba(6, 44, 82, 0.18) 100%),
-    linear-gradient(0deg, rgba(6, 44, 82, 0.58) 0%, rgba(4, 30, 58, 0) 60%),
-    linear-gradient(180deg, rgba(6, 44, 82, 0.4) 0%, rgba(4, 30, 58, 0) 30%);
+  overflow: hidden;
+  background: var(--gt-primary);
 }
 
-html[dir="rtl"] .page-hero-scrim {
-  background:
-    linear-gradient(270deg, rgba(6, 44, 82, 0.72) 0%, rgba(6, 44, 82, 0.42) 50%, rgba(6, 44, 82, 0.18) 100%),
-    linear-gradient(0deg, rgba(6, 44, 82, 0.58) 0%, rgba(4, 30, 58, 0) 60%),
-    linear-gradient(180deg, rgba(6, 44, 82, 0.4) 0%, rgba(4, 30, 58, 0) 30%);
-}
+/* The photo starts under the blade, so its subject is never covered. */
+.page-hero-stage img { inset-inline: auto 0 !important; width: 56% !important; object-fit: cover; }
 
 .page-hero-inner {
   width: 100%;
@@ -48,62 +34,56 @@ html[dir="rtl"] .page-hero-scrim {
   padding-inline: var(--gt-gutter);
 }
 
-.page-hero-content { max-width: 46rem; }
-
-.page-hero-kicker {
-  margin: 0 0 0.75rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gt-gold);
-}
-
-:lang(ka) .page-hero-kicker,
-:lang(ar) .page-hero-kicker { letter-spacing: 0.02em; }
+.page-hero-content { width: 47%; }
 
 .page-hero-title {
   margin: 0;
   font-family: var(--gt-font-display);
-  font-size: clamp(2rem, 4.4vw, 3.4rem);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.015em;
+  font-size: clamp(2.1rem, 4.4vw, 4rem);
+  font-weight: 850;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
   text-wrap: balance;
-  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.3);
+  overflow-wrap: break-word;
 }
 
 :lang(ka) .page-hero-title,
-:lang(ru) .page-hero-title { font-size: clamp(1.75rem, 3.8vw, 2.9rem); line-height: 1.15; letter-spacing: 0; }
+:lang(ru) .page-hero-title { font-size: clamp(1.8rem, 3.3vw, 3rem); line-height: 1.14; letter-spacing: -0.015em; }
 :lang(ar) .page-hero-title { line-height: 1.3; letter-spacing: 0; }
-.page-hero--compact .page-hero-title { font-size: clamp(1.8rem, 3.6vw, 2.8rem); }
 
 .page-hero-sub {
-  max-width: 40rem;
-  margin: 0.8rem 0 0;
-  font-size: clamp(0.98rem, 1.3vw, 1.12rem);
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.88);
+  max-width: 34rem;
+  margin: 0.9rem 0 0;
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  line-height: 1.55;
+  color: #fff;
 }
 
 /* Search field passed as children (hotels page) */
 .page-hero-content .hm-search {
-  min-width: 340px;
+  max-width: 30rem;
   margin-block-start: 1.5rem;
-  background: rgba(6, 44, 82, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  color: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  border: 0;
+  border-radius: var(--gt-radius-sm);
+  background: #fff;
+  color: var(--gt-muted);
+  box-shadow: none;
 }
 
-.page-hero-content .hm-search input { color: #fff; }
-.page-hero-content .hm-search input::placeholder { color: rgba(255, 255, 255, 0.68); }
-.page-hero-content .hm-search:focus-within { border-color: var(--gt-teal); box-shadow: 0 0 0 3px rgba(28, 156, 180, 0.25), 0 8px 30px rgba(0, 0, 0, 0.2); }
+.page-hero-content .hm-search input { color: var(--gt-ink); }
+.page-hero-content .hm-search input::placeholder { color: var(--gt-muted); }
+.page-hero-content .hm-search:focus-within { box-shadow: 0 0 0 3px var(--gt-aqua-light); }
 
-@media (max-width: 640px) {
-  .page-hero { min-height: 300px; padding-block-start: calc(var(--gt-header-h) + 1.75rem); }
-  .page-hero--compact { min-height: 270px; }
-  .page-hero-content .hm-search { min-width: 100%; width: 100%; }
+@media (max-width: 900px) {
+  .page-hero,
+  .page-hero--compact { display: block; min-height: 0; padding-block: var(--gt-header-h) 1.75rem; }
+  .page-hero-stage { position: relative; inset: auto; z-index: 0; height: clamp(190px, 46vw, 340px); }
+  .page-hero--compact .page-hero-stage { height: clamp(140px, 36vw, 280px); }
+  /* A few pixels short of the blade, so no photo line shows under it. */
+  .page-hero-stage img { width: 100% !important; height: calc(100% - 3px) !important; }
+  .page-hero-content { width: auto; padding-block-start: 0.6rem; }
+  .page-hero-sub { margin-block-start: 0.6rem; }
 }
+
+/* 404 (NotFoundContent.jsx) */
+.gt-404-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block-start: 1.75rem; }

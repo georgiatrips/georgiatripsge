@@ -9,7 +9,7 @@ import PageHero from "../PageHero";
 import DatePicker from "../DatePicker";
 import PlaceSearchField, { usePlaceField } from "./PlaceSearchField";
 import { WA_LINK, WhatsAppIcon } from "../../lib/shared";
-import { CalendarIcon, CarIcon, CheckIcon, ClockIcon, LuggageIcon, PlaneIcon, RouteIcon, ShieldCheckIcon, UsersIcon, WalletIcon } from "../Icons";
+import { CalendarIcon, CarIcon, CheckIcon, ClockIcon, LuggageIcon, RouteIcon, UsersIcon } from "../Icons";
 import { useLanguage } from "../../lib/i18n/LanguageContext";
 import { useCurrency } from "../../lib/currency/CurrencyContext";
 import { isValidPhone } from "../../lib/bookingModel";
@@ -210,19 +210,18 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
   };
 
   const perks = [
-    { icon: <PlaneIcon size={22} strokeWidth={1.8} />, title: t("transfersPage.p1Title") || "აეროპორტის დახვედრა", desc: t("transfersPage.p1Desc") || "მძღოლი დაგხვდებათ ჩამოსვლის დარბაზში სახელიანი აბრით." },
-    { icon: <ClockIcon size={22} strokeWidth={1.8} />, title: t("transfersPage.p2Title") || "ფრენის მონიტორინგი", desc: t("transfersPage.p2Desc") || "თვალს ვადევნებთ თქვენს ფრენას. დაგვიანებაზე ლოდინი უფასოა." },
-    { icon: <WalletIcon size={22} strokeWidth={1.8} />, title: t("transfersPage.p3Title") || "ფიქსირებული ტარიფები", desc: t("transfersPage.p3Desc") || "ფასი ფიქსირებულია და არ იცვლება საცობების ან ამინდის გამო." },
-    { icon: <ShieldCheckIcon size={22} strokeWidth={1.8} />, title: t("transfersPage.p4Title") || "24/7 მხარდაჭერა", desc: t("transfersPage.p4Desc") || "მყისიერი კომუნიკაცია და დახმარება WhatsApp-ის საშუალებით." },
+    { title: t("transfersPage.p1Title") || "აეროპორტის დახვედრა", desc: t("transfersPage.p1Desc") || "მძღოლი დაგხვდებათ ჩამოსვლის დარბაზში სახელიანი აბრით." },
+    { title: t("transfersPage.p2Title") || "ფრენის მონიტორინგი", desc: t("transfersPage.p2Desc") || "თვალს ვადევნებთ თქვენს ფრენას. დაგვიანებაზე ლოდინი უფასოა." },
+    { title: t("transfersPage.p3Title") || "ფიქსირებული ტარიფები", desc: t("transfersPage.p3Desc") || "ფასი ფიქსირებულია და არ იცვლება საცობების ან ამინდის გამო." },
+    { title: t("transfersPage.p4Title") || "24/7 მხარდაჭერა", desc: t("transfersPage.p4Desc") || "მყისიერი კომუნიკაცია და დახმარება WhatsApp-ის საშუალებით." },
   ];
 
   const TRANSFER_TRUST_LABELS = {
     ka: {
       cancellation: "უფასო გაუქმება 24 სთ-ით ადრე",
       payOnArrival: "გადახდა ადგილზე — წინასწარი გადახდის გარეშე",
-      instantWa: "მყისიერი დასტური WhatsApp-ით",
-      guaranteed: "გარანტირებული ტრანსფერი & პირადი მძღოლი",
-      aiBadge: "AI ჭკვიანი ტრანსფერის კალკულატორი",
+      confirmed: "გიდასტურებთ WhatsApp-ით ან ტელეფონით",
+      privateCar: "ცალკე ავტომობილი პირადი მძღოლით",
       calcTitle: "გამოთვალეთ მარშრუტი და ზუსტი ფასი",
       calcSub: "აირჩიეთ აყვანისა და ჩასვლის ადგილი. მანძილი, დრო და ფასი დაითვლება ავტომატურად.",
       airportsTab: "აეროპორტები",
@@ -265,9 +264,8 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
     en: {
       cancellation: "Free cancellation up to 24h before",
       payOnArrival: "Pay on arrival — no prepayment needed",
-      instantWa: "Instant WhatsApp confirmation",
-      guaranteed: "Guaranteed transfer & private driver",
-      aiBadge: "AI Smart Transfer Calculator",
+      confirmed: "We confirm by WhatsApp or phone",
+      privateCar: "Private car with your own driver",
       calcTitle: "Estimate Route, Distance & Instant Price",
       calcSub: "Select pickup and dropoff locations. Distance, time and price are calculated automatically.",
       airportsTab: "Airports",
@@ -310,9 +308,8 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
     ru: {
       cancellation: "Бесплатная отмена за 24ч",
       payOnArrival: "Оплата на месте — без предоплаты",
-      instantWa: "Мгновенное подтверждение в WhatsApp",
-      guaranteed: "Гарантированный трансфер и личный водитель",
-      aiBadge: "Умный калькулятор трансферов AI",
+      confirmed: "Подтверждаем в WhatsApp или по телефону",
+      privateCar: "Отдельный автомобиль с личным водителем",
       calcTitle: "Рассчитайте маршрут, километраж и цену",
       calcSub: "Выберите место подачи и пункт назначения. Расстояние, время и стоимость рассчитаются мгновенно.",
       airportsTab: "Аэропорты",
@@ -355,9 +352,8 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
     tr: {
       cancellation: "24 saat öncesine kadar ücretsiz iptal",
       payOnArrival: "Varışta ödeme — ön ödeme gerekmez",
-      instantWa: "WhatsApp ile anında onay",
-      guaranteed: "Garantili transfer ve özel sürücü",
-      aiBadge: "Akıllı Transfer Hesaplayıcı",
+      confirmed: "WhatsApp veya telefonla onaylıyoruz",
+      privateCar: "Size özel araç ve sürücü",
       calcTitle: "Mesafe, Süre ve Fiyatı Anında Hesaplayın",
       calcSub: "Alış ve varış noktanızı seçin. Kilometre, süre ve ücret otomatik hesaplanır.",
       airportsTab: "Havalimanları",
@@ -400,9 +396,8 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
     ar: {
       cancellation: "إلغاء مجاني حتى 24 ساعة قبل الموعد",
       payOnArrival: "الدفع عند الوصول — بدون دفع مسبق",
-      instantWa: "تأكيد فوري عبر واتساب",
-      guaranteed: "توصيلة مضمونة وسائق خاص",
-      aiBadge: "حاسبة التوصيل الذكية",
+      confirmed: "نؤكد الحجز عبر واتساب أو الهاتف",
+      privateCar: "سيارة خاصة مع سائق",
       calcTitle: "احسب المسافة والوقت والسعر فوراً",
       calcSub: "اختر نقطة الانطلاق والوجهة لحساب المسافة والوقت والتكلفة تلقائياً.",
       airportsTab: "المطارات",
@@ -629,18 +624,16 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
 
       {/* HERO SECTION */}
       <PageHero
-        kicker={t("transfersPage.heroKicker") || "პრემიუმ ავტოპარკი და 24/7 ტრანსფერები"}
         title={t("transfersPage.heroTitle") || "კომფორტული და უსაფრთხო მგზავრობა საქართველოში"}
         subtitle={t("transfersPage.heroSubtitle") || "აეროპორტის დახვედრა სახელიანი აბრით, საქალაქთაშორისო ტრანსფერები და პირადი ავტომობილები გამოცდილ მძღოლებთან ერთად."}
         image="/hero.webp"
         alt={t("transfersPage.heroTitle")}
       />
 
-      {/* SECTION 1: SMART AI ROUTE & PRICE CALCULATOR */}
+      {/* Route, vehicle and price */}
       <section className="section tf-calculator-section" id="transfer-calculator">
-        <div className="container" style={{ maxWidth: "1200px" }}>
+        <div className="gt-container">
           <header className="tf-calc-head">
-            <span className="tf-ai-badge">{ui.aiBadge}</span>
             <h2 className="tf-calc-title">{ui.calcTitle}</h2>
             <p className="tf-calc-subtitle">{ui.calcSub}</p>
           </header>
@@ -986,7 +979,7 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
 
                   {/* TRUST BADGES */}
                   <ul className="tf-trust-badges-grid">
-                    {[ui.cancellation, ui.payOnArrival, ui.instantWa, ui.guaranteed].map((text) => (
+                    {[ui.cancellation, ui.payOnArrival, ui.confirmed, ui.privateCar].map((text) => (
                       <li key={text} className="tf-trust-badge-item">
                         <span className="tf-trust-badge-icon"><CheckIcon size={14} /></span>
                         <span className="tf-trust-badge-text">{text}</span>
@@ -1003,16 +996,13 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
       {/* Server-rendered routes and prices from the page. */}
       {children}
 
-      {/* SECTION 2: LUXURY FLEET OVERVIEW */}
-      <section className="section">
-        <div className="container">
-          <div className="section-header" style={{ textAlign: "center", marginBottom: "2.5rem" }}>
-            <span className="section-eyebrow">{t("transfersPage.fleetEyebrow") || "ჩვენი ავტოპარკი"}</span>
-            <h2 className="section-title">{t("transfersPage.fleetTitle") || "პრემიუმ ავტომობილები მძღოლით"}</h2>
-            <p className="section-desc">{t("transfersPage.fleetDesc") || "ყველა ავტომობილი აღჭურვილია კონდიციონერით, უფასო Wi-Fi-ით და გამოცდილი მძღოლით"}</p>
-            <div className="gold-line" />
+      {/* Fleet */}
+      <section className="gt-section gt-section--mist" aria-labelledby="fleet-title">
+        <div className="gt-container">
+          <div className="gt-section-head">
+            <h2 id="fleet-title" className="gt-h2">{t("transfersPage.fleetTitle")}</h2>
+            <p className="gt-lead">{t("transfersPage.fleetDesc")}</p>
           </div>
-
           <div className="transfers-fleet-grid">
             {fleetKeys.map((key) => {
               const data = TRANSFER_VEHICLES[key];
@@ -1021,48 +1011,33 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
               const calculatedPrice = quote?.allVehiclePrices[key];
 
               return (
-                <div key={key} className={`transfers-fleet-card${isSelected ? " is-selected" : ""}`}>
-                  <div className="transfers-fleet-media" style={{ position: "relative", minHeight: "180px" }}>
-                    <Image
-                      src={data.img}
-                      alt={vMeta.name || data.nameKa}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 25vw"
-                      style={{ objectFit: "cover" }}
-                    />
-                    <span className="transfers-fleet-badge">{vMeta.badge || "VIP ტრანსფერი"}</span>
+                <div key={key} className="transfers-fleet-card">
+                  <div className="transfers-fleet-media">
+                    <Image src={data.img} alt={vMeta.name || data.nameKa} fill sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 25vw" style={{ objectFit: "cover" }} />
                   </div>
-
-                  <div className="transfers-fleet-body">
-                    <div>
-                      <h3 className="transfers-fleet-name" style={{ margin: "0 0 0.35rem 0" }}>{vMeta.name || data.nameKa}</h3>
-                      <span className="transfers-fleet-sub">{vMeta.subtitle || "კომფორტული მგზავრობა მძღოლით"}</span>
-
-                      <div className="transfers-fleet-specs">
-                        {/* Air conditioning and Wi-Fi are in every car: the section heading says so. */}
-                        <span className="transfers-spec-pill"><UsersIcon size={14} /> {t("transfersPage.capacityPax")?.replace("{count}", data.capacityPax) || `${data.capacityPax} pax`}</span>
-                        <span className="transfers-spec-pill"><LuggageIcon size={14} /> {t("transfersPage.capacityBags")?.replace("{count}", data.capacityBags) || `${data.capacityBags} bags`}</span>
-                      </div>
-                    </div>
-
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.8rem", paddingTop: "0.8rem", borderTop: "1px solid var(--gt-line)" }}>
-                      <div>
-                        <span style={{ fontSize: "0.75rem", color: "var(--gt-muted)", display: "block" }}>{ui.totalPrice}</span>
-                        <span style={{ fontSize: "1.25rem", fontWeight: 900, color: "var(--gt-ink)" }}>{priceText(calculatedPrice)}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn-fleet-select"
-                        style={{ width: "auto", minHeight: "38px", padding: "0 1.2rem", fontSize: "0.88rem" }}
-                        onClick={() => {
-                          handleSelectVehicle(key);
-                          const el = document.getElementById("transfer-calculator");
-                          if (el) el.scrollIntoView({ behavior: "smooth" });
-                        }}
-                      >
-                        <span>{t("transfersPage.selectVehicle") || "არჩევა"}</span>
-                      </button>
-                    </div>
+                  <h3>{vMeta.name || data.nameKa}</h3>
+                  <p>{vMeta.subtitle}</p>
+                  {/* Air conditioning and Wi-Fi are in every car: the section heading says so. */}
+                  <div className="transfers-fleet-specs">
+                    <span><UsersIcon size={17} /> {t("transfersPage.capacityPax").replace("{count}", data.capacityPax)}</span>
+                    <span><LuggageIcon size={17} /> {t("transfersPage.capacityBags").replace("{count}", data.capacityBags)}</span>
+                  </div>
+                  <div className="transfers-fleet-foot">
+                    <span>
+                      <small>{ui.totalPrice}</small>
+                      <strong>{priceText(calculatedPrice)}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      className={`gt-btn ${isSelected ? "gt-btn--blue" : "gt-btn--outline"}`}
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        handleSelectVehicle(key);
+                        document.getElementById("transfer-calculator")?.scrollIntoView({ behavior: "smooth" });
+                      }}
+                    >
+                      {t("transfersPage.selectVehicle")}
+                    </button>
                   </div>
                 </div>
               );
@@ -1071,24 +1046,17 @@ export default function TransfersClient({ children, afterPerks = null, prices = 
         </div>
       </section>
 
-      {/* SECTION 3: VIP PERKS */}
-      <section className="section">
-        <div className="container">
-          <div className="section-header" style={{ textAlign: "center", marginBottom: "2.5rem" }}>
-            <span className="section-eyebrow">{t("transfersPage.perksEyebrow") || "VIP სერვისი"}</span>
-            <h2 className="section-title">{t("transfersPage.perksTitle") || "რატომ ირჩევენ GeorgiaTrips ტრანსფერებს?"}</h2>
-            <p className="section-desc">{t("transfersPage.perksDesc") || "მაქსიმალური კომფორტი და უსაფრთხოება თქვენი მოგზაურობისას"}</p>
-            <div className="gold-line" />
+      {/* What every transfer includes */}
+      <section className="gt-section" aria-labelledby="perks-title">
+        <div className="gt-container">
+          <div className="gt-section-head">
+            <h2 id="perks-title" className="gt-h2">{t("transfersPage.perksTitle")}</h2>
           </div>
-
           <div className="transfers-perks-grid">
-            {perks.map((perk, idx) => (
-              <div key={idx} className="transfers-perk-card">
-                <div className="transfers-perk-icon">{perk.icon}</div>
-                <div>
-                  <h3 className="transfers-perk-title">{perk.title}</h3>
-                  <p className="transfers-perk-desc">{perk.desc}</p>
-                </div>
+            {perks.map((perk) => (
+              <div key={perk.title} className="transfers-perk">
+                <h3>{perk.title}</h3>
+                <p>{perk.desc}</p>
               </div>
             ))}
           </div>

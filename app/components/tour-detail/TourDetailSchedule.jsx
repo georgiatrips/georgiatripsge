@@ -15,14 +15,14 @@ export default function TourDetailSchedule({
 
   if (tourSchedule.length === 0) {
     return (
-      <article className="tdp-card-block tdp-schedule-block">
-        <div className="tdp-card-header">
+      <article className="tp-block">
+        <div className="tp-head">
           <div>
             <h2>{t("tourDetail.scheduleTitle")}</h2>
           </div>
         </div>
-        <div className="tdp-card-body">
-          <div className="tdp-no-schedule-box">
+        <div className="tp-body">
+          <div className="tp-note">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
               <line x1="16" y1="2" x2="16" y2="6" />
@@ -42,20 +42,20 @@ export default function TourDetailSchedule({
   }
 
   return (
-    <article className="tdp-card-block tdp-schedule-block">
-      <div className="tdp-card-header">
+    <article className="tp-block">
+      <div className="tp-head">
         <div>
           <h2>{t("tourDetail.scheduleTitle")}</h2>
-          <p className="subtitle">{t("tourDetail.scheduleSubtitle")}</p>
+          <p className="tp-sub">{t("tourDetail.scheduleSubtitle")}</p>
         </div>
       </div>
 
-      <div className="tdp-card-body">
-        <div className="tdp-schedule-months">
+      <div className="tp-body">
+        <div className="tp-months">
           {tourSchedule.map((mGroup) => (
-            <div key={mGroup.monthName} className="tdp-schedule-month">
-              <span className="tdp-schedule-month-pill">{translateMonthName(mGroup.monthName, lang)}</span>
-              <div className="tdp-schedule-days">
+            <div key={mGroup.monthName} className="tp-month">
+              <span className="tp-month-name">{translateMonthName(mGroup.monthName, lang)}</span>
+              <div className="tp-days">
                 {mGroup.dates.map((d) => {
                   const iso = scheduleDateToIso(d);
                   const isActive = iso && iso === selectedDate;
@@ -63,7 +63,7 @@ export default function TourDetailSchedule({
                     <button
                       key={d}
                       type="button"
-                      className={`tdp-schedule-chip${isActive ? " is-active" : ""}`}
+                      className={`tp-day${isActive ? " is-active" : ""}`}
                       onClick={() => pickScheduleDate(d)}
                       title={`${d} — ${asLocalizedText(tour.title, lang)}`}
                     >
@@ -76,14 +76,14 @@ export default function TourDetailSchedule({
           ))}
         </div>
 
-        <div className="tdp-schedule-legend">
-          <span className="legend-item">
-            <i className="legend-dot free" /> {t("tourDetail.freeDay")}
+        <div className="tp-legend">
+          <span className="tp-legend-item">
+            <i className="tp-dot" /> {t("tourDetail.freeDay")}
           </span>
-          <span className="legend-item">
-            <i className="legend-dot picked" /> {t("tourDetail.selectedDate")}
+          <span className="tp-legend-item">
+            <i className="tp-dot is-picked" /> {t("tourDetail.selectedDate")}
           </span>
-          <span className="legend-note">{t("tourDetail.otherDatesNote")}</span>
+          <span>{t("tourDetail.otherDatesNote")}</span>
         </div>
       </div>
     </article>

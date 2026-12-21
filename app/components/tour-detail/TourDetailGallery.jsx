@@ -22,23 +22,23 @@ export default function TourDetailGallery({ tour, resolvePhotoPlaceTitle, openLi
   const visible = expanded ? photos : photos.slice(0, INITIAL_PHOTOS);
 
   return (
-    <article className="tdp-card-block" id="tour-gallery">
-      <div className="tdp-card-header">
+    <article className="tp-block" id="tour-gallery">
+      <div className="tp-head">
         <div>
           <h2>{t("tourDetail.galleryTitle")}</h2>
-          <p className="subtitle">{t("tourDetail.gallerySubtitle")}</p>
+          <p className="tp-sub">{t("tourDetail.gallerySubtitle")}</p>
         </div>
       </div>
 
-      <div className="tdp-card-body">
-        <div className="tdp-gallery-grid">
+      <div className="tp-body">
+        <div className="tp-gallery">
           {visible.map((src, idx) => {
             const place = resolvePhotoPlaceTitle(src, idx);
             return (
               <button
                 key={`${src}-${idx}`}
                 type="button"
-                className="tdp-gallery-item"
+                className="tp-gallery-item"
                 style={{ position: "relative" }}
                 onClick={() => openLightbox(idx)}
                 onPointerEnter={() => preloadLightboxPhoto(src)}
@@ -46,7 +46,7 @@ export default function TourDetailGallery({ tour, resolvePhotoPlaceTitle, openLi
                 aria-label={`${place || `${title} ${idx + 1}`} — ${t("tourDetail.enlarge")}`}
               >
                 <Image src={src} alt={place || `${title} ${idx + 1}`} fill sizes="(max-width: 768px) 50vw, 300px" style={{ objectFit: "cover" }} />
-                {place && <span className="tdp-gallery-place">{place}</span>}
+                {place && <span className="tp-gallery-place">{place}</span>}
               </button>
             );
           })}
@@ -55,7 +55,7 @@ export default function TourDetailGallery({ tour, resolvePhotoPlaceTitle, openLi
         {photos.length > INITIAL_PHOTOS && (
           <button
             type="button"
-            className="gt-btn gt-btn--outline tdp-gallery-toggle"
+            className="gt-btn gt-btn--outline tp-gallery-toggle"
             aria-expanded={expanded}
             onClick={() => setExpanded((value) => !value)}
           >

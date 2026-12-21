@@ -64,7 +64,7 @@ export default function BookingStatusPage() {
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "#f8fafc" }}>
       <Navbar />
 
-      <main style={{ flex: 1, padding: "3rem 1rem 5rem", maxWidth: "620px", margin: "0 auto", width: "100%" }}>
+      <main style={{ flex: 1, padding: "calc(var(--gt-header-h) + 3rem) 1rem 5rem", maxWidth: "620px", margin: "0 auto", width: "100%" }}>
         <div style={{ textAlign: "center", marginBottom: "2rem" }}>
           <h1 style={{ fontSize: "1.85rem", fontWeight: 800, color: "#0c2740", marginBottom: "0.5rem" }}>
             {t("bookingStatus.title") || "ჯავშნის სტატუსის შემოწმება"}
@@ -150,15 +150,14 @@ export default function BookingStatusPage() {
               type="submit"
               disabled={loading}
               style={{
-                background: "#0d9488",
+                background: "var(--gt-primary)",
                 color: "#ffffff",
                 padding: "0.85rem",
-                borderRadius: "12px",
+                borderRadius: "8px",
                 fontWeight: 700,
                 fontSize: "1rem",
                 border: "none",
                 cursor: loading ? "not-allowed" : "pointer",
-                boxShadow: "0 4px 15px rgba(13, 148, 136, 0.3)",
                 transition: "opacity 0.2s",
               }}
             >
@@ -258,7 +257,7 @@ export default function BookingStatusPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", paddingBottom: "0.5rem", borderBottom: "1px solid #f1f5f9" }}>
                 <span style={{ color: "#64748b", fontSize: "0.9rem" }}>{t("bookingStatus.price") || "ფასი:"}</span>
-                <strong style={{ color: "#0d9488", fontSize: "1.1rem" }}>₾{bookingResult.totalPrice} GEL</strong>
+                <strong style={{ color: "var(--gt-primary)", fontSize: "1.1rem" }}>₾{bookingResult.totalPrice} GEL</strong>
               </div>
             </div>
 

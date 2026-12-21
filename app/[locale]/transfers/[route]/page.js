@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import LandingShell from "../../../components/site/LandingShell";
+import { HeroStage } from "../../../components/PageHero";
 import RouteLinks from "../../../components/transfers/RouteLinks";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata, getLocalizedHref } from "../../../lib/siteConfig";
 import { whatsappHref } from "../../../lib/shared";
@@ -120,6 +121,7 @@ export default async function TransferRoutePage({ params }) {
   return (
     <LandingShell active="transfers" jsonLd={jsonLd}>
       <section className="landing-hero">
+        <HeroStage image="/hero.webp" />
         <div className="landing-hero-inner">
           <nav className="landing-breadcrumbs" aria-label="Breadcrumb">
             <Link href={getLocalizedHref("/", lang)}>{ui.home}</Link>
@@ -130,7 +132,6 @@ export default async function TransferRoutePage({ params }) {
               {a} → {b}
             </span>
           </nav>
-          <div className="landing-badge">🚐 {copy.badge}</div>
           <h1 className="landing-title">{copy.title(a, b)}</h1>
 
           <div className="landing-facts">
@@ -152,10 +153,10 @@ export default async function TransferRoutePage({ params }) {
 
           <div className="landing-hero-actions">
             <Link href={bookHref} className="landing-btn-primary" prefetch={false}>
-              🗓️ {copy.book}
+              {copy.book}
             </Link>
             <a href={waHref} target="_blank" rel="noopener noreferrer" className="landing-btn-secondary">
-              💬 {copy.whatsapp}
+              {copy.whatsapp}
             </a>
           </div>
         </div>
@@ -163,7 +164,6 @@ export default async function TransferRoutePage({ params }) {
 
       <section className="landing-section" id="prices">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.pricingTag}</div>
           <h2 className="landing-section-title">{copy.pricesTitle}</h2>
           <p className="landing-section-desc">{copy.pricesNote}</p>
         </div>
@@ -194,7 +194,7 @@ export default async function TransferRoutePage({ params }) {
         {quote.isSvaneti ? <p className="landing-note">{copy.svanetiNote}</p> : null}
       </section>
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
           <h2 className="landing-section-title">{copy.includedTitle}</h2>
         </div>
@@ -206,7 +206,7 @@ export default async function TransferRoutePage({ params }) {
       </section>
 
       {note ? (
-        <section className="landing-section" style={{ paddingTop: 0 }}>
+        <section className="landing-section">
           <div className="landing-section-header">
             <h2 className="landing-section-title">{copy.aboutTitle(b)}</h2>
           </div>
@@ -216,29 +216,28 @@ export default async function TransferRoutePage({ params }) {
         </section>
       ) : null}
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
-          <div className="landing-section-tag">{ui.faqTag}</div>
           <h2 className="landing-section-title">{copy.faqTitle}</h2>
         </div>
         <div className="landing-faq-grid">
           {faqs.map((faq) => (
             <div key={faq.q} className="landing-faq-item">
-              <h3 className="landing-faq-q">❓ {faq.q}</h3>
+              <h3 className="landing-faq-q">{faq.q}</h3>
               <p className="landing-faq-a">{faq.a}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="landing-section" style={{ paddingTop: 0 }}>
+      <section className="landing-section">
         <div className="landing-section-header">
           <h2 className="landing-section-title">{copy.relatedTitle(a)}</h2>
         </div>
         <RouteLinks routes={[...(reverse ? [reverse] : []), ...related]} lang={lang} />
         <p className="landing-note">
           <Link href={getLocalizedHref("/transfers", lang)} prefetch={false}>
-            {copy.allRoutes} →
+            {copy.allRoutes}
           </Link>
         </p>
 
@@ -246,7 +245,7 @@ export default async function TransferRoutePage({ params }) {
           <h2>{copy.title(a, b)}</h2>
           <p>{ui.bookingNote}</p>
           <Link href={bookHref} className="landing-btn-primary" prefetch={false}>
-            🗓️ {copy.book}
+            {copy.book}
           </Link>
         </div>
       </section>

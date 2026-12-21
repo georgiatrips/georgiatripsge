@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Navbar from "../Navbar";
 import Footer from "../Footer";
 import TourPrice from "../TourPrice";
-import "../../[locale]/tours/[id]/tourDetail.css";
+import "../../styles/tour-page.css";
 // Firebase-backed helpers (tour/place refetch, coupons, bookings) are imported
 // on demand so the Firebase SDK is not part of the initial page bundle.
 import { normalizeFirestoreTour, getContentSlug, groupDepartureDates, asLocalizedText, translateDuration, translateLocation, translateMonthName, getPlaceLocalizedTitle, extractImageUrl } from "../../lib/toursShared";
@@ -616,7 +616,6 @@ export default function TourDetailClient({
     return (
       <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--gt-paper)" }}>
         <div style={{ textAlign: "center", color: "#0c2740" }}>
-          <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>🏔️</div>
           <h3>{t("tourDetail.loadingTour") || "ტური იტვირთება..."}</h3>
         </div>
       </div>
@@ -627,7 +626,6 @@ export default function TourDetailClient({
     return (
       <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--gt-paper)" }}>
         <div style={{ textAlign: "center", color: "#0c2740" }}>
-          <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>🔍</div>
           <h3>{t("tourDetail.tourNotFound") || "ტური ვერ მოიძებნა"}</h3>
           <Link href={getLocalizedHref("/tours", lang)} style={{ color: "var(--gt-primary)", textDecoration: "underline", marginTop: "1rem", display: "inline-block" }}>
             {t("tourDetail.backToTours") || "ყველა ტურის ნახვა"}
@@ -668,7 +666,7 @@ export default function TourDetailClient({
 
 
   return (
-    <div className="tdp-layout">
+    <div className="tp-page">
       <Navbar active="tours" />
 
       {/* 1. Hero Showcase Section */}
@@ -684,29 +682,29 @@ export default function TourDetailClient({
       />
 
       {/* 2. Main Content Grid */}
-      <section className="tdp-main-section">
-        <div className="container tdp-grid-2col">
+      <section className="tp-main">
+        <div className="gt-container tp-grid">
           
           {/* Left Column: Details, Itinerary, Schedule, Gallery */}
-          <div className="tdp-content-col">
+          <div className="tp-content">
             
             {/* About Excursion */}
-            <article className="tdp-card-block">
-              <div className="tdp-card-header">
+            <article className="tp-block">
+              <div className="tp-head">
                 <div>
                   <h2>{t("tourDetail.aboutTitle")}</h2>
-                  <p className="subtitle">{t("tourDetail.aboutSubtitle")}</p>
+                  <p className="tp-sub">{t("tourDetail.aboutSubtitle")}</p>
                 </div>
               </div>
-              <div className="tdp-card-body">
+              <div className="tp-body">
                 {/* The description is stored with blank lines between paragraphs. */}
-                <div className="tdp-about-text">
+                <div className="tp-about">
                   {String(asLocalizedText(tour.desc, lang) || "")
                     .split(/\n\s*\n/)
                     .map((para) => para.trim())
                     .filter(Boolean)
                     .map((para, index) => (
-                      <p key={index} className={index === 0 ? "tdp-about-lead" : undefined}>{para}</p>
+                      <p key={index} className={index === 0 ? "tp-about-lead" : undefined}>{para}</p>
                     ))}
                 </div>
               </div>
@@ -798,7 +796,7 @@ export default function TourDetailClient({
       </section>
 
       {/* 3. Guest reviews — only when real reviews exist */}
-      <ReviewsSection reviews={reviews} t={t} />
+      <ReviewsSection reviews={reviews} t={t} tone="mist" />
 
       {/* 4. Similar & Popular Tours Section */}
       <TourDetailSimilarTours tours={otherTourViews} />

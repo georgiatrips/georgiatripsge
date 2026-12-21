@@ -16,10 +16,6 @@
   html:has(.gt-hero) { scroll-behavior: smooth; }
 }
 
-/* The two blades of the logo, used as the edge between colour and photo. */
-.gt-blade-blue { fill: var(--gt-primary); }
-.gt-blade-aqua { fill: var(--gt-aqua); }
-
 /* ---------- Hero ---------- */
 
 .gt-hero {
@@ -45,10 +41,6 @@
 
 .gt-hero-stage .gt-hero-img.is-active { opacity: 1; }
 
-.gt-hero-blade { position: absolute; inset: 0; width: 100%; height: 100%; }
-.gt-hero-blade--under { display: none; }
-html[dir="rtl"] .gt-hero-blade { transform: scaleX(-1); }
-
 .gt-hero-inner {
   display: grid;
   grid-template-rows: 1fr auto;
@@ -63,6 +55,7 @@ html[dir="rtl"] .gt-hero-blade { transform: scaleX(-1); }
 .gt-hero .gt-display em { font-style: normal; color: var(--gt-cta); }
 .gt-hero-title-line { display: block; text-wrap: balance; }
 :lang(ka) .gt-hero .gt-hero-title { font-size: clamp(2.1rem, calc(100cqi / 11.6), 4.2rem); line-height: 1.12; }
+@media (max-width: 359px) { :lang(ka) .gt-hero .gt-hero-title { font-size: 1.58rem; } }
 :lang(tr) .gt-hero .gt-hero-title { font-size: clamp(2.3rem, calc(100cqi / 9.6), 4.9rem); }
 :lang(ru) .gt-hero .gt-hero-title { font-size: clamp(2.2rem, calc(100cqi / 9.8), 4.6rem); line-height: 1.06; }
 :lang(ar) .gt-hero .gt-hero-title { font-size: clamp(2.6rem, calc(100cqi / 6.6), 5.4rem); line-height: 1.22; }
@@ -226,8 +219,6 @@ html[dir="rtl"] .gt-hero-blade { transform: scaleX(-1); }
   .gt-hero { display: block; min-height: 0; }
   .gt-hero-stage { position: relative; inset: auto; z-index: 0; height: clamp(230px, 62vw, 440px); }
   .gt-hero-stage .gt-hero-img { width: 100% !important; }
-  .gt-hero-blade--side { display: none; }
-  .gt-hero-blade--under { display: block; inset: auto 0 -1px; height: 38%; }
   .gt-hero-inner { display: block; padding-block: 0.75rem 0; }
   .gt-hero-copy { width: auto; }
   .gt-hero-lead { margin-block-start: 1rem; }
@@ -781,10 +772,11 @@ html[dir="rtl"] .gt-vip-link > svg:last-child { scale: -1 1; }
 
 /* ---------- Final call: the photo above, the blade below ---------- */
 
-.gt-final { position: relative; isolation: isolate; padding-block: clamp(15rem, 34vw, 30rem) clamp(3.5rem, 6vw, 5.5rem); background: var(--gt-primary); color: #fff; }
-.gt-final-img { z-index: -2; object-fit: cover; object-position: 50% 30%; height: 72% !important; }
-.gt-final-blade { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
-html[dir="rtl"] .gt-final-blade { transform: scaleX(-1); }
+.gt-final { --gt-final-photo: clamp(14rem, 32vw, 29rem); position: relative; isolation: isolate; padding-block: calc(var(--gt-final-photo) + 1rem) clamp(3.5rem, 6vw, 5.5rem); background: var(--gt-primary); color: #fff; }
+.gt-final-stage { position: absolute; inset: 0 0 auto; z-index: -1; height: var(--gt-final-photo); overflow: hidden; background: var(--gt-primary); }
+.gt-final-stage img { height: calc(100% - 3px) !important; object-fit: cover; object-position: 50% 40%; }
+.gt-final-stage .gt-blade--under { display: block; inset: auto 0 -1px; height: 62%; }
+@media (max-width: 900px) { .gt-final-stage .gt-blade--under { height: 40%; } }
 .gt-final-copy { display: grid; justify-items: start; }
 .gt-final .gt-h2 { max-width: 18ch; font-size: clamp(2.1rem, 5vw, 4.25rem); }
 :lang(ka) .gt-final .gt-h2, :lang(ru) .gt-final .gt-h2 { max-width: 22ch; font-size: clamp(1.8rem, 3.8vw, 3.2rem); }

@@ -96,7 +96,7 @@ export default async function TransfersPage({ params }) {
       <TransfersClient
         prices={prices}
         afterPerks={
-          <section id="transfer-faq" className="landing-section" aria-labelledby="transfer-faq-title">
+          <section key="faq" id="transfer-faq" className="landing-section landing-section--mist" aria-labelledby="transfer-faq-title">
             <div className="landing-section-header">
               <h2 id="transfer-faq-title" className="landing-section-title">{copy.faqTitle}</h2>
             </div>
@@ -111,7 +111,7 @@ export default async function TransfersPage({ params }) {
           </section>
         }
       >
-        <section id="popular-routes" className="landing-section" aria-labelledby="popular-routes-title">
+        <section key="routes" id="popular-routes" className="landing-section" aria-labelledby="popular-routes-title">
           <div className="landing-section-header">
             <h2 id="popular-routes-title" className="landing-section-title">{copy.routesTitle}</h2>
             <p className="landing-section-desc">{copy.routesDesc}</p>

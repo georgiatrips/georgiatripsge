@@ -22,7 +22,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  max-width: 1440px;
+  max-width: 1620px;
   height: var(--gt-header-h);
   margin-inline: auto;
   padding-inline: var(--gt-gutter);
@@ -273,7 +273,7 @@
 
 .gt-header-phone small {
   display: block;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--gt-muted);
 }
@@ -378,9 +378,23 @@ html[data-auth="in"] .gt-account-btn--guest .gt-account-cached::after {
 
 .gt-header-cta { margin-inline-start: 0.4rem; min-height: 44px; padding-inline: 1.15rem; }
 
-/* Between the full menu and the drawer the phone number gives way first. */
+/* Between the full menu and the drawer the phone number gives way first.
+   Georgian and Russian labels are longer, so there it needs a wider screen. */
 @media (min-width: 1181px) and (max-width: 1379px) {
   .gt-header-phone { display: none; }
+}
+@media (min-width: 1181px) and (max-width: 1679px) {
+  :lang(ka) .gt-header-phone,
+  :lang(ru) .gt-header-phone { display: none; }
+}
+@media (min-width: 768px) and (max-width: 960px) {
+  .gt-header-phone { display: none; }
+}
+/* Georgian: tighter menu on laptops, and the drawer takes over sooner. */
+@media (min-width: 1181px) and (max-width: 1439px) {
+  :lang(ka) .gt-header .gt-brand-tag { display: none; }
+  :lang(ka) .gt-nav-link { padding-inline: 0.55rem; }
+  :lang(ka) .gt-nav-link.is-active::after { inset-inline: 0.55rem; }
 }
 
 .gt-account-btn:focus-visible {
@@ -408,6 +422,16 @@ html[data-auth="in"] .gt-account-btn--guest .gt-account-cached::after {
   .gt-desktop-only {
     display: none;
   }
+}
+
+@media (max-width: 1339px) {
+  :lang(ka) .gt-nav { display: none; }
+  :lang(ka) .gt-menu-toggle { display: inline-flex; }
+}
+
+/* Small phones: the longest "log in" labels become the icon alone. */
+@media (max-width: 380px) {
+  :lang(ar) .gt-account-btn .gt-account-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
 
 @media (max-width: 767px) {
@@ -832,7 +856,7 @@ html[dir="rtl"] .gt-drawer {
 
 @media (max-width: 768px) {
   .gt-footer {
-    padding-block-end: calc(2.5rem + var(--gt-tabbar-offset, 64px));
+    padding-block-end: calc(2.5rem + var(--gt-tabbar-offset, 70px));
   }
 }
 
@@ -886,9 +910,10 @@ html[dir="rtl"] .gt-drawer {
 
 @media (max-width: 768px) {
   body:has(.gt-tabbar) {
-    --gt-tabbar-offset: calc(64px + env(safe-area-inset-bottom, 0px));
+    --gt-tabbar-offset: calc(70px + env(safe-area-inset-bottom, 0px));
   }
 
+  /* The logo's blade: an aqua edge that sweeps round one corner. */
   .gt-tabbar {
     position: fixed;
     inset-inline: 0;
@@ -896,81 +921,61 @@ html[dir="rtl"] .gt-drawer {
     z-index: 9980;
     display: block;
     padding-block-end: env(safe-area-inset-bottom, 0px);
-    border-block-start: 1px solid var(--gt-line);
-    background: rgba(255, 255, 255, 0.98);
-    box-shadow: 0 -10px 30px -20px rgba(6, 44, 82, 0.45);
+    border-block-start: 3px solid var(--gt-aqua);
+    border-start-end-radius: 2.25rem;
+    background: #fff;
+    box-shadow: 0 -12px 30px -18px rgba(6, 44, 82, 0.5);
   }
 
-  /* Each tab is at least as wide as its label (Georgian "მიმართულებები" needs
-     ~104px while four equal tabs on a 375px phone get ~86px); the space left
-     over is shared equally. */
+  /* Each tab is at least as wide as its label; the space left over is shared
+     equally. */
   .gt-tabbar ul {
     display: grid;
     grid-template-columns: repeat(4, minmax(max-content, 1fr));
     margin: 0;
-    padding: 0;
+    padding: 0 0.35rem;
     list-style: none;
   }
 
   .gt-tabbar-item {
-    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.22rem;
-    min-height: 64px;
-    padding: 0.35rem 0.2rem;
-    color: var(--gt-muted);
+    gap: 0.25rem;
+    min-height: 67px;
+    padding: 0.35rem 0.15rem;
+    border-radius: var(--gt-radius);
+    color: var(--gt-ink-2);
     font-family: var(--gt-font-body);
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: 0.78rem;
+    font-weight: 650;
     line-height: 1.2;
     text-align: center;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
-    transition: color 0.2s ease, background-color 0.2s ease;
   }
 
-  .gt-tabbar-item span {
-    max-width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
+  /* Georgian has the longest labels. */
+  :lang(ka) .gt-tabbar-item { font-size: 0.75rem; letter-spacing: -0.025em; }
 
+  .gt-tabbar-item span { white-space: nowrap; }
+
+  /* The current section: its icon on a blue swept tile. */
   .gt-tabbar-item svg {
+    box-sizing: border-box;
     flex: none;
+    inline-size: 52px;
+    block-size: 32px;
+    padding: 5px 0;
+    border-radius: var(--gt-radius-sm);
+    border-end-end-radius: 1rem;
+    transition: background-color 0.2s var(--gt-ease), color 0.2s var(--gt-ease);
   }
 
-  /* Gold marker above the current section. */
-  .gt-tabbar-item::before {
-    content: "";
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: 28%;
-    height: 3px;
-    border-radius: 0 0 3px 3px;
-    background: var(--gt-gold);
-    transform: scaleX(0);
-    transition: transform 0.25s var(--gt-ease-out);
-  }
-
-  .gt-tabbar-item.is-active {
-    color: var(--gt-navy-900);
-  }
-
-  .gt-tabbar-item.is-active svg {
-    color: var(--gt-teal-700);
-  }
-
-  .gt-tabbar-item.is-active::before {
-    transform: scaleX(1);
-  }
-
-  .gt-tabbar-item:active {
-    background: var(--gt-paper);
-  }
+  .gt-tabbar-item.is-active { color: var(--gt-primary-700); font-weight: 800; }
+  .gt-tabbar-item.is-active svg { background: var(--gt-primary); color: #fff; }
+  .gt-tabbar-item:not(.is-active):active svg { background: var(--gt-primary-soft); }
 
   .gt-tabbar-item:focus-visible {
     outline: 3px solid var(--gt-teal);
@@ -990,10 +995,10 @@ html[dir="rtl"] .gt-drawer {
 
 /* Very narrow phones (320–359px): slightly smaller labels so all four fit. */
 @media (max-width: 359px) {
-  .gt-tabbar-item {
-    padding-inline: 0.1rem;
-    font-size: 0.64rem;
-  }
+  .gt-tabbar ul { padding-inline: 0; }
+  .gt-tabbar-item,
+  :lang(ka) .gt-tabbar-item { padding-inline: 0.05rem; font-size: 0.69rem; }
+  :lang(ka) .gt-tabbar-item { font-size: 0.66rem; letter-spacing: -0.035em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1006,6 +1011,7 @@ html[dir="rtl"] .gt-drawer {
 
   .gt-header,
   .gt-caret,
+  .gt-tabbar-item svg,
   .gt-socials a {
     transition: none;
   }

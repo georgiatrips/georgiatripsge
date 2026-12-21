@@ -297,6 +297,7 @@ export default function PostsCatalogClient({ initialPosts = [], title, text }) {
                 value={composerText}
                 onChange={(e) => setComposerText(e.target.value)}
                 placeholder={t("postsPage.textareaPlaceholder")}
+                aria-label={t("postsPage.textareaPlaceholder")}
                 disabled={!user}
               />
               <div className="posts-photo-row">
