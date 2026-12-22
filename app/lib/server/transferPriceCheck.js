@@ -1,4 +1,4 @@
-// Server-side check of a transfer booking's price (docs/ai-agent, P1 / R5).
+// Server-side check of a transfer booking's price.
 //
 // The transfer form computes its quote in the browser and sends it with the
 // booking, so the number can be changed by hand. Here the server prices the

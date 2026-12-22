@@ -3,7 +3,6 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDoc,
   getDocs,
   serverTimestamp,
   updateDoc,
@@ -41,15 +40,6 @@ export async function listHotels(forceRefresh = false) {
     console.warn("Could not load hotels:", err);
     return cachedHotels || [];
   }
-}
-
-export async function getHotel(id) {
-  if (cachedHotels) {
-    const found = cachedHotels.find((h) => h.id === id);
-    if (found) return found;
-  }
-  const snapshot = await getDoc(doc(db, COLLECTION, id));
-  return snapshot.exists() ? normalizeHotel({ id: snapshot.id, ...snapshot.data() }) : null;
 }
 
 export async function createHotel(data) {

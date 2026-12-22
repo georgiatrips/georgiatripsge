@@ -1,4 +1,4 @@
-# GeorgiaTrips
+# Georgia Trips
 
 Tours, transfers and hotels across Georgia — Next.js 16 (App Router, Turbopack)
 with Firebase (Firestore, Auth) and Cloudinary uploads. Five languages: ka, en,
@@ -31,4 +31,4 @@ npm run start
 - `app/lib/i18n/locales/` — all UI text for the five languages
 - `firestore.rules` — Firestore security rules
 - `proxy.js` — rate limiting and API protection
-- `scripts/` — icon generation and the Google OAuth helper
+- `scripts/` — image sizes, transfer place index, IndexNow and Google sign-in helpers

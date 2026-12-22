@@ -92,10 +92,6 @@ export async function loadSession(sessionId: string): Promise<{ turns: ChatTurn[
   };
 }
 
-export async function loadTurns(sessionId: string): Promise<ChatTurn[]> {
-  return (await loadSession(sessionId)).turns;
-}
-
 // Stores the session's recent turns (the caller passes history + new turns;
 // only the last MAX_STORED_TURNS are kept). One chat is one visitor, so
 // read-then-write is safe enough here.

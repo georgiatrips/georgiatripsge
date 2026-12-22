@@ -168,10 +168,6 @@ export const FAQS_BY_LANG = {
 
 export const FAQS = FAQS_BY_LANG.ka;
 
-export function getFaqs(lang = "ka") {
-  return FAQS_BY_LANG[lang] || FAQS_BY_LANG.ka;
-}
-
 // Brand logo — uses the uploaded logo.webp asset
 export const BrandLogo = ({ width = 48, height = 48, priority = false }) => (
   <Image
@@ -192,16 +188,3 @@ export const WhatsAppIcon = () => (
     <path d="M12.003 2C6.477 2 2 6.477 2 12c0 1.989.574 3.842 1.563 5.406L2 22l4.682-1.528A9.956 9.956 0 0012.003 22C17.529 22 22 17.523 22 12S17.529 2 12.003 2zm0 18c-1.676 0-3.26-.455-4.627-1.247l-.331-.198-3.454 1.128 1.156-3.366-.215-.348A7.957 7.957 0 014.003 12c0-4.411 3.589-8 8-8s8 3.589 8 8-3.589 8-8 8z" />
   </svg>
 );
-
-// Send a WhatsApp booking message for a specific tour
-export const bookTourOnWhatsApp = (tourTitle, tourPrice, lang = "ka") => {
-  const greetings = {
-    ka: `გამარჯობა! მინდა დავაჯავშნო ტური: *${tourTitle}*${tourPrice ? ` (${tourPrice})` : ""}`,
-    en: `Hello! I would like to book the tour: *${tourTitle}*${tourPrice ? ` (${tourPrice})` : ""}`,
-    ru: `Здравствуйте! Я хочу забронировать тур: *${tourTitle}*${tourPrice ? ` (${tourPrice})` : ""}`,
-    tr: `Merhaba! Tur rezervasyonu yapmak istiyorum: *${tourTitle}*${tourPrice ? ` (${tourPrice})` : ""}`,
-    ar: `مرحباً! أود حجز الجولة السياحية: *${tourTitle}*${tourPrice ? ` (${tourPrice})` : ""}`,
-  };
-  const msg = greetings[lang] || greetings.ka;
-  window.open(`${WA_LINK}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
-};

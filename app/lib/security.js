@@ -8,7 +8,6 @@ const WINDOW_MS = 60 * 1000; // 1 წუთიანი ფანჯარა
 // generous: users behind one office/hotel NAT share an IP, and a real visitor
 // browsing several catalog pages per minute must never be blocked.
 const MAX_REQUESTS_PER_WINDOW = 300; // მაქს. 300 მოთხოვნა/წუთი IP-ზე
-const MAX_API_REQUESTS_PER_WINDOW = 30; // მაქს. 30 API მოთხოვნა/წუთი
 
 if (!globalThis.__rateLimitStore) {
   globalThis.__rateLimitStore = new Map();
@@ -118,11 +117,6 @@ export function checkRateLimit(request, { max = MAX_REQUESTS_PER_WINDOW, windowM
   return { rateLimited: false, remaining: max - current.count };
 }
 
-// API routes-ის ცალკე, უფრო მკაცრი ლიმიტი
-export function checkApiRateLimit(request) {
-  return checkRateLimit(request, { max: MAX_API_REQUESTS_PER_WINDOW, namespace: "api" });
-}
-
 // ცნობილი ბოტების სია, რომლებსაც არ ვუშვებთ. robots.txt asks them to stay
 // away too (app/robots.js): proxy.js no longer runs on most pages, and a
 // crawler that obeys robots.txt costs no request at all.
@@ -210,14 +204,6 @@ export function detectBot(request) {
   }
 
   return null;
-}
-
-// Cloudflare Challenge / block ჰედერები (თუ CDN-ის უკან ხართ)
-export function isCloudflareBlocked(request) {
-  const cfCountry = request.headers.get("cf-ipcountry");
-  const cfVerify = request.headers.get("cf-verification");
-  // cf-verification "blocked" ნიშნავს, რომ Cloudflare-მა უკვე დაბლოკა
-  return cfVerify === "blocked";
 }
 
 // Force dynamic rendering-ისთვის არასტაბილურ ჰედერებზე დაფუძნებული მოთხოვნებისთვის

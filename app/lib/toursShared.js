@@ -639,7 +639,6 @@ export function translateLocation(value, lang = "ka") {
 }
 
 export const formatLocationTag = translateLocation;
-export const formatLocationStr = translateLocation;
 
 export function matchesMultiLang(value, query) {
   if (!value || !query) return false;
@@ -722,18 +721,6 @@ export function firestoreErrorMessage(err) {
     );
   }
   return err?.message || "შეცდომა ბაზასთან კავშირისას";
-}
-
-export function buildTourSlug(title) {
-  const base = asLocalizedText(title)
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(/[^\w\u10A0-\u10FF-]/g, "")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 48);
-  return `${base || "tour"}-${Date.now().toString(36)}`;
 }
 
 export function cleanFirestorePayload(obj) {

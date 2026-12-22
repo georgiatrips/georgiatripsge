@@ -1002,58 +1002,6 @@ function toGa4Event(eventName, params = {}) {
   ];
 }
 
-// ── Meta Pixel Dedicated Helper Functions ───────────────────
-export function trackMetaPageView() {
-  if (typeof window !== "undefined" && window.fbq) {
-    try {
-      window.fbq("track", "PageView");
-    } catch (_) {}
-  }
-}
-
-export function trackMetaViewContent({ tourTitle, tourId, price = 0 }) {
-  if (typeof window !== "undefined" && window.fbq) {
-    try {
-      window.fbq("track", "ViewContent", {
-        content_name: tourTitle || "Tour",
-        content_ids: tourId ? [String(tourId)] : [],
-        content_type: "product",
-        value: Number(price) || 0,
-        currency: "GEL",
-      });
-    } catch (_) {}
-  }
-}
-
-export function trackMetaInitiateCheckout({ tourTitle, tourId, price = 0 }) {
-  if (typeof window !== "undefined" && window.fbq) {
-    try {
-      window.fbq("track", "InitiateCheckout", {
-        content_name: tourTitle || "Tour Booking",
-        content_ids: tourId ? [String(tourId)] : [],
-        value: Number(price) || 0,
-        currency: "GEL",
-      });
-    } catch (_) {}
-  }
-}
-
-export function trackMetaPurchase({ bookingId, tourTitle, tourId, price, people = 1 }) {
-  if (typeof window !== "undefined" && window.fbq) {
-    try {
-      const opts = bookingId ? { eventID: String(bookingId) } : undefined;
-      window.fbq("track", "Purchase", {
-        content_name: tourTitle || "Tour Booking",
-        content_ids: tourId ? [String(tourId)] : [],
-        content_type: "product",
-        value: Number(price) || 0,
-        currency: "GEL",
-        num_items: Number(people) || 1,
-      }, opts);
-    } catch (_) {}
-  }
-}
-
 // ── Real-time Subscriptions for Admin Dashboard ──────────────
 function subscribeToCollection(collectionName, orderField, max, label, callback) {
   if (typeof window === "undefined") return () => {};

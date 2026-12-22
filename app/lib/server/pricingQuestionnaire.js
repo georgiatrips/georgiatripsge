@@ -1,5 +1,4 @@
-// The transfer pricing questionnaire (docs/ai-agent/TRANSFER_PRICING_QUESTIONNAIRE.md)
-// filled in on the site: /pricing-form/<token>.
+// The transfer pricing questionnaire, filled in on the site: /pricing-form/<token>.
 //
 // The questions are app/lib/pricingQuestionnaire.json (generated from the same
 // source as the Markdown and the JSON template, so the IDs match). Answers are
@@ -131,7 +130,7 @@ function makeForm(KEY, questionnaire) {
     return { total: all.length, done, required: required.length, requiredDone, unknown, percent, remaining: 100 - percent, sections };
   }
 
-  // The answers in the shape of docs/ai-agent/TRANSFER_PRICING_ANSWERS.template.json.
+  // The answers in the shape of the exported answers file.
   function exportAnswers(state) {
     const answers = {};
     for (const q of QUESTIONS.values()) {

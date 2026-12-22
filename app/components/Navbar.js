@@ -252,6 +252,16 @@ export default function Navbar({ active = "home" }) {
               )}
             </div>
 
+            <a
+              href={generalWa}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="gt-icon-btn gt-mobile-only gt-header-wa"
+              aria-label={t("site.chatWhatsapp")}
+            >
+              <WhatsAppIcon size={23} />
+            </a>
+
             {/* Login with its label, or the signed-in visitor's name (all screen sizes). */}
             <div className="gt-has-menu" ref={accountRef}>
               {showUser ? (

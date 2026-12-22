@@ -30,15 +30,6 @@ function loadScript() {
   return scriptPromise;
 }
 
-export function isTurnstileEnabled() {
-  return Boolean(SITE_KEY);
-}
-
-/** Starts loading the Turnstile script early (e.g. when a booking form opens). */
-export function preloadTurnstile() {
-  if (SITE_KEY) loadScript().catch(() => {});
-}
-
 export async function getTurnstileToken(action) {
   if (!SITE_KEY || typeof window === "undefined") return null;
   let turnstile;

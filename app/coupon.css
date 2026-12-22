@@ -439,6 +439,13 @@
   white-space: nowrap;
 }
 
+.gt-price-approx {
+  color: var(--gt-muted);
+  font-size: max(0.55em, 0.78rem);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Specific component variants */
 .gt-price-box.variant-card .gt-price-current {
   font-size: 1em;

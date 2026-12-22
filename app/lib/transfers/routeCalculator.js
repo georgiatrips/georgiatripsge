@@ -575,48 +575,6 @@ export function findLocation(queryStr) {
 }
 
 /**
- * Check if the transfer route involves Svaneti (Mestia, Ushguli, etc.)
- */
-// Upper & Lower Svaneti (Mestia, Ushguli, Lentekhi, Khaishi…), roughly.
-function isInSvaneti(point) {
-  return !!point && point.lat >= 42.78 && point.lng >= 41.95 && point.lng <= 43.3;
-}
-
-export function isSvanetiRoute(pickup, dropoff, locA = null, locB = null) {
-  if (locA && (locA.id === "mestia" || locA.id === "svaneti")) return true;
-  if (locB && (locB.id === "mestia" || locB.id === "svaneti")) return true;
-  if (isInSvaneti(locA) || isInSvaneti(locB)) return true;
-
-  const textA = (typeof pickup === "string" ? pickup : (locA?.names?.ka || "")).toLowerCase();
-  const textB = (typeof dropoff === "string" ? dropoff : (locB?.names?.ka || "")).toLowerCase();
-  const combined = `${textA} ${textB}`;
-
-  const svanetiKeywords = [
-    "mestia",
-    "მესტია",
-    "местия",
-    "svaneti",
-    "სვანეთ",
-    "сванети",
-    "сванетия",
-    "سفانيتي",
-    "ushguli",
-    "უშგულ",
-    "ушгули",
-    "hatsvali",
-    "ჰაწვალ",
-    "хацвали",
-    "hetskili",
-    "ჰეშკილ",
-    "tetnuldi",
-    "თეთნულდ",
-    "тетнульди",
-  ];
-
-  return svanetiKeywords.some((kw) => combined.includes(kw));
-}
-
-/**
  * Estimate road driving distance & duration in minutes between two locations
  */
 export function estimateRouteDistance(pickupInput, dropoffInput) {

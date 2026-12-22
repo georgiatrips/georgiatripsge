@@ -406,6 +406,8 @@ html[data-auth="in"] .gt-account-btn--guest .gt-account-cached::after {
   display: none;
 }
 
+.gt-header-wa { color: var(--gt-wa); }
+
 .gt-mobile-only {
   display: none;
 }
@@ -470,6 +472,15 @@ html[data-auth="in"] .gt-account-btn--guest .gt-account-cached::after {
   }
 }
 
+/* Phones: tighter header buttons, so WhatsApp, login and the menu all fit. */
+@media (max-width: 430px) {
+  .gt-header .gt-icon-btn { inline-size: 38px; }
+  .gt-account-btn { max-width: 6.2rem; padding-inline: 0.45rem; }
+}
+@media (max-width: 389px) {
+  :lang(ka) .gt-account-btn .gt-account-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
+
 /* Small phones: the language switch stays in the menu drawer, so the header
    keeps room for the logo, login and the menu button. */
 @media (max-width: 480px) {
@@ -487,6 +498,9 @@ html[data-auth="in"] .gt-account-btn--guest .gt-account-cached::after {
     max-width: 6.5rem;
     padding: 0 0.55rem;
   }
+
+  /* No room for the name next to WhatsApp and the menu: the icon alone. */
+  .gt-account-btn .gt-account-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
 
 /* ---------- Drawer ---------- */

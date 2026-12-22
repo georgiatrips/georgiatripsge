@@ -22,7 +22,7 @@
 //     answer) to short notes the owner can read and correct in the admin
 //     panel ("ai".learned); see learnPending()
 //
-// Pilot mode (docs/ai-agent, phase P1). On unless AGENT_PILOT=0 in Vercel:
+// Pilot mode (replies need approval). On unless AGENT_PILOT=0 in Vercel:
 //   - nothing reaches a customer without the admin: "auto" works as "suggest";
 //   - a ready request is not forwarded to the manager by itself: it waits in
 //     the chat as a request draft for the admin's "forward" button;

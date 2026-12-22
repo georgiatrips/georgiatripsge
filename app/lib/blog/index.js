@@ -1,7 +1,7 @@
 // Editorial blog articles (/posts/<slug>). Each article lives in its own file
 // under ./articles with its text in every site language; its photos come from
-// ./photos.json, written by scripts/import-blog-photos.js together with each
-// photo's author and licence.
+// ./photos.json, kept together with
+// each photo's author and licence.
 import PHOTOS from "./photos.json";
 import { getLocalizedHref } from "../siteConfig";
 import { blogUi } from "./ui";

@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, updateDoc } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, getDocs, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "./firebase.js";
 import { extractImageUrl } from "./toursFirestore.js";
 
@@ -30,15 +30,6 @@ export async function listPlaces(forceRefresh = false) {
     console.warn("Could not load places:", err);
     return cachedPlaces || [];
   }
-}
-
-export async function getPlace(id) {
-  if (cachedPlaces) {
-    const found = cachedPlaces.find((p) => p.id === id);
-    if (found) return found;
-  }
-  const snapshot = await getDoc(doc(db, COLLECTION, id));
-  return snapshot.exists() ? normalizePlace({ id: snapshot.id, ...snapshot.data() }) : null;
 }
 
 export async function createPlace(data) {

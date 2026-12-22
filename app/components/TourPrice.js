@@ -3,6 +3,7 @@
 import React from "react";
 import { useCoupon } from "../lib/CouponContext";
 import { useLanguage } from "../lib/i18n/LanguageContext";
+import { formatPrice, useCurrency } from "../lib/currency/CurrencyContext";
 
 /**
  * Dynamic TourPrice Component
@@ -22,10 +23,13 @@ export default function TourPrice({
   // Drops a trailing unit such as "/კაცი" for tight spaces where the unit is
   // already shown as a label (the phone booking bar).
   compact = false,
+  // Adds an approximate dollar amount for visitors who do not know the lari.
+  approx = false,
 }) {
   const { lang: contextLang } = useLanguage() || { lang: "ka" };
   const lang = propLang || contextLang || "ka";
   const { calculatePrice, hasActiveCoupon } = useCoupon();
+  const { currency } = useCurrency();
 
   if (price === null || price === undefined || price === "") {
     return null;
@@ -36,6 +40,9 @@ export default function TourPrice({
   const originalFormatted = trim(prices.originalFormatted);
   const discountedFormatted = trim(prices.discountedFormatted);
   const { discountPercent, isDiscounted } = prices;
+  const usd = approx && lang !== "ka" && currency === "GEL" && prices.discountedNum
+    ? <span className="gt-price-approx" dir="ltr">≈ {formatPrice(prices.discountedNum, "USD", lang)}</span>
+    : null;
 
   if (isDiscounted && hasActiveCoupon) {
     return (
@@ -53,6 +60,7 @@ export default function TourPrice({
         <strong className="gt-price-current">
           {discountedFormatted}
         </strong>
+        {usd}
       </span>
     );
   }
@@ -62,6 +70,7 @@ export default function TourPrice({
       <strong className="gt-price-current">
         {originalFormatted}
       </strong>
+      {usd}
     </span>
   );
 }

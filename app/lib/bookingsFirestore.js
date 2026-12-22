@@ -225,21 +225,3 @@ export async function updateBookingNotesAdmin(docId, notes) {
     throw err;
   }
 }
-
-/**
- * List bookings for a logged-in user
- */
-export async function listUserBookings(userEmail) {
-  if (!userEmail) return [];
-  try {
-    const q = query(
-      collection(db, BOOKINGS_COLLECTION),
-      where("customer.email", "==", userEmail),
-      orderBy("createdAt", "desc")
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((docSnap) => normalizeBooking(docSnap.data(), docSnap.id));
-  } catch (err) {
-    return [];
-  }
-}

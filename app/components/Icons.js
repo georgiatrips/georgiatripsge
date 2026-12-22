@@ -149,10 +149,6 @@ export function GlobeIcon(props) {
   return <StrokeIcon {...props}><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></StrokeIcon>;
 }
 
-export function LanguagesIcon(props) {
-  return <StrokeIcon {...props}><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></StrokeIcon>;
-}
-
 export function MenuIcon(props) {
   return <StrokeIcon {...props}><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></StrokeIcon>;
 }
@@ -181,20 +177,8 @@ export function MountainIcon(props) {
   return <StrokeIcon {...props}><path d="m8 3 4 8 5-5 5 15H2L8 3z" /></StrokeIcon>;
 }
 
-export function DropletIcon(props) {
-  return <StrokeIcon {...props}><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" /></StrokeIcon>;
-}
-
 export function LandmarkIcon(props) {
   return <StrokeIcon {...props}><path d="M3 22h18" /><path d="M6 18v-7" /><path d="M10 18v-7" /><path d="M14 18v-7" /><path d="M18 18v-7" /><path d="M12 2 20 7H4z" /></StrokeIcon>;
-}
-
-export function WineIcon(props) {
-  return <StrokeIcon {...props}><path d="M8 22h8" /><path d="M7 10h10" /><path d="M12 15v7" /><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5z" /></StrokeIcon>;
-}
-
-export function WavesIcon(props) {
-  return <StrokeIcon {...props}><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" /><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" /><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" /></StrokeIcon>;
 }
 
 export function CompassIcon(props) {
@@ -209,20 +193,8 @@ export function CameraIcon(props) {
   return <StrokeIcon {...props}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /><circle cx="12" cy="13" r="3" /></StrokeIcon>;
 }
 
-export function GridIcon(props) {
-  return <StrokeIcon {...props}><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /></StrokeIcon>;
-}
-
 export function InstagramIcon(props) {
   return <StrokeIcon {...props}><rect x="2" y="2" width="20" height="20" rx="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><path d="M17.5 6.5h.01" /></StrokeIcon>;
-}
-
-export function HeartIcon(props) {
-  return <StrokeIcon {...props}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></StrokeIcon>;
-}
-
-export function HeadsetIcon(props) {
-  return <StrokeIcon {...props}><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /></StrokeIcon>;
 }
 
 export function LuggageIcon(props) {

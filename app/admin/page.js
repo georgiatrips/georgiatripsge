@@ -33,7 +33,7 @@ import { useUnreadCount } from "./useInbox";
 import LocalizedInputGroup, { emptyLangObj, parseLocal } from "./LocalizedInputGroup";
 import { useAuth } from "../lib/AuthContext";
 import { markAdminDevice } from "../lib/analytics";
-import { useCurrency } from "../lib/currency/CurrencyContext";
+import { CURRENCY_RATES, useCurrency } from "../lib/currency/CurrencyContext";
 import { useLanguage } from "../lib/i18n/LanguageContext";
 import { adminFetch } from "../lib/apiClient";
 import { VEHICLES, VEHICLE_KEYS, getPrivateVehiclePrices } from "../lib/vehicles";
@@ -1371,8 +1371,8 @@ export default function AdminPage() {
                     />
                     {Number(priceGroup) > 0 && (
                       <div style={{ fontSize: "0.85rem", color: "var(--gt-primary)", marginTop: 4, display: "flex", gap: "10px", fontWeight: 500 }}>
-                        <span>⇄ <strong>${Math.round(priceGroup * 0.37)}</strong> USD</span>
-                        <span><strong>€{Math.round(priceGroup * 0.34)}</strong> EUR</span>
+                        <span>⇄ <strong>${Math.round(priceGroup * CURRENCY_RATES.USD.rate)}</strong> USD</span>
+                        <span><strong>€{Math.round(priceGroup * CURRENCY_RATES.EUR.rate)}</strong> EUR</span>
                         <span><strong>{Math.round(priceGroup * 1.36)}</strong> AED</span>
                       </div>
                     )}
@@ -1407,8 +1407,8 @@ export default function AdminPage() {
                     )}
                     {Number(effectivePricePrivate) > 0 && (
                       <div style={{ fontSize: "0.85rem", color: "var(--gt-primary)", marginTop: 4, display: "flex", gap: "10px", fontWeight: 500 }}>
-                        <span>⇄ <strong>${Math.round(effectivePricePrivate * 0.37)}</strong> USD</span>
-                        <span><strong>€{Math.round(effectivePricePrivate * 0.34)}</strong> EUR</span>
+                        <span>⇄ <strong>${Math.round(effectivePricePrivate * CURRENCY_RATES.USD.rate)}</strong> USD</span>
+                        <span><strong>€{Math.round(effectivePricePrivate * CURRENCY_RATES.EUR.rate)}</strong> EUR</span>
                         <span><strong>{Math.round(effectivePricePrivate * 1.36)}</strong> AED</span>
                       </div>
                     )}

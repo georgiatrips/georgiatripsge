@@ -10,9 +10,9 @@ const INTERVAL_MS = 7000;
 // current place name in the corner. The first photo is the LCP image; the
 // others start loading once the page has loaded, and a slide is only shown
 // after its photo has arrived, so the crossfade never reveals a blank frame.
-// On portrait screens the photo is cropped to the screen height, so `sizes`
-// asks for a file wide enough to stay sharp there (a 100vw file would be
-// stretched roughly four times on a phone).
+// On phones the photo is a full-width strip on top; on wide screens it fills
+// the right 56% and is cropped to the hero's height, so it needs a bit more.
+// 80vw keeps a 3x phone on the 1080px file instead of the 1920px one.
 export default function HeroSlides({ slides = [], goLabel = "{place}" }) {
   const [active, setActive] = useState(0);
   const [loadRest, setLoadRest] = useState(false);
@@ -58,7 +58,7 @@ export default function HeroSlides({ slides = [], goLabel = "{place}" }) {
           aria-hidden={index === active ? undefined : true}
           fill
           quality={75}
-          sizes="(max-aspect-ratio: 1/1) 260vh, 100vw"
+          sizes="(max-width: 900px) 80vw, 75vw"
           loading={index === 0 || loadRest ? "eager" : "lazy"}
           fetchPriority={index === 0 ? "high" : "low"}
           onLoad={() => markLoaded(index)}

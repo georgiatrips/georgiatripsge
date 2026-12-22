@@ -34,8 +34,6 @@ function admin() {
   return firestore;
 }
 
-export const hasAdminStore = () => Boolean(getAdminDb());
-
 function withTimestamps(value, sentinel) {
   if (value === SERVER_TIME) return sentinel();
   if (Array.isArray(value)) return value.map((v) => withTimestamps(v, sentinel));

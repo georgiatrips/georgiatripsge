@@ -297,10 +297,6 @@ export async function putConversation(channel, c) {
   );
 }
 
-export async function setProfileName(channel, id, name) {
-  await query(`update inbox_conversations set profile_name = $3 where channel = $1 and id = $2`, [channel, id, name]);
-}
-
 export async function setEmailMeta(id, meta) {
   await query(`update inbox_conversations set email_meta = $2::jsonb where channel = 'email' and id = $1`, [id, JSON.stringify(meta)]);
 }

@@ -9,13 +9,6 @@
 
 export const RELOAD_KEY = "gt-error-reload-at";
 export const RELOAD_COOLDOWN_MS = 30 * 1000;
-export const CHUNK_ERROR_PATTERN =
-  /ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|dynamically imported module|Importing a module script failed|Unable to preload CSS/i;
-
-export function isChunkLoadError(error) {
-  if (!error) return false;
-  return CHUNK_ERROR_PATTERN.test(`${error.name || ""} ${error.message || ""}`);
-}
 
 /** Reloads the page unless this tab already did so within the cool-down. Returns whether it reloads. */
 export function reloadOnce() {

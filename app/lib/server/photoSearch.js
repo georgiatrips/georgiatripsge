@@ -1,6 +1,6 @@
 // Photo search for one place in Georgia across Wikimedia Commons, Flickr,
 // Unsplash, Pexels and Pixabay. Used by the admin "ფოტოების ძებნა" tab
-// (/api/admin/photo-search) and by `npm run photos -- <სიტყვა>`.
+// (/api/admin/photo-search).
 //
 // The search is strict on purpose: "Goderdzi" is also a man's name, so a
 // photo is kept only when it is proven to show the place:
@@ -648,12 +648,4 @@ export async function searchPhotos(query, { env = process.env, sources } = {}) {
     mentions: kept.filter((p) => p.match.level === "mention"),
     rejected,
   };
-}
-
-// Credit line to print under a photo on the site.
-export function creditLine(photo) {
-  const by = photo.author ? `© ${photo.author}` : "";
-  return [by, photo.license, photo.source === "wikimedia" ? "Wikimedia Commons" : SOURCES.find((s) => s.key === photo.source)?.label]
-    .filter(Boolean)
-    .join(" · ");
 }

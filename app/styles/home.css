@@ -54,8 +54,7 @@
 .gt-hero .gt-display { margin: 0; font-size: clamp(2.5rem, calc(100cqi / 8.2), 5.6rem); }
 .gt-hero .gt-display em { font-style: normal; color: var(--gt-cta); }
 .gt-hero-title-line { display: block; text-wrap: balance; }
-:lang(ka) .gt-hero .gt-hero-title { font-size: clamp(2.1rem, calc(100cqi / 11.6), 4.2rem); line-height: 1.12; }
-@media (max-width: 359px) { :lang(ka) .gt-hero .gt-hero-title { font-size: 1.58rem; } }
+:lang(ka) .gt-hero .gt-hero-title { font-size: clamp(1.4rem, calc(100cqi / 11.6), 4.2rem); line-height: 1.12; }
 :lang(tr) .gt-hero .gt-hero-title { font-size: clamp(2.3rem, calc(100cqi / 9.6), 4.9rem); }
 :lang(ru) .gt-hero .gt-hero-title { font-size: clamp(2.2rem, calc(100cqi / 9.8), 4.6rem); line-height: 1.06; }
 :lang(ar) .gt-hero .gt-hero-title { font-size: clamp(2.6rem, calc(100cqi / 6.6), 5.4rem); line-height: 1.22; }

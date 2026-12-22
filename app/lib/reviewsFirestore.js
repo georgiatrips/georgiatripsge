@@ -2,19 +2,15 @@ import {
   collection,
   addDoc,
   getDocs,
-  getDoc,
   doc,
   updateDoc,
   deleteDoc,
   query,
   where,
-  orderBy,
   serverTimestamp,
-  setDoc,
 } from "firebase/firestore";
 import { db } from "./firebase";
 
-const REVIEWS_COLLECTION = "tour_reviews";
 const SITE_REVIEWS_COLLECTION = "reviews";
 
 /** All site-wide reviews straight from Firestore; throws when the read fails. */
@@ -140,44 +136,4 @@ export async function upsertGoogleReviews(googleReviews = []) {
     }
   }
   return results;
-}
-
-/**
- * List real reviews from Firestore for a specific tour.
- */
-export async function listTourReviews(tourId) {
-  try {
-    const q = query(
-      collection(db, REVIEWS_COLLECTION),
-      where("tourId", "==", tourId)
-    );
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => ({
-        id: d.id,
-        ...d.data(),
-        date: d.data().createdAt?.toDate ? d.data().createdAt.toDate().toLocaleDateString() : d.data().date || "Recently",
-      }))
-      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-  } catch (err) {
-    console.warn("Could not load Firestore reviews:", err);
-    return [];
-  }
-}
-
-/**
- * Submit a new tour review to Firestore.
- */
-export async function addTourReview(reviewData) {
-  try {
-    const docRef = await addDoc(collection(db, REVIEWS_COLLECTION), {
-      ...reviewData,
-      rating: Number(reviewData.rating) || 5,
-      createdAt: serverTimestamp(),
-    });
-    return docRef.id;
-  } catch (err) {
-    console.error("Failed to save review:", err);
-    throw err;
-  }
 }

@@ -100,7 +100,7 @@ export default function TourCard({ tour, lang, t, headingLevel = 3, eager = fals
             {leadGroup ? (
               <>
                 <span className="gt-tour-price-main">
-                  <strong><TourPrice price={tour.groupPrice} lang={lang} variant="card" /></strong>
+                  <strong><TourPrice price={tour.groupPrice} lang={lang} variant="card" approx /></strong>
                   <small>{t("tourCard.perPersonGroup")}</small>
                 </span>
                 {tour.privatePrice && (
@@ -114,7 +114,7 @@ export default function TourCard({ tour, lang, t, headingLevel = 3, eager = fals
             ) : tour.privatePrice ? (
               <>
                 <span className="gt-tour-price-main">
-                  <strong><TourPrice price={tour.privatePrice} lang={lang} variant="card" /></strong>
+                  <strong><TourPrice price={tour.privatePrice} lang={lang} variant="card" approx /></strong>
                   <small>
                     {t("tourCard.privateLabel")}
                     {tour.privateMax ? ` · ${interpolate(t("tourCard.privateUpTo"), { count: tour.privateMax })}` : ""}

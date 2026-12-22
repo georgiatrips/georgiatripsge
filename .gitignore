@@ -1,58 +1,22 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 /node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# builds
 /.next/
 /out/
-
-# production
 /build
+*.tsbuildinfo
+next-env.d.ts
 
-# misc
-.DS_Store
+# secrets
+.env*
 *.pem
 client_secret*.json
 
-# local temp / scratch scripts
-fix.js
-original_page.js
-readlines.js
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
+# hosting
 .vercel
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-
-# Claude Code local session files (worktrees, local settings)
-.claude/
-
-# photos downloaded by `npm run photos -- <place> --download`
-/photo-search/
-
-# typescript
-next-env.d.ts
-*.tsbuildinfo
+# logs and local files
+*.log
+/coverage
+.DS_Store

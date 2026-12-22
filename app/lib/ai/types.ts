@@ -1,4 +1,4 @@
-// Shared types of the central AI assistant (docs/ai-agent).
+// Shared types of the central AI assistant.
 //
 // Everything in app/lib/ai that has no I/O of its own (router, fallback,
 // providers with an injected fetch, validator) imports only from this folder,

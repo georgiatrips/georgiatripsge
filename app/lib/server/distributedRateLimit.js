@@ -14,7 +14,6 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
 const MINUTE = 60;
-const HOUR = 60 * MINUTE;
 
 // Every rule must pass. Windows are per client IP.
 export const DISTRIBUTED_POLICIES = {
@@ -62,10 +61,6 @@ function getLimiters() {
     }));
   }
   return limiters;
-}
-
-export function isDistributedRateLimitConfigured() {
-  return configured;
 }
 
 /**
