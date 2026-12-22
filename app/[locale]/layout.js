@@ -103,7 +103,7 @@ function buildStructuredData(lang = "ka") {
         // NOTE: a fabricated aggregateRating (4.9 / 128 reviews) previously lived
         // here with no real Review data behind it — a structured-data spam risk
         // per Google's guidelines. Removed. Re-add only once wired to genuine,
-        // on-page-visible review data (e.g. via /api/google-reviews).
+        // on-page-visible review data.
         areaServed: [
           { "@type": "Country", name: "Georgia" },
           { "@type": "AdministrativeArea", name: "Adjara" },

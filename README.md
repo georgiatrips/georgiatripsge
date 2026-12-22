@@ -12,7 +12,7 @@ npm run dev
 ```
 
 Open http://localhost:3000. Environment variables live in `.env.local`
-(not committed): Firebase, Cloudinary, Google (Business Profile / Places) and
+(not committed): Firebase, Cloudinary, Google sign-in and
 analytics IDs.
 
 ## Production
@@ -26,9 +26,9 @@ npm run start
 
 - `app/[locale]/` — public pages per language
 - `app/admin/` — admin panel
-- `app/api/` — server routes (bookings, uploads, reviews sync, analytics)
+- `app/api/` — server routes (bookings, uploads, analytics)
 - `app/components/` — shared UI; `app/styles/` — design system CSS
 - `app/lib/i18n/locales/` — all UI text for the five languages
 - `firestore.rules` — Firestore security rules
 - `proxy.js` — rate limiting and API protection
-- `scripts/` — image sizes, transfer place index, IndexNow and Google sign-in helpers
+- `scripts/` — image sizes, transfer place index and IndexNow helpers

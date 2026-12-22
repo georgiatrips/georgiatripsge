@@ -587,7 +587,7 @@ function applyChanges(current, changes, allowDelete) {
 
 // Reads the team's replies the assistant has not read yet, oldest first,
 // and writes what each one teaches into the notes. Runs on the admin's
-// button, after every answered customer message and every 20 minutes
+// button, after every answered customer message and every 30 minutes
 // (api/cron/manager-window). Stops starting new batches after `budgetMs`.
 export async function learnPending({ budgetMs = 30000, maxBatches = 20 } = {}) {
   if (!LEARNING) throw new Error("სწავლა დროებით გამორთულია (ჩასართავად Vercel-ში AI_LEARNING=1).");
@@ -1014,7 +1014,7 @@ async function deliverOffer(request, price, by) {
 }
 
 // Offers the manager left unanswered past their time go to the customer.
-// Runs after every webhook call and every 5 minutes (api/cron/offers).
+// Runs after every webhook call and every 10 minutes (api/cron/offers).
 let offersCheckedAt = 0;
 export async function sendDueOffers() {
   if (Date.now() - offersCheckedAt < 30 * 1000) return { checked: false };

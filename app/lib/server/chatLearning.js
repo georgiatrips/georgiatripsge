@@ -4,7 +4,7 @@
 //   1. By hand: the admin selects text in a chat (usually the team's own
 //      answer: a price quote, a rule, a condition) and presses "🧠 ასწავლე".
 //      learnFromSelection() turns it into one general entry and publishes it.
-//   2. By itself: every 20 minutes (api/cron/manager-window) autoLearnChats()
+//   2. By itself: every 30 minutes (api/cron/manager-window) autoLearnChats()
 //      reads the team's new replies that carry facts (prices, conditions,
 //      services) and publishes what any later customer could use, e.g.
 //      "VIP Sprinter, 7 passengers: Tbilisi Airport → Bakuriani 800 ₾".
@@ -116,7 +116,7 @@ const FACTUAL = /(\d[\d\s.,]*\s*(₾|gel|lari|ლარ|лари|\$|usd|€|eur|
 const worthReading = (m) => m.text && (FACTUAL.test(m.text) || m.text.length >= 160);
 
 // Reads the team's new replies (oldest first) and publishes what they teach.
-// Runs every 20 minutes; the owner can switch it off ("ai".chatLearn false).
+// Runs every 30 minutes; the owner can switch it off ("ai".chatLearn false).
 export async function autoLearnChats({ budgetMs = 40000, maxBatches = 3 } = {}) {
   const run = { read: 0, saved: 0, titles: [] };
   const saved = (await getConfig("ai")) || {};

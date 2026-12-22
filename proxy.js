@@ -111,7 +111,6 @@ function isApiRequest(pathname) {
 const API_LIMITS = {
   "/api/upload": { max: 60, methods: ["POST"] },
   "/api/translate": { max: 120, methods: ["POST"] },
-  "/api/google-reviews": { max: 30, methods: ["GET"] },
   "/api/analytics/track": { max: 60, methods: ["GET", "POST"] },
   // Every booking alerts the team on Telegram; no visitor sends ten a minute.
   "/api/bookings/create": { max: 10, methods: ["POST"] },

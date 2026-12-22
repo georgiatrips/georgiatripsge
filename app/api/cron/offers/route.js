@@ -3,7 +3,7 @@ import { sendDueOffers } from "../../../lib/server/inboxAi";
 import { hasCronSecret, openCronRunAllowed } from "../../../lib/server/cronGuard";
 
 // Sends the customer a proposed price the manager has not answered within 15
-// minutes (inboxAi.js sendDueOffers). Called every 5 minutes by
+// minutes (inboxAi.js sendDueOffers). Called every 10 minutes by
 // .github/workflows/offers.yml (with CRON_SECRET), and after every Meta webhook
 // (directly, not over HTTP). It only ever sends offers that are due, once.
 // Without the secret it still works, but does real work at most once a

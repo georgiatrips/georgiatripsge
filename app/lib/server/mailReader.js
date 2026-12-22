@@ -463,7 +463,7 @@ async function summarize(mails) {
 // and call) and stores their summaries; customers' mails also go to the
 // admin inbox, where the assistant answers the fresh ones; { added,
 // remaining, customers, toAnswer }. `key`: only that mailbox (a Gmail push).
-// Runs on the admin's button, when the panel opens and every 20 minutes
+// Runs on the admin's button, when the panel opens and every 30 minutes
 // (api/cron/manager-window).
 export async function syncMail({ budgetMs = 45000, key } = {}) {
   const ready = await mailReady();

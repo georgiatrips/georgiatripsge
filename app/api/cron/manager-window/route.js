@@ -6,7 +6,7 @@ import { mailReady, syncMail } from "../../../lib/server/mailReader";
 import { hasCronSecret as authorized, openCronRunAllowed } from "../../../lib/server/cronGuard";
 
 // Keeps the tour-request manager's WhatsApp window open (tourRequests.js).
-// Called every 20 minutes by .github/workflows/manager-window.yml and after
+// Called every 30 minutes by .github/workflows/manager-window.yml and after
 // every Meta webhook. The window part is open to anyone: it only ever sends
 // the one note that is due, so calling it more often changes nothing.
 // With "Authorization: Bearer <CRON_SECRET>" the same call also lets the inbox

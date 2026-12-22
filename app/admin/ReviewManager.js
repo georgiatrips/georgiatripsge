@@ -6,7 +6,6 @@ import {
   createReview,
   updateReview,
   deleteReview,
-  upsertGoogleReviews,
 } from "../lib/reviewsFirestore";
 import { useLanguage } from "../lib/i18n/LanguageContext";
 import { adminFetch } from "../lib/apiClient";
@@ -26,7 +25,6 @@ export default function ReviewManager({ onReviewsCountChange }) {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [syncing, setSyncing] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [view, setView] = useState("list");
   const [form, setForm] = useState(emptyForm());
@@ -139,32 +137,6 @@ export default function ReviewManager({ onReviewsCountChange }) {
     }
   };
 
-  const handleSyncGoogle = async () => {
-    setSyncing(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/google-reviews");
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || data.error || "Google-დან მიმოხილვების მიღება ვერ მოხერხდა");
-      }
-      const results = await upsertGoogleReviews(data.data.reviews);
-      await revalidateReviews();
-      const created = results.filter((r) => r.action === "created").length;
-      const updated = results.filter((r) => r.action === "updated").length;
-      setMessage({
-        type: "success",
-        text: `Google-დან სინქრონიზაცია დასრულდა! დამატებული: ${created}, განახლებული: ${updated}`,
-      });
-      await refresh();
-    } catch (err) {
-      console.error(err);
-      setMessage({ type: "error", text: err.message || "სინქრონიზაცია ვერ მოხერხდა" });
-    } finally {
-      setSyncing(false);
-    }
-  };
-
   const filteredReviews = reviews.filter((r) => {
     const nameMatch = !searchQuery || (r.name && r.name.toLowerCase().includes(searchQuery.toLowerCase())) || (r.text && r.text.toLowerCase().includes(searchQuery.toLowerCase()));
     const ratingMatch = ratingFilter === "all" || String(r.rating) === ratingFilter;
@@ -182,9 +154,6 @@ export default function ReviewManager({ onReviewsCountChange }) {
             {editingId ? "რედაქტირება" : "+ დამატება"}
           </button>
         </div>
-        <button type="button" className="admin-btn-add admin-catalog-action" onClick={handleSyncGoogle} disabled={syncing}>
-          {syncing ? "სინქრონიზაცია..." : "Google-იდან სინქრონიზაცია"}
-        </button>
       </div>
         {message && (
           <div className={`admin-alert ${message.type}`} role="status">
@@ -196,22 +165,6 @@ export default function ReviewManager({ onReviewsCountChange }) {
         <header className="admin-form-header">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h2>{editingId ? "მიმოხილვის რედაქტირება" : "ახალი მიმოხილვის დამატება"}</h2>
-            <button
-              type="button"
-              className="admin-btn-ghost"
-              onClick={handleSyncGoogle}
-              disabled={syncing}
-              style={{
-                background: "var(--gt-primary-soft)",
-                color: "var(--gt-primary)",
-                border: "1px solid #b9cfe0",
-                borderRadius: "8px",
-                padding: "0.4rem 0.8rem",
-                fontSize: "0.82rem",
-              }}
-            >
-              {syncing ? "სინქრონიზაცია..." : "Google Maps სინქრონიზაცია"}
-            </button>
           </div>
           <p>მიმოხილვები ავტომატურად გამოჩნდება მთავარ გვერდზე და ტურების დეტალებში.</p>
         </header>
