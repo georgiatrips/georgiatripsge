@@ -1134,6 +1134,7 @@ export const ka = {
     "reviewsEyebrow": "სტუმრების შეფასებები",
     "reviewsTitle": "რას ამბობენ მოგზაურები ჩვენ შესახებ",
     "reviewGoogle": "Google-ის შეფასება",
+    "reviewsAll": "ყველა შეფასება Google-ზე",
     "localEyebrow": "ადგილობრივი საქართველო",
     "localTitle": "ღირსშესანიშნაობებზე ბევრად მეტი",
     "localLead": "ჩვენი მოგზაურობების ფოტოები — Instagram-ზე.",

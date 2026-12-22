@@ -1134,6 +1134,7 @@ export const tr = {
     "reviewsEyebrow": "Misafir yorumları",
     "reviewsTitle": "Gezginler bizim hakkımızda ne diyor",
     "reviewGoogle": "Google yorumu",
+    "reviewsAll": "Tüm yorumlar Google'da",
     "localEyebrow": "Yerel Gürcistan",
     "localTitle": "Gezip görmekten fazlası",
     "localLead": "Gezilerimizin fotoğrafları Instagram'da.",

@@ -7,6 +7,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // A string of at most n characters (also true for a missing optional
+    // field read with .get(key, '')).
+    function shortString(v, n) {
+      return v is string && v.size() <= n;
+    }
+
     function isAdmin() {
       return isAuthenticated() && (
         request.auth.token.admin == true ||
@@ -39,6 +45,9 @@ service cloud.firestore {
       // Public reviews (the app) start unpublished; the homepage shows only
       // reviews without approved == false, and an admin publishes them.
       allow create: if isAdmin() || (
+        request.resource.data.size() <= 20 &&
+        shortString(request.resource.data.get('name', ''), 120) &&
+        shortString(request.resource.data.get('avatar', ''), 1000) &&
         request.resource.data.approved == false &&
         request.resource.data.rating is number &&
         request.resource.data.rating >= 1 && request.resource.data.rating <= 5 &&
@@ -48,16 +57,30 @@ service cloud.firestore {
     }
 
     // Analytics and Visitor Sessions
+    // Written by every visitor's browser (analytics.js): registerPageVisit
+    // writes ~36 fields, heartbeats 5, events 4. Shape and size are bounded;
+    // the number of writes is not (that needs App Check).
     match /visitor_sessions/{sessionId} {
       allow read: if isAdmin();
-      allow create, update: if true;
+      allow create, update: if sessionId.size() <= 64 &&
+        request.resource.data.size() <= 50 &&
+        shortString(request.resource.data.get('currentPage', ''), 1000) &&
+        shortString(request.resource.data.get('currentPageTitle', ''), 500) &&
+        shortString(request.resource.data.get('referrer', ''), 2000) &&
+        shortString(request.resource.data.get('lastActionDetail', ''), 2000);
       allow delete: if isAdmin();
     }
 
     // Events are append-only: a visitor can add one but never rewrite it.
     match /analytics_events/{eventId} {
       allow read: if isAdmin();
-      allow create: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+          ['eventName', 'sessionId', 'visitorId', 'path', 'title', 'params', 'createdAtMillis', 'isoTime', 'createdAt']) &&
+        shortString(request.resource.data.eventName, 64) &&
+        shortString(request.resource.data.get('path', ''), 1000) &&
+        shortString(request.resource.data.get('title', ''), 500) &&
+        (!('params' in request.resource.data) ||
+          (request.resource.data.params is map && request.resource.data.params.size() <= 30));
       allow update: if false;
       allow delete: if isAdmin();
     }
@@ -144,8 +167,14 @@ service cloud.firestore {
     // Community Posts & Blog
     match /posts/{postId} {
       allow read: if true;
-      allow create: if isAuthenticated() && request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && (resource.data.authorId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.authorId == request.auth.uid &&
+        request.resource.data.size() <= 20 &&
+        shortString(request.resource.data.get('text', ''), 10000);
+      allow delete: if isAuthenticated() && (resource.data.authorId == request.auth.uid || isAdmin());
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.authorId == request.auth.uid &&
+        request.resource.data.authorId == request.auth.uid &&
+        request.resource.data.size() <= 20 &&
+        shortString(request.resource.data.get('text', ''), 10000));
 
       match /likes/{userId} {
         allow read: if true;
@@ -154,7 +183,9 @@ service cloud.firestore {
 
       match /comments/{commentId} {
         allow read: if true;
-        allow create: if isAuthenticated() && request.resource.data.authorId == request.auth.uid;
+        allow create: if isAuthenticated() && request.resource.data.authorId == request.auth.uid &&
+          request.resource.data.size() <= 20 &&
+          shortString(request.resource.data.get('text', ''), 10000);
         allow update, delete: if isAuthenticated() && (resource.data.authorId == request.auth.uid || isAdmin());
       }
 

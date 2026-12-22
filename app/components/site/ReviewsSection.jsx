@@ -1,4 +1,5 @@
-import { StarIcon } from "../Icons";
+import { COMPANY_PROFILE } from "../../lib/companyProfile";
+import { ArrowRightIcon, StarIcon } from "../Icons";
 import ReviewText from "./ReviewText";
 import "../../styles/reviews.css";
 
@@ -37,6 +38,14 @@ export default function ReviewsSection({ reviews = [], t, tone = "white", headin
             </li>
           ))}
         </ul>
+        {reviews.some((r) => r.source === "google") && (
+          <p className="gt-reviews-all">
+            <a href={COMPANY_PROFILE.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="gt-link">
+              {t("homepage.reviewsAll")}
+              <ArrowRightIcon size={16} />
+            </a>
+          </p>
+        )}
       </div>
     </section>
   );

@@ -1134,6 +1134,7 @@ export const ru = {
     "reviewsEyebrow": "Отзывы гостей",
     "reviewsTitle": "Что о нас говорят путешественники",
     "reviewGoogle": "Отзыв в Google",
+    "reviewsAll": "Все отзывы в Google",
     "localEyebrow": "Настоящая Грузия",
     "localTitle": "Больше, чем просто достопримечательности",
     "localLead": "Фотографии наших поездок — в Instagram.",

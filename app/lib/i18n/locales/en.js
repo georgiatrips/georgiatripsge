@@ -1134,6 +1134,7 @@ export const en = {
     "reviewsEyebrow": "Guest reviews",
     "reviewsTitle": "What travelers say about us",
     "reviewGoogle": "Google review",
+    "reviewsAll": "See all reviews on Google",
     "localEyebrow": "Local Georgia",
     "localTitle": "More than sightseeing",
     "localLead": "Photos from our trips are on Instagram.",

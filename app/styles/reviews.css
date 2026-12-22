@@ -81,3 +81,5 @@
 
 .gt-review-author { display: grid; margin-block-start: auto; }
 .gt-review-author small { color: var(--gt-muted); }
+
+.gt-reviews-all { margin: 1.5rem 0 0; }

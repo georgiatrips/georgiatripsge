@@ -1134,6 +1134,7 @@ export const ar = {
     "reviewsEyebrow": "آراء الضيوف",
     "reviewsTitle": "ماذا يقول المسافرون عنا",
     "reviewGoogle": "تقييم على Google",
+    "reviewsAll": "جميع التقييمات على Google",
     "localEyebrow": "جورجيا المحلية",
     "localTitle": "أكثر من مجرد جولة سياحية",
     "localLead": "صور رحلاتنا على إنستغرام.",
