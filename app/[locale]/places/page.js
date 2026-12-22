@@ -8,11 +8,11 @@ import { placePath } from "../../lib/slugs";
 import "./places.css";
 
 const COPY = {
-  ka: { title: "ღირსშესანიშნაობები საქართველოში | GeorgiaTrips", description: "საქართველოს ულამაზესი ადგილები, კულტურული და ბუნებრივი ძეგლები — ყაზბეგი, სვანეთი, მარტვილი, ვარძია, უფლისციხე, პრომეთეს მღვიმე და სხვა.", home: "მთავარი", crumb: "ღირსშესანიშნაობები" },
-  en: { title: "Top Attractions in Georgia | GeorgiaTrips", description: "Georgia's most beautiful places, cultural and natural landmarks — Kazbegi, Svaneti, Martvili, Vardzia, Uplistsikhe, Prometheus Cave and more.", home: "Home", crumb: "Attractions" },
-  ru: { title: "Достопримечательности Грузии | GeorgiaTrips", description: "Самые красивые места, культурные и природные памятники Грузии — Казбеги, Сванетия, Мартвили, Вардзия, Уплисцихе, пещера Прометея и другие.", home: "Главная", crumb: "Достопримечательности" },
-  tr: { title: "Gürcistan'da Görülecek Yerler | GeorgiaTrips", description: "Gürcistan'ın en güzel yerleri, kültürel ve doğal simgeleri — Kazbegi, Svaneti, Martvili, Vardzia, Uplistsikhe, Prometheus Mağarası ve daha fazlası.", home: "Ana Sayfa", crumb: "Görülecek Yerler" },
-  ar: { title: "أفضل المعالم السياحية في جورجيا | GeorgiaTrips", description: "أجمل الأماكن والمعالم الثقافية والطبيعية في جورجيا — كازبيجي، سفانيتي، مارتفيلي، فاردزيا، أوبليستسيخي، كهف بروميثيوس والمزيد.", home: "الرئيسية", crumb: "المعالم السياحية" },
+  ka: { title: "ღირსშესანიშნაობები საქართველოში: 100+ ადგილი | GeorgiaTrips", description: "რა ვნახოთ საქართველოში რეგიონების მიხედვით: ბათუმი და აჭარა, თბილისი, ყაზბეგი, კახეთი, მარტვილი, ვარძია, პრომეთეს მღვიმე. ფოტოები, აღწერა და ტურები.", home: "მთავარი", crumb: "ღირსშესანიშნაობები" },
+  en: { title: "100+ Places to Visit in Georgia (Country) | GeorgiaTrips", description: "What to see in Georgia, by region: Batumi and Adjara, Tbilisi, Kazbegi, Kakheti, Martvili Canyon, Vardzia, Prometheus Cave. Photos, short guides and tours.", home: "Home", crumb: "Attractions" },
+  ru: { title: "Достопримечательности Грузии: 100+ мест | GeorgiaTrips", description: "Что посмотреть в Грузии по регионам: Батуми и Аджария, Тбилиси, Казбеги, Кахетия, Мартвильский каньон, Вардзия, пещера Прометея. Фото, описания и туры.", home: "Главная", crumb: "Достопримечательности" },
+  tr: { title: "Gürcistan'da Gezilecek Yerler: 100+ Yer | GeorgiaTrips", description: "Bölgelere göre Gürcistan'da gezilecek yerler: Batum ve Acara, Tiflis, Kazbegi, Kaheti, Martvili Kanyonu, Vardzia, Prometheus Mağarası. Fotoğraflar ve turlar.", home: "Ana Sayfa", crumb: "Görülecek Yerler" },
+  ar: { title: "الأماكن السياحية في جورجيا: أكثر من 100 مكان | GeorgiaTrips", description: "ماذا ترى في جورجيا حسب المناطق: باتومي وأدجارا وتبليسي وكازبيجي وكاخيتي ووادي مارتفيلي وفاردزيا وكهف بروميثيوس. صور ووصف مختصر وجولات.", home: "الرئيسية", crumb: "المعالم السياحية" },
 };
 
 export async function generateMetadata({ params }) {

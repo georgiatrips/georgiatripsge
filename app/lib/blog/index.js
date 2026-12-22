@@ -12,11 +12,15 @@ import upperAdjara from "./articles/upper-adjara-goderdzi-road-trip";
 import vardziaDayTrip from "./articles/vardzia-day-trip-from-batumi";
 import kutaisiTskaltubo from "./articles/kutaisi-tskaltubo-day-trip";
 import guriaCoast from "./articles/guria-coast-gomis-mta";
+import howToGetToBatumi from "./articles/how-to-get-to-batumi";
+import bestTimeBatumi from "./articles/best-time-to-visit-batumi";
 
 export const BLOG_CATEGORIES = ["batumi", "mountains", "coast", "day-trips"];
 
 // Newest first; ties keep this order, so the featured guide comes first.
 const ARTICLES = [
+  howToGetToBatumi,
+  bestTimeBatumi,
   machakhelaGorge,
   batumiFirstTime,
   upperAdjara,

@@ -98,7 +98,9 @@ function heroTitle(text) {
   return String(text || "")
     .split("\n")
     .map((line, index) => (
-      <span key={index} className="gt-hero-title-line">{withEmphasis(line.trim())}</span>
+      // The space keeps the last and first words of two lines apart when the
+      // heading is read as plain text ("Georgia with", not "Georgiawith").
+      <Fragment key={index}>{index > 0 ? " " : null}<span className="gt-hero-title-line">{withEmphasis(line.trim())}</span></Fragment>
     ));
 }
 

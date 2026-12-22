@@ -527,8 +527,10 @@ function RequestDraft({ conversation, onDone, onError, onOk }) {
       {conversation.requestDraft.offer && (
         <small>
           💰 ფასი საიტის მონაცემებიდან: <strong>{conversation.requestDraft.offer.total} ₾</strong> (
-          {conversation.requestDraft.offer.items.map((i) => `${i.label}: ${i.unitPrice} ₾${i.qty > 1 ? ` × ${i.qty}` : ""}`).join("; ")}). მენეჯერს
-          ამ ფასს შევთავაზებთ; 15 წუთში თუ არ უპასუხა, კლიენტს გაეგზავნება.
+          {conversation.requestDraft.offer.items.map((i) => `${i.label}: ${i.unitPrice} ₾${i.qty > 1 ? ` × ${i.qty}` : ""}`).join("; ")}).{" "}
+          {conversation.requestDraft.offer.status
+            ? "ფასი კლიენტისთვის უკვე ჩაწერილია პასუხის მონახაზში."
+            : "მენეჯერს ამ ფასს შევთავაზებთ; 15 წუთში თუ არ უპასუხა, კლიენტს გაეგზავნება."}
         </small>
       )}
       <div>

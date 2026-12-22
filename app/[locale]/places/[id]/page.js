@@ -1,11 +1,14 @@
 import React, { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getCachedPlaceBySlugOrId, getCachedPlacesForRelated, getCachedToursForRelated } from "../../../lib/server/cachedData";
+import { getCachedPlaceBySlugOrId, getCachedPlacesForRelated, getCachedToursForRelated, loadTransferPrices } from "../../../lib/server/cachedData";
 import { placeCardPayload } from "../../../lib/server/clientPayload";
 import { getContentSlug, placePath } from "../../../lib/slugs";
 import { asLocalizedText } from "../../../lib/toursFirestore";
 import { formatRegionName } from "../../../lib/placesMeta";
 import PlaceDetailClient from "../../../components/places/PlaceDetailClient";
+import { placeTitle, toMetaDescription } from "../../../lib/seo/titles";
+import { transfersForPlace } from "../../../lib/transfers/placeRoutes";
+import RouteLinks from "../../../components/transfers/RouteLinks";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata } from "../../../lib/siteConfig";
 import "../places.css";
 
@@ -46,7 +49,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { locale, id: placeId } = await params;
   const lang = getRequestLocale(locale);
-  const place = await getCachedPlaceBySlugOrId(placeId);
+  const [place, tours] = await Promise.all([getCachedPlaceBySlugOrId(placeId), getCachedToursForRelated()]);
 
   if (!place) notFound();
 
@@ -58,8 +61,14 @@ export async function generateMetadata({ params }) {
   return buildLocalizedMetadata({
     path: placePath(place),
     lang,
-    title: `${title} (${region}) | GeorgiaTrips`,
-    description: desc.slice(0, 160),
+    title: placeTitle({
+      name: title,
+      region,
+      lang,
+      hasTours: toursStoppingAt(place, tours).length > 0,
+      inGeorgia: asLocalizedText(place.region, "ka") !== "თურქეთი",
+    }),
+    description: toMetaDescription(desc),
     image: imgUrl,
   });
 }
@@ -78,6 +87,10 @@ export default async function PlaceDetailPage({ params }) {
   const desc = place ? asLocalizedText(place.desc, lang) || asLocalizedText(place.desc, "ka") || "" : "";
   const region = place ? formatRegionName(asLocalizedText(place.region, lang) || asLocalizedText(place.region, "ka"), lang) : "Georgia";
   const bc = BREADCRUMB_COPY[lang] || BREADCRUMB_COPY.en;
+  const inTurkey = asLocalizedText(place.region, "ka") === "თურქეთი";
+  // Prices next to the links come from the saved seasonal table.
+  await loadTransferPrices();
+  const transfers = transfersForPlace(place, lang);
 
   const jsonLd = place
     ? {
@@ -88,11 +101,12 @@ export default async function PlaceDetailPage({ params }) {
             "@id": `${pageUrl}#attraction`,
             "name": title,
             "description": desc,
+            "url": pageUrl,
             "image": place.img || `${SITE_URL}/hero.webp`,
             "address": {
               "@type": "PostalAddress",
               "addressRegion": region,
-              "addressCountry": "GE",
+              "addressCountry": inTurkey ? "TR" : "GE",
             },
           },
           {
@@ -121,6 +135,12 @@ export default async function PlaceDetailPage({ params }) {
           initialPlace={place}
           initialAllPlaces={relatedPlacesFor(place, places)}
           initialTours={toursStoppingAt(place, tours)}
+          transfers={transfers && (
+            <div className="place-transfers">
+              <h2 className="gt-h2">{transfers.title}</h2>
+              <RouteLinks routes={transfers.routes} lang={lang} />
+            </div>
+          )}
         />
       </Suspense>
     </>

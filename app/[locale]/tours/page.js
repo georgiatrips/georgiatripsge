@@ -8,11 +8,11 @@ import { tourPath } from "../../lib/slugs";
 import "./tours.css";
 
 const COPY = {
-  ka: { title: "ტურები საქართველოში | GeorgiaTrips", description: "საუკეთესო 1-დღიანი და მრავალდღიანი ინდივიდუალური და ჯგუფური ტურები საქართველოში — ბათუმი, სვანეთი, ყაზბეგი, კახეთი, რაჭა. დაჯავშნეთ ონლაინ.", home: "მთავარი", crumb: "ტურები" },
-  en: { title: "Tours in Georgia | GeorgiaTrips", description: "Best day trips and multi-day private & group tours in Georgia — Batumi, Svaneti, Kazbegi, Kakheti, Racha. Book online.", home: "Home", crumb: "Tours" },
-  ru: { title: "Туры по Грузии | GeorgiaTrips", description: "Лучшие однодневные и многодневные индивидуальные и групповые туры по Грузии — Батуми, Сванетия, Казбеги, Кахетия, Рача. Бронируйте онлайн.", home: "Главная", crumb: "Туры" },
-  tr: { title: "Gürcistan'da Turlar | GeorgiaTrips", description: "Gürcistan'da en iyi günübirlik ve çok günlük özel ve grup turları — Batum, Svaneti, Kazbegi, Kaheti, Raça. Online rezervasyon.", home: "Ana Sayfa", crumb: "Turlar" },
-  ar: { title: "جولات في جورجيا | GeorgiaTrips", description: "أفضل الجولات اليومية والمتعددة الأيام الخاصة والجماعية في جورجيا — باتومي، سفانيتي، كازبيجي، كاخيتي، راتشا. احجز عبر الإنترنت.", home: "الرئيسية", crumb: "الجولات" },
+  ka: { title: "ყველა ტური საქართველოში: ჯგუფური და ინდივიდუალური | GeorgiaTrips", description: "ჯგუფური და ინდივიდუალური ტურები ბათუმიდან ფასებითა და თარიღებით: მთიანი აჭარა, გოდერძი, მარტვილი, პრომეთეს მღვიმე, ვარძია, გომის მთა. გადახდა ტურის დღეს.", home: "მთავარი", crumb: "ტურები" },
+  en: { title: "All Tours in Georgia: Group & Private, with Prices | GeorgiaTrips", description: "Group and private tours from Batumi with dates and prices: mountainous Adjara, Goderdzi, Martvili Canyon, Prometheus Cave, Vardzia, Gomis Mta. Pay on the day.", home: "Home", crumb: "Tours" },
+  ru: { title: "Все туры по Грузии: групповые и индивидуальные | GeorgiaTrips", description: "Групповые и индивидуальные туры из Батуми с датами и ценами: горная Аджария, Годердзи, Мартвильский каньон, пещера Прометея, Вардзия. Оплата в день тура.", home: "Главная", crumb: "Туры" },
+  tr: { title: "Gürcistan'daki Tüm Turlar: Grup ve Özel Tur | GeorgiaTrips", description: "Batum çıkışlı grup turları ve özel turlar, tarih ve fiyatlarıyla: dağlık Acara, Goderdzi, Martvili Kanyonu, Prometheus Mağarası, Vardzia. Ödeme tur günü.", home: "Ana Sayfa", crumb: "Turlar" },
+  ar: { title: "كل الجولات في جورجيا: جماعية وخاصة بالأسعار | GeorgiaTrips", description: "جولات جماعية وخاصة من باتومي بالتواريخ والأسعار: أدجارا الجبلية وغوديردزي ووادي مارتفيلي وكهف بروميثيوس وفاردزيا. الدفع يوم الجولة.", home: "الرئيسية", crumb: "الجولات" },
 };
 
 // Prices are numbers in Firestore but can be strings like "₾100/კაცი" in older

@@ -43,7 +43,7 @@ function RelatedSection({ title, link = null, tone = "white", children }) {
   );
 }
 
-export default function PlaceDetailClient({ initialPlace = null, initialAllPlaces = [], initialTours = [] }) {
+export default function PlaceDetailClient({ initialPlace = null, initialAllPlaces = [], initialTours = [], transfers = null }) {
   const { t, lang } = useLanguage();
   const [place] = useState(initialPlace);
   const [all] = useState(initialAllPlaces);
@@ -101,6 +101,7 @@ export default function PlaceDetailClient({ initialPlace = null, initialAllPlace
               <Link href={getLocalizedHref("/places", lang)} className="gt-link place-back-link" prefetch={false}>{t("placeDetail.backAll")}</Link>
               <h2 className="gt-h2">{t("placeDetail.aboutTitle")}</h2>
               <p className="place-detail-copy">{asLocalizedText(place.desc, lang)}</p>
+              {transfers}
             </article>
             {/* The way from "what is this place" to "take me there". */}
             <aside className="place-detail-aside">

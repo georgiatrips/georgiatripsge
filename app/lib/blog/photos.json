@@ -428,5 +428,73 @@
       "license": "CC BY-SA 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:Gomismta_and_the_Lesser_Caucasus_mountains.jpg"
     }
+  ],
+  "how-to-get-to-batumi": [
+    {
+      "src": "/blog/batumi-first-time-guide/1.webp",
+      "width": 1600,
+      "height": 1200,
+      "author": "polinakoshkadelik",
+      "license": "CC BY 2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Batumi_littoral_boulevard_aerial_view.jpg"
+    },
+    {
+      "src": "/blog/kutaisi-tskaltubo-day-trip/1.webp",
+      "width": 1600,
+      "height": 1066,
+      "author": "Alexkom000",
+      "license": "CC BY 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2025-06-21_View_of_Kutaisi_from_the_Ukimerioni_Fortress.jpg"
+    },
+    {
+      "src": "/blog/batumi-first-time-guide/5.webp",
+      "width": 1600,
+      "height": 1067,
+      "author": "Dmitry A. Mottl",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Batumi_sunset.jpg"
+    },
+    {
+      "src": "/blog/gonio-kvariati-sarpi-coast/8.webp",
+      "width": 1600,
+      "height": 900,
+      "author": "Democ-soc",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sarpi_2022.jpg"
+    }
+  ],
+  "best-time-to-visit-batumi": [
+    {
+      "src": "/blog/batumi-first-time-guide/5.webp",
+      "width": 1600,
+      "height": 1067,
+      "author": "Dmitry A. Mottl",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Batumi_sunset.jpg"
+    },
+    {
+      "src": "/blog/gonio-kvariati-sarpi-coast/6.webp",
+      "width": 1600,
+      "height": 1042,
+      "author": "Giorgi Balakhadze",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sarpi_Beach,_Georgia.jpg"
+    },
+    {
+      "src": "/blog/batumi-first-time-guide/7.webp",
+      "width": 1600,
+      "height": 1200,
+      "author": "Kober",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Views_from_Batumi_Botanical_Gardens,_Mtsvane_Kontskhi,_Batumi,_Adjara,_Georgia_01.jpg"
+    },
+    {
+      "src": "/blog/upper-adjara-goderdzi-road-trip/6.webp",
+      "width": 1600,
+      "height": 1067,
+      "author": "Krzysztof Ziarnek, Kenraiz",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Goderdzi_Pass_kz01.jpg"
+    }
   ]
 }

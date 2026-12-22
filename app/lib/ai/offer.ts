@@ -1,3 +1,4 @@
+import { replyMatchesLanguage } from "./language.ts";
 import { extractAmounts } from "./validator.ts";
 
 // A price offer for a ready request, built from the site's own prices.
@@ -26,6 +27,35 @@ export interface Offer {
 }
 
 export const PRICE_PLACEHOLDER = "{PRICE}";
+// The ways a model writes the placeholder: {PRICE}, {{price}}, [PRICE], {ფასი}.
+const PRICE_FORMS = /\{+\s*(?:total[ _]?)?(?:price|ფასი|цена|fiyat|السعر)\s*\}+|\[\s*(?:total[ _]?)?PRICE\s*\]/giu;
+// Any unfilled template field: "{PRICE}", "{DATE}", "[PRICE]".
+const TEMPLATE_FIELD = /[{}]|\[\s*[A-Z][A-Z _]*\]/u;
+
+// True when a text still has a template field in it: it must never be sent.
+export const hasPlaceholder = (text: unknown) => TEMPLATE_FIELD.test(String(text || ""));
+
+// The offer in fixed words, when the model's own text can't be used.
+const OFFER_TEXT: Record<string, string> = {
+  ka: "თქვენი მოთხოვნის მიხედვით, სრული ფასია {PRICE}. გაწყობთ?",
+  en: "For your request, the total price is {PRICE}. Does that suit you?",
+  ru: "По Вашему запросу полная стоимость — {PRICE}. Вам подходит?",
+  uk: "За Вашим запитом повна вартість — {PRICE}. Вам підходить?",
+  tr: "Talebiniz için toplam fiyat {PRICE}. Sizin için uygun mu?",
+  ar: "السعر الإجمالي لطلبكم هو {PRICE}. هل يناسبكم؟",
+  he: "המחיר הכולל לבקשה שלכם הוא {PRICE}. האם זה מתאים לכם?",
+};
+
+// The model's offer text when it is usable: in the customer's language, the
+// total exactly where {PRICE} stands, no other field and no amount of its own.
+export function offerTextFor(text: string, language: string): string {
+  const own = String(text || "").replace(PRICE_FORMS, PRICE_PLACEHOLDER);
+  const rest = own.split(PRICE_PLACEHOLDER).join("");
+  const usable = own.includes(PRICE_PLACEHOLDER) && !hasPlaceholder(rest) && !extractAmounts(rest).length;
+  if (usable && (!language || replyMatchesLanguage(rest, language))) return own;
+  return OFFER_TEXT[language] || OFFER_TEXT.en;
+}
+
 const MAX_ITEMS = 6;
 const MAX_QTY = 60;
 
@@ -56,7 +86,8 @@ export function buildOffer(
 // The customer's message with the price filled in.
 export function offerMessage(text: string, price: number): string {
   const amount = `${price} ₾`;
-  return text.includes(PRICE_PLACEHOLDER) ? text.split(PRICE_PLACEHOLDER).join(amount) : `${text} ${amount}`;
+  const own = text.replace(PRICE_FORMS, PRICE_PLACEHOLDER);
+  return own.includes(PRICE_PLACEHOLDER) ? own.split(PRICE_PLACEHOLDER).join(amount) : `${own} ${amount}`;
 }
 
 // A price the manager wrote: "250", "250 ლარი", "₾ 1 200". null if none.

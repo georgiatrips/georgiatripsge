@@ -23,6 +23,6 @@ test("fixed inbox texts", () => {
   assert.match(greetingWithIntro(quickReply("Hello 👋")!).reply, /virtual assistant/);
   assert.equal(languageCode("Georgian"), "ka");
   assert.equal(languageCode("ru"), "ru");
-  assert.match(requestReceivedText("Russian", true)!, /15 минут/);
+  assert.match(requestReceivedText("Russian", true)!, /Уточняем цену/);
   assert.equal(requestReceivedText("German", true), null);
 });

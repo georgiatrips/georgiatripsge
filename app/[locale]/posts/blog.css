@@ -822,3 +822,10 @@ button.blog-chip:hover {
     transform: none;
   }
 }
+
+/* Transfer route links inside an article section */
+.blog-section .landing-route-links { margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.blog-section .landing-route-links a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 56px; border-block-end: 1px solid var(--gt-line-strong); color: var(--gt-ink); font-weight: 700; text-decoration: none; }
+.blog-section .landing-route-links a:hover { color: var(--gt-primary); }
+.blog-section .landing-route-links a:focus-visible { outline: 3px solid var(--gt-teal); outline-offset: 2px; }
+.blog-section .landing-route-links small { flex: none; font-size: 1rem; font-weight: 800; color: var(--gt-primary); }

@@ -89,3 +89,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .place-card-media img { transition: none; } }
+
+/* Transfer links under a place's description */
+.place-transfers { max-width: 46rem; margin-top: clamp(2.25rem, 4vw, 3.25rem); }
+.place-transfers .gt-h2 { margin: 0 0 0.75rem; font-size: clamp(1.4rem, 2.2vw, 1.8rem); }
+.place-transfers ul { margin: 0; padding: 0; list-style: none; }
+.place-transfers a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 56px; border-block-end: 1px solid var(--gt-line-strong); color: var(--gt-ink); font-weight: 700; text-decoration: none; }
+.place-transfers a:hover { color: var(--gt-primary); }
+.place-transfers a:focus-visible { outline: 3px solid var(--gt-teal); outline-offset: 2px; }
+.place-transfers small { flex: none; font-size: 1rem; font-weight: 800; color: var(--gt-primary); }

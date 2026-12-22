@@ -149,25 +149,26 @@ export function greetingWithIntro(reply: AssistantReply): AssistantReply {
 
 // A ready request went to the manager: what the customer is told.
 const RECEIVED: Record<string, [string, string]> = {
-  // [with a price offer (sent within about 15 minutes), without one]
+  // [with a price the manager is checking, without one]. No number of
+  // minutes: the manager may take longer.
   ka: [
-    "გმადლობთ! თქვენი მოთხოვნა მივიღეთ. ფასს დაახლოებით 15 წუთში გამოგიგზავნით.",
+    "გმადლობთ! თქვენი მოთხოვნა მივიღეთ. ფასს ვამოწმებთ და მალე მოგწერთ.",
     "გმადლობთ! თქვენი მოთხოვნა მივიღეთ და მენეჯერი უკვე ამზადებს შეთავაზებას. მალე მოგწერთ.",
   ],
   en: [
-    "Thank you! We have received your request. We will send you the price within about 15 minutes.",
+    "Thank you! We have received your request. We are checking the price and will write to you soon.",
     "Thank you! We have received your request, and our manager is already preparing an offer. We will write to you soon.",
   ],
   ru: [
-    "Спасибо! Мы получили Ваш запрос. Цену пришлём примерно в течение 15 минут.",
+    "Спасибо! Мы получили Ваш запрос. Уточняем цену и скоро Вам напишем.",
     "Спасибо! Мы получили Ваш запрос, менеджер уже готовит предложение. Скоро Вам напишем.",
   ],
   tr: [
-    "Teşekkürler! Talebinizi aldık. Fiyatı yaklaşık 15 dakika içinde göndereceğiz.",
+    "Teşekkürler! Talebinizi aldık. Fiyatı kontrol ediyoruz, kısa süre içinde size yazacağız.",
     "Teşekkürler! Talebinizi aldık, yöneticimiz teklifinizi hazırlıyor. Kısa süre içinde size yazacağız.",
   ],
   ar: [
-    "شكرًا لكم! استلمنا طلبكم، وسنرسل لكم السعر خلال 15 دقيقة تقريبًا.",
+    "شكرًا لكم! استلمنا طلبكم، ونتحقق من السعر وسنكتب لكم قريبًا.",
     "شكرًا لكم! استلمنا طلبكم، ويقوم مديرنا الآن بإعداد العرض. سنكتب لكم قريبًا.",
   ],
 };

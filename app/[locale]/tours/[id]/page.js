@@ -6,6 +6,8 @@ import { placesLinkedFrom, tourCardPayload } from "../../../lib/server/clientPay
 import { getContentSlug, placePath, tourPath } from "../../../lib/slugs";
 import TourDetailClient from "../../../components/tours/TourDetailClient";
 import { visibleReviews } from "../../../components/site/ReviewsSection";
+import { toMetaDescription } from "../../../lib/seo/titles";
+import { curatedTourTitle } from "../../../lib/seo/tourTitles";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata } from "../../../lib/siteConfig";
 
 // "<tour title> – Day Tour from Tbilisi": the words travellers actually search
@@ -13,7 +15,8 @@ import { SITE_URL, getRequestLocale, buildLocalizedMetadata } from "../../../lib
 // own `departure` field — a Kazbegi trip leaving Tbilisi must not be titled
 // "from Batumi". Batumi is the fallback because that is where the company is
 // based and where every tour without a stated departure starts.
-// A per-language `seoTitle` on the tour still overrides all of this.
+// A per-language `seoTitle` on the tour overrides all of this, then the short
+// titles in lib/seo/tourTitles.js.
 const DEPARTURE_LABEL = {
   batumi: { en: "Batumi", ru: "Батуми", ar: "باتومي", ka: "ბათუმიდან", tr: "Batum'dan" },
   tbilisi: { en: "Tbilisi", ru: "Тбилиси", ar: "تبليسي", ka: "თბილისიდან", tr: "Tiflis'ten" },
@@ -43,14 +46,6 @@ function tourTitleSuffix(lang, city, days) {
     default:
       return multi ? `${days}-Day Tour from ${d.en}` : `Day Tour from ${d.en}`;
   }
-}
-
-// Meta descriptions are cut at a word boundary near Google's snippet length.
-function toMetaDescription(text, max = 155) {
-  const clean = String(text || "").replace(/\s+/g, " ").trim();
-  if (clean.length <= max) return clean;
-  const cut = clean.slice(0, max);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 20)).replace(/[\s,.;:–—-]+$/, "")}…`;
 }
 
 const BREADCRUMB_COPY = {
@@ -98,7 +93,7 @@ export async function generateMetadata({ params }) {
   const imgUrl = tour.img || `${SITE_URL}/hero.webp`;
 
   const suffix = tourTitleSuffix(lang, departureCity(tour), isMultiDayTour(tour) ? tourDurationDays(tour.duration) || 2 : 1);
-  const seoTitle = asLocalizedText(tour.seoTitle, lang) || `${title} – ${suffix}`;
+  const seoTitle = asLocalizedText(tour.seoTitle, lang) || curatedTourTitle(tour, lang) || `${title} – ${suffix}`;
 
   return buildLocalizedMetadata({
     path: tourPath(tour),

@@ -164,6 +164,12 @@ const ALLOWED_BOTS = [
   "linkedinbot",
   "pinterest",
   "petalbot",
+  // Search engines of single countries: Naver (Korea), Seznam (Czechia),
+  // Qwant (France), Cốc Cốc (Vietnam).
+  "yeti/",
+  "seznambot",
+  "qwantbot",
+  "coccocbot",
   "chrome-lighthouse",
   "lighthouse",
   "pagespeed",

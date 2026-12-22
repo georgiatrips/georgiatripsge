@@ -20,7 +20,8 @@ import { aiMayConfirm } from "./seasonalPrices";
 const PLACE_TYPES = { city: 0, airport: 0, region: 50, village: 55, sight: 60 };
 // Words that are also names of small places.
 const STOP = new Set(
-  "transfer transferi price fasi tour turi hotel city airport aeroport center centri from what much how hello please tomorrow today rogor ramdeni girs gamarjoba madloba skolko stoit iz do hava fiyat nasil kadar".split(" ")
+  // "prise" is how looseLatin() writes "price"; it is also the village Prisi.
+  "transfer transferi price prise prises fasi tour turi hotel city airport aeroport center centri from what much how hello please tomorrow today rogor ramdeni girs gamarjoba madloba skolko stoit iz do hava fiyat nasil kadar".split(" ")
 );
 const AIRPORT_WORDS = ["airport", "aeroport", "havaliman", "matar"];
 // Georgian and Russian endings after a place name: ბათუმიდან, თბილისამდე,
@@ -81,6 +82,7 @@ const CITY_AIRPORT = { batumi_city: "batumi_airport", tbilisi_city: "tbilisi_air
 const BY_ID = Object.fromEntries(TRANSFER_LOCATIONS.map((l) => [l.id, l]));
 
 function lookup(words) {
+  if (words.length === 1 && STOP.has(words[0])) return null;
   const d = dictionary();
   const joined = words.join(" ");
   if (d.has(joined)) return d.get(joined);

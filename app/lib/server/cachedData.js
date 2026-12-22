@@ -5,13 +5,14 @@ import { collection, doc, getDoc, getDocs, limit, query, where } from "firebase/
 import { db } from "../firebase";
 import { fetchAllPlaces, normalizePlace } from "../placesFirestore";
 import { listPostSummaries } from "../postsFirestore";
-import { listHotels } from "../hotelsFirestore";
+import { fetchHotels } from "../hotelsFirestore";
 import { findBySlugOrId, getContentSlug } from "../slugs";
 import { itemCacheTag } from "../cacheTags";
-import { listReviews } from "../reviewsFirestore";
+import { fetchReviews } from "../reviewsFirestore";
 import { getCustomTransferPlaces } from "../transfers/customPlacesFirestore";
 import { getTransferPrices, normalizeTransferPrices, setTransferPrices } from "../transfers/seasonalPrices";
 import { getAdminDb } from "./adminAuth";
+import { correctPlace, correctTour } from "../content/textFixes";
 
 // settings/transfer_prices: the seasonal route prices (admin → ტრანსფერის
 // ფასები). Read with the Admin SDK when configured, else the public SDK (the
@@ -92,35 +93,53 @@ async function loadPlaces() {
   return serializeForClient(await fetchAllPlaces());
 }
 
+// A failed read must not be cached: the empty list would stay until the next
+// admin save. The error is thrown inside the cache and becomes [] out here.
+function orEmptyOnError(name, load) {
+  return async () => {
+    try {
+      return await load();
+    } catch (err) {
+      console.error(`[${name}] Error:`, err?.message || err);
+      return [];
+    }
+  };
+}
+
+// Corrections run on what the cache returns, so they need no new Firestore read.
+function corrected(load, correct) {
+  return async () => (await load()).map(correct);
+}
+
 /**
  * All active tours (`active: false` ones are left out), for catalogs and
  * listings. Refreshed by every tour save (tag 'tours').
  */
-export const getCachedTours = unstable_cache(loadActiveTours, ["all-tours-cache", DEPLOY_KEY], {
+export const getCachedTours = corrected(unstable_cache(loadActiveTours, ["all-tours-cache", DEPLOY_KEY], {
   revalidate: false,
   tags: ["tours"],
-});
+}), correctTour);
 
 /** All places, for catalogs and listings. Refreshed by every place save (tag 'places'). */
-export const getCachedPlaces = unstable_cache(loadPlaces, ["all-places-cache", DEPLOY_KEY], {
+export const getCachedPlaces = corrected(unstable_cache(loadPlaces, ["all-places-cache", DEPLOY_KEY], {
   revalidate: false,
   tags: ["places"],
-});
+}), correctPlace);
 
 /**
  * The same lists for the related-items blocks of detail pages (similar places,
  * tours that stop here, similar tours). Not refreshed by an edit: a card there
  * may show an old title or photo until the next deploy or deletion.
  */
-export const getCachedToursForRelated = unstable_cache(loadActiveTours, ["related-tours-cache", DEPLOY_KEY], {
+export const getCachedToursForRelated = corrected(unstable_cache(loadActiveTours, ["related-tours-cache", DEPLOY_KEY], {
   revalidate: false,
   tags: ["tours-related"],
-});
+}), correctTour);
 
-export const getCachedPlacesForRelated = unstable_cache(loadPlaces, ["related-places-cache", DEPLOY_KEY], {
+export const getCachedPlacesForRelated = corrected(unstable_cache(loadPlaces, ["related-places-cache", DEPLOY_KEY], {
   revalidate: false,
   tags: ["places-related"],
-});
+}), correctPlace);
 
 // Thrown (never returned) for a missing item: unstable_cache does not store
 // thrown results, so an item that appears later is not stuck as "not found".
@@ -134,9 +153,19 @@ function decodeParam(param) {
   }
 }
 
-// Slug field first (one document read), then the Firestore ID (old links),
-// then the full list for items whose slug is derived from the title.
-async function findItem(collectionName, key, loadAll) {
+// Normally one document read: `knownId` comes from the cached list. Otherwise
+// the slug field, then the Firestore ID (old links), and only then the full
+// list, for an item newer than the cached one whose slug is derived from its
+// title. (17 places have no slug field; reading the whole collection for each
+// of them cost every build about 2,000 Firestore reads.)
+async function findItem(collectionName, key, loadAll, knownId) {
+  if (knownId) {
+    const known = await getDoc(doc(db, collectionName, knownId));
+    if (known.exists()) {
+      const item = { id: known.id, ...known.data() };
+      if (item.id === key || getContentSlug(item) === key) return item;
+    }
+  }
   const snap = await getDocs(query(collection(db, collectionName), where("slug", "==", key), limit(1)));
   if (snap.docs[0]) return { id: snap.docs[0].id, ...snap.docs[0].data() };
   if (!key.includes("/")) {
@@ -146,10 +175,20 @@ async function findItem(collectionName, key, loadAll) {
   return findBySlugOrId(await loadAll(), key).item;
 }
 
-const cachedTourItem = (key) =>
+// Looked up outside the item's own cache: inside it, Next skips the list's
+// cache and would read the whole collection again.
+async function knownItemId(key, loadCachedList) {
+  try {
+    return findBySlugOrId(await loadCachedList(), key).item?.id;
+  } catch {
+    return undefined;
+  }
+}
+
+const cachedTourItem = (key, knownId) =>
   unstable_cache(
     async () => {
-      let tour = await findItem("tours", key, listFirestoreTours);
+      let tour = await findItem("tours", key, listFirestoreTours, knownId);
       tour ??= findBySlugOrId(staticTours, key).item;
       if (!isTourActive(tour)) throw new Error(ITEM_NOT_FOUND);
       return serializeForClient(tour);
@@ -158,10 +197,10 @@ const cachedTourItem = (key) =>
     { revalidate: false, tags: [itemCacheTag("tours", key)] }
   )();
 
-const cachedPlaceItem = (key) =>
+const cachedPlaceItem = (key, knownId) =>
   unstable_cache(
     async () => {
-      const place = await findItem("places", key, fetchAllPlaces);
+      const place = await findItem("places", key, fetchAllPlaces, knownId);
       if (!place) throw new Error(ITEM_NOT_FOUND);
       return serializeForClient(normalizePlace(place));
     },
@@ -182,13 +221,17 @@ async function orNullWhenMissing(promise) {
  * Resolves a tour URL segment (normally the slug, or the Firestore ID of an
  * old link) to an active tour, or null. Refreshed when that tour is saved.
  */
-export function getCachedTourBySlugOrId(param) {
-  return orNullWhenMissing(cachedTourItem(decodeParam(param)));
+export async function getCachedTourBySlugOrId(param) {
+  const key = decodeParam(param);
+  const knownId = await knownItemId(key, getCachedToursForRelated);
+  return orNullWhenMissing(cachedTourItem(key, knownId).then(correctTour));
 }
 
 /** Same as getCachedTourBySlugOrId, for places. */
-export function getCachedPlaceBySlugOrId(param) {
-  return orNullWhenMissing(cachedPlaceItem(decodeParam(param)));
+export async function getCachedPlaceBySlugOrId(param) {
+  const key = decodeParam(param);
+  const knownId = await knownItemId(key, getCachedPlacesForRelated);
+  return orNullWhenMissing(cachedPlaceItem(key, knownId).then(correctPlace));
 }
 
 /**
@@ -218,44 +261,32 @@ export const getCachedPosts = (limitCount = 6) =>
  * Cached getter for Hotels.
  * Cached until an admin save refreshes the tag with 'hotels'.
  */
-export const getCachedHotels = unstable_cache(
+export const getCachedHotels = orEmptyOnError("getCachedHotels", unstable_cache(
   async () => {
-    try {
-      const hotels = await listHotels();
-      return serializeForClient(Array.isArray(hotels) ? hotels : []);
-    } catch (err) {
-      console.error("[getCachedHotels] Error:", err);
-      return [];
-    }
+    return serializeForClient(await fetchHotels());
   },
   ["all-hotels-cache"],
   {
     revalidate: false,
     tags: ["hotels"],
   }
-);
+));
 
 /**
  * Cached getter for site-wide reviews (admin-entered or synced from Google).
  * Cached until an admin save refreshes the tag with 'reviews'. Returns [] when none exist, so
  * pages can simply omit review UI instead of showing placeholders.
  */
-export const getCachedReviews = unstable_cache(
+export const getCachedReviews = orEmptyOnError("getCachedReviews", unstable_cache(
   async () => {
-    try {
-      const reviews = await listReviews();
-      return serializeForClient(Array.isArray(reviews) ? reviews : []);
-    } catch (err) {
-      console.error("[getCachedReviews] Error:", err);
-      return [];
-    }
+    return serializeForClient(await fetchReviews());
   },
   ["site-reviews-cache"],
   {
     revalidate: false,
     tags: ["reviews"],
   }
-);
+));
 
 /**
  * The seasonal transfer price table, normalized (defaults when nothing is
@@ -264,12 +295,9 @@ export const getCachedReviews = unstable_cache(
  */
 export const getCachedTransferPrices = unstable_cache(
   async () => {
-    try {
-      return normalizeTransferPrices(serializeForClient(await readTransferPrices()));
-    } catch (err) {
-      console.error("[getCachedTransferPrices] Error, showing DEFAULT prices:", err);
-      return normalizeTransferPrices(null);
-    }
+    // A failed read throws, so it is not cached: loadTransferPrices() below
+    // shows the last known (or default) prices and the next call tries again.
+    return normalizeTransferPrices(serializeForClient(await readTransferPrices()));
   },
   ["transfer-prices-cache-v2"],
   { revalidate: false, tags: ["transfers"] }

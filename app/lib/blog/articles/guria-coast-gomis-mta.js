@@ -18,7 +18,7 @@ const article = {
   i18n: {
     en: {
       title: "North of Batumi: Chakvi, Petra Fortress, Ureki and Gomis Mta Above the Clouds",
-      metaTitle: "Kobuleti, Petra, Ureki & Gomis Mta (2026): The Coast North of Batumi | GeorgiaTrips",
+      metaTitle: "Kobuleti, Ureki & Gomis Mta (2026): Coast North of Batumi | GeorgiaTrips",
       description: "North of Batumi: Chakvi's tea hills, Petra fortress, Kobuleti beaches, the black sand of Ureki and sunsets above the clouds at Gomis Mta in Guria.",
       excerpt: "Tea hills, a Byzantine fortress on a cape, long pebble and black-sand beaches and, an evening's drive inland, a mountain village where the sun sets over a sea of clouds.",
       captions: [
@@ -90,7 +90,7 @@ const article = {
     },
     ka: {
       title: "ბათუმის ჩრდილოეთით: ჩაქვი, პეტრას ციხე, ურეკი და გომის მთა ღრუბლებს ზემოთ",
-      metaTitle: "ქობულეთი, პეტრა, ურეკი და გომის მთა (2026): სანაპირო ბათუმის ჩრდილოეთით | GeorgiaTrips",
+      metaTitle: "ქობულეთი, ურეკი და გომის მთა ბათუმიდან (2026) | GeorgiaTrips",
       description: "სანაპირო ბათუმის ჩრდილოეთით და გურიის მთები: ჩაქვის ჩაის ისტორია, პეტრას ციხე, ქობულეთის პლაჟები, ურეკის შავი ქვიშა და მზის ჩასვლა ღრუბლებს ზემოთ გომის მთაზე.",
       excerpt: "ჩაის ბორცვები, ბიზანტიური ციხე კონცხზე, გრძელი კენჭიანი და შავქვიშიანი პლაჟები და, საღამოს გზაზე, მთის სოფელი, სადაც მზე ღრუბლების ზღვაზე ჩადის.",
       captions: [
@@ -162,7 +162,7 @@ const article = {
     },
     ru: {
       title: "К северу от Батуми: Чакви, крепость Петра, Уреки и Гомис-Мта над облаками",
-      metaTitle: "Кобулети, Петра, Уреки и Гомис-Мта (2026): побережье к северу от Батуми | GeorgiaTrips",
+      metaTitle: "Кобулети, Уреки и Гомис-Мта: поездка из Батуми (2026) | GeorgiaTrips",
       description: "Побережье к северу от Батуми и горы Гурии: чайная история Чакви, крепость Петра, пляжи Кобулети, чёрный песок Уреки и закаты над облаками на Гомис-Мта.",
       excerpt: "Чайные холмы, византийская крепость на мысу, длинные галечные и чёрные песчаные пляжи и — в вечерней поездке вглубь — горное село, где солнце садится в море облаков.",
       captions: [

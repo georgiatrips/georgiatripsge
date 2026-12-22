@@ -26,29 +26,29 @@ import { COMPANY_PROFILE } from "../lib/companyProfile";
 // shape.
 const HOME_COPY = {
   ka: {
-    title: "GeorgiaTrips — პრემიუმ ტურები და ტრანსფერები საქართველოში",
+    title: "ტურები და ტრანსფერები საქართველოში | GeorgiaTrips",
     description:
-      "ერთდღიანი ტურები, ინდივიდუალური მოგზაურობა და აეროპორტის ტრანსფერები მთელ საქართველოში — ბათუმში დაფუძნებული ადგილობრივი გუნდისგან. რეალური თარიღები, მკაფიო ფასები, გადახდა ტურის დღეს და WhatsApp მხარდაჭერა 24/7.",
+      "ერთდღიანი და ინდივიდუალური ტურები, აეროპორტის ტრანსფერი მთელ საქართველოში ბათუმელი გუნდისგან. მკაფიო ფასები, გადახდა ტურის დღეს, WhatsApp 24/7.",
   },
   en: {
-    title: "GeorgiaTrips — Premium Tours, Excursions & Private Transfers in Georgia",
+    title: "Georgia Tours, Day Trips & Private Transfers | GeorgiaTrips",
     description:
-      "Day tours, private trips and airport transfers across Georgia with a local team based in Batumi. Real dates, clear prices, pay on the day and WhatsApp support 24/7.",
+      "Day tours, private trips and airport transfers in Georgia (Caucasus) with a local team in Batumi. Clear prices, pay on the day, WhatsApp support 24/7.",
   },
   ru: {
-    title: "GeorgiaTrips — Премиум экскурсии, туры и трансферы по Грузии",
+    title: "Туры и экскурсии по Грузии, трансферы | GeorgiaTrips",
     description:
-      "Однодневные туры, индивидуальные поездки и трансферы из аэропорта по всей Грузии от местной команды из Батуми. Реальные даты, понятные цены, оплата в день тура и поддержка в WhatsApp 24/7.",
+      "Экскурсии на один день, индивидуальные туры и трансферы из аэропорта по Грузии от местной команды из Батуми. Понятные цены, оплата в день тура.",
   },
   tr: {
-    title: "GeorgiaTrips — Gürcistan'da Premium Turlar, Geziler ve Özel Transferler",
+    title: "Gürcistan Turları, Günübirlik Geziler ve Transfer | GeorgiaTrips",
     description:
-      "Batum merkezli yerel ekibimizle Gürcistan genelinde günübirlik turlar, özel seyahatler ve havalimanı transferleri. Gerçek tarihler, net fiyatlar, tur günü ödeme ve 7/24 WhatsApp desteği.",
+      "Batumlu yerel ekiple Gürcistan'da günübirlik turlar, özel geziler ve havalimanı transferi. Net fiyatlar, ödeme tur günü, 7/24 WhatsApp desteği.",
   },
   ar: {
-    title: "GeorgiaTrips — جولات سياحية فاخرة وتوصيل خاص وسائق في جورجيا",
+    title: "جولات سياحية في جورجيا وتوصيل من المطار | GeorgiaTrips",
     description:
-      "جولات يومية ورحلات خاصة وتوصيل من المطار في جميع أنحاء جورجيا مع فريق محلي مقره باتومي. مواعيد حقيقية وأسعار واضحة والدفع يوم الجولة ودعم عبر واتساب على مدار الساعة.",
+      "جولات يومية وخاصة وتوصيل من المطار في جورجيا مع فريق محلي في باتومي. أسعار واضحة والدفع يوم الجولة ودعم واتساب على مدار الساعة.",
   },
 };
 

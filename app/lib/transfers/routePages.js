@@ -11,7 +11,11 @@
 
 import { LOCATION_BY_ID, estimateRouteDistance, formatDuration } from "./routeCalculator";
 import { QUOTE_VEHICLE_KEYS as TRANSFER_VEHICLE_KEYS, quoteTransfer } from "./transferQuote";
+import { fitTitle } from "../seo/titles";
 import { getTransferPrices, hasAnyFare, SEASON_KEYS, SEASONS, seasonLabel } from "./seasonalPrices";
+
+// The short title is for pairs of long names, where the full one is cut off.
+const firstThatFits = (full, short) => (fitTitle(full).length <= 65 ? full : short);
 
 export const ROUTE_PAGES = [
   // From Batumi — the team's home base
@@ -275,7 +279,7 @@ const fmt = (n) => (n == null ? "—" : `₾${n}`);
 export const ROUTE_COPY = {
   en: {
     crumbTransfers: "Transfers",
-    metaTitle: (a, b, q) => `${a} to ${b} Transfer — from ${fmt(q.minFare)} per car | GeorgiaTrips`,
+    metaTitle: (a, b, q) => firstThatFits(`${a} to ${b} Transfer — from ${fmt(q.minFare)} per car | GeorgiaTrips`, `${a} to ${b} Transfer from ${fmt(q.minFare)}`),
     metaDescription: (a, b, q) =>
       `Private transfer ${a} → ${b}: ${q.km} km, about ${q.duration}. Fixed price per vehicle from ${fmt(q.minFare)}, door-to-door, pay the driver on the day.`,
     badge: "Private transfer",
@@ -319,7 +323,7 @@ export const ROUTE_COPY = {
   },
   ka: {
     crumbTransfers: "ტრანსფერები",
-    metaTitle: (a, b, q) => `ტრანსფერი ${a} — ${b}: ფასი ${fmt(q.minFare)}-დან | GeorgiaTrips`,
+    metaTitle: (a, b, q) => firstThatFits(`ტრანსფერი ${a} — ${b}: ფასი ${fmt(q.minFare)}-დან | GeorgiaTrips`, `ტრანსფერი ${a} — ${b}, ${fmt(q.minFare)}-დან`),
     metaDescription: (a, b, q) =>
       `ინდივიდუალური ტრანსფერი ${a} → ${b}: ${q.km} კმ, დაახლოებით ${q.duration}. ფიქსირებული ფასი ავტომობილზე ${fmt(q.minFare)}-დან, კარიდან კარამდე, გადახდა მგზავრობის დღეს.`,
     badge: "ინდივიდუალური ტრანსფერი",
@@ -363,7 +367,7 @@ export const ROUTE_COPY = {
   },
   ru: {
     crumbTransfers: "Трансферы",
-    metaTitle: (a, b, q) => `Трансфер ${a} — ${b}: цена от ${fmt(q.minFare)} за машину | GeorgiaTrips`,
+    metaTitle: (a, b, q) => firstThatFits(`Трансфер ${a} — ${b}: цена от ${fmt(q.minFare)} за машину | GeorgiaTrips`, `Трансфер ${a} — ${b} от ${fmt(q.minFare)}`),
     metaDescription: (a, b, q) =>
       `Индивидуальный трансфер ${a} → ${b}: ${q.km} км, около ${q.duration}. Фиксированная цена за автомобиль от ${fmt(q.minFare)}, от двери до двери, оплата водителю в день поездки.`,
     badge: "Индивидуальный трансфер",
@@ -407,7 +411,7 @@ export const ROUTE_COPY = {
   },
   tr: {
     crumbTransfers: "Transferler",
-    metaTitle: (a, b, q) => `${a} – ${b} Transfer: araç başı en düşük ${fmt(q.minFare)} | GeorgiaTrips`,
+    metaTitle: (a, b, q) => firstThatFits(`${a} – ${b} Transfer: araç başı en düşük ${fmt(q.minFare)} | GeorgiaTrips`, `${a} – ${b} Transfer: ${fmt(q.minFare)}+`),
     metaDescription: (a, b, q) =>
       `${a} → ${b} özel transfer: ${q.km} km, yaklaşık ${q.duration}. Araç başı sabit fiyat, en düşük ${fmt(q.minFare)}; kapıdan kapıya, ödeme transfer günü şoföre.`,
     badge: "Özel transfer",
@@ -451,7 +455,7 @@ export const ROUTE_COPY = {
   },
   ar: {
     crumbTransfers: "خدمات التوصيل",
-    metaTitle: (a, b, q) => `توصيل من ${a} إلى ${b} — من ${fmt(q.minFare)} للسيارة | GeorgiaTrips`,
+    metaTitle: (a, b, q) => firstThatFits(`توصيل من ${a} إلى ${b} — من ${fmt(q.minFare)} للسيارة | GeorgiaTrips`, `توصيل من ${a} إلى ${b} من ${fmt(q.minFare)}`),
     metaDescription: (a, b, q) =>
       `توصيل خاص من ${a} إلى ${b}: ${q.km} كم، نحو ${q.duration}. سعر ثابت للسيارة من ${fmt(q.minFare)}، من الباب إلى الباب، والدفع للسائق يوم الرحلة.`,
     badge: "توصيل خاص",

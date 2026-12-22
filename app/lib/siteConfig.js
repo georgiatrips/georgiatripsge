@@ -1,3 +1,5 @@
+import { fitTitle, toMetaDescription } from "./seo/titles";
+
 /**
  * GeorgiaTrips - Canonical Site & Locale Configuration
  * Single source of truth for base URLs, supported languages, and SEO helpers.
@@ -135,13 +137,34 @@ export function getRequestLocale(headersOrLocale) {
 }
 
 /**
+ * The picture for link previews. Uploaded photos are cropped to 1200×630 JPEG
+ * by Cloudinary: the originals are several megabytes, which WhatsApp and
+ * Telegram often refuse to show. Other images are passed on without a size,
+ * because theirs is not 1200×630.
+ */
+export function shareImage(url) {
+  if (!url.includes("res.cloudinary.com") || !url.includes("/image/upload/")) return { url };
+  const [head, rest] = url.split("/upload/");
+  const parts = rest.split("/");
+  const version = parts.findIndex((part) => /^v\d+$/.test(part));
+  if (version < 0) return { url };
+  return {
+    url: `${head}/upload/c_fill,w_1200,h_630,q_auto,f_jpg/${parts.slice(version).join("/")}`,
+    width: 1200,
+    height: 630,
+  };
+}
+
+/**
  * Standard Next.js Metadata object for a localized page: locale-correct
  * title/description, reciprocal hreflang alternates (all 5 locales +
  * x-default), and matching OpenGraph/Twitter tags. Every page under
  * `app/[locale]/...` should build its metadata through this so canonical and
  * hreflang stay consistent site-wide.
  */
-export function buildLocalizedMetadata({ path = "/", lang = DEFAULT_LANGUAGE, title, description, image }) {
+export function buildLocalizedMetadata({ path = "/", lang = DEFAULT_LANGUAGE, title: rawTitle, description: rawDescription, image }) {
+  const title = fitTitle(rawTitle);
+  const description = toMetaDescription(rawDescription, 165, 110);
   const currentLang = SUPPORTED_LANGUAGES.includes(lang) ? lang : DEFAULT_LANGUAGE;
   const imageUrl = image
     ? image.startsWith("http")
@@ -161,7 +184,7 @@ export function buildLocalizedMetadata({ path = "/", lang = DEFAULT_LANGUAGE, ti
       description,
       url: getCanonicalUrl(path, currentLang),
       siteName: "GeorgiaTrips",
-      images: [{ url: imageUrl, width: 1200, height: 630, alt: title }],
+      images: [{ ...shareImage(imageUrl), alt: title }],
       locale: LANGUAGE_LOCALES[currentLang],
       // The other languages of this same page, so a share in one language can
       // be rendered in the reader's own (mirrors the hreflang set above).
@@ -174,7 +197,7 @@ export function buildLocalizedMetadata({ path = "/", lang = DEFAULT_LANGUAGE, ti
       card: "summary_large_image",
       title,
       description,
-      images: [imageUrl],
+      images: [shareImage(imageUrl).url],
     },
   };
 }

@@ -61,7 +61,8 @@ function readCredits(folder) {
 }
 
 async function main() {
-  const manifest = {};
+  // Articles not listed above reuse photos of these ones; their entries stay.
+  const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
   for (const [slug, photos] of Object.entries(ARTICLE_PHOTOS)) {
     const outDir = path.join(PUBLIC_BLOG, slug);
     fs.rmSync(outDir, { recursive: true, force: true });

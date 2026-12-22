@@ -49,9 +49,16 @@ const DEFAULTS = { enabled: true, phone: "995599186927", name: "Travel Georgia" 
 export const OFFER_WAIT_MS = 15 * 60 * 1000;
 const OFFER_WAIT_MIN = OFFER_WAIT_MS / 60000;
 
-// The price question to the manager, in Georgian.
+// The price question to the manager, in Georgian. A price from the price list
+// (offer.status set, see offerCheck.js) is already with the customer.
 export function offerManagerLines(offer) {
   const items = (offer.items || []).map((i) => `• ${i.label}: ${i.unitPrice} ₾${i.qty > 1 ? ` × ${i.qty}` : ""}`).join("\n");
+  if (offer.status) {
+    return (
+      `💰 კლიენტს შევთავაზეთ ფასი ჩვენი ფასების სიიდან: ${offer.total} ₾${items ? `\n${items}` : ""}\n\n` +
+      `მისი პასუხი რომ მოვა, მოგწერთ. თუ ამ დროს ვერ ახერხებთ ან სხვა ფასი გჭირდებათ, მომწერეთ.`
+    );
+  }
   return (
     `💰 კლიენტს ვთავაზობ: ${offer.total} ₾${items ? `\n${items}` : ""}\n\n` +
     `თანახმა ხართ? უპასუხეთ „კი“, ან დაწერეთ სხვა ფასი, ან „არა“ და მიზეზი. ` +
@@ -162,7 +169,11 @@ export async function forwardTourRequest({ channel, id, name, summary, customerT
 
   const ok = !how.startsWith("ვერ");
   if (ok) {
-    const waiting = offer ? { ...offer, status: "waiting", proposedAt: Date.now(), dueAt: Date.now() + OFFER_WAIT_MS } : null;
+    const waiting = !offer
+      ? null
+      : offer.status
+        ? { ...offer, price: offer.total, by: "price_list", sentAt: Date.now() }
+        : { ...offer, status: "waiting", proposedAt: Date.now(), dueAt: Date.now() + OFFER_WAIT_MS };
     await rememberOpenRequest({ channel, id, name, summary: details, language, messageId: sent?.id || "", offer: waiting }).catch(() => {});
   }
   await sendTelegram(
@@ -201,6 +212,9 @@ async function rememberOpenRequest({ channel, id, name, summary, language, messa
   const messageIds = [messageId, ...(old?.messageIds || [])].filter(Boolean).slice(0, 10);
   const entry = { channel, id, name, summary, language: language || old?.language || "", messageIds, at: Date.now() };
   const kept = offer || old?.offer || null;
+  // The customer has been waiting since the first request: their further
+  // messages do not start the wait again.
+  if (kept?.status === "waiting" && old?.offer?.status === "waiting") kept.dueAt = Math.min(kept.dueAt, old.offer.dueAt);
   await saveOpenRequests([kept ? { ...entry, offer: kept } : entry, ...rest]);
 }
 

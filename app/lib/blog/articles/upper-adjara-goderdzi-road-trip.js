@@ -177,7 +177,7 @@ const article = {
     },
     ru: {
       title: "Дорога на Годердзи: день в горной Аджарии",
-      metaTitle: "Из Батуми на перевал Годердзи (2026): Кеда, Хуло, Схалта и Зелёное озеро | GeorgiaTrips",
+      metaTitle: "Из Батуми на перевал Годердзи (2026): Хуло и Зелёное озеро | GeorgiaTrips",
       description: "Дорога от Чёрного моря к альпийским лугам перевала Годердзи: виноградники Кеды, церковь на скале в Звари, Хуло и канатная дорога, монастырь Схалта и Зелёное озеро.",
       excerpt: "За один день дорога поднимается из субтропического Батуми мимо виноградников, церкви на скале и канатной дороги Хуло к альпийским лугам выше 2000 метров. Вот где стоит остановиться.",
       captions: [
@@ -256,7 +256,7 @@ const article = {
     },
     tr: {
       title: "Goderdzi Yolu: Dağlık Acara'da Bir Gün",
-      metaTitle: "Batum'dan Goderdzi Geçidi'ne (2026): Keda, Hulo, Shalta ve Yeşil Göl | GeorgiaTrips",
+      metaTitle: "Batum'dan Goderdzi Geçidi'ne (2026): Hulo ve Yeşil Göl | GeorgiaTrips",
       description: "Karadeniz'den Goderdzi Geçidi'nin alpin çayırlarına: Keda'nın bağları, Zvare'de kaya üstündeki kilise, Hulo ve teleferiği, Shalta manastırı ve Yeşil Göl.",
       excerpt: "Tek bir günde yol, subtropikal Batum'dan bağların, kaya üstündeki kilisenin ve Hulo teleferiğinin yanından 2.000 metrenin üzerindeki alpin çayırlara tırmanır. İşte yol üstündeki duraklar.",
       captions: [
@@ -335,7 +335,7 @@ const article = {
     },
     ar: {
       title: "طريق غوديردزي: يوم في جبال أجاريا",
-      metaTitle: "من باتومي إلى ممر غوديردزي (2026): كيدا وخولو وسخالتا والبحيرة الخضراء | GeorgiaTrips",
+      metaTitle: "من باتومي إلى ممر غوديردزي (2026): خولو والبحيرة الخضراء | GeorgiaTrips",
       description: "من البحر الأسود إلى المروج الألبية في ممر غوديردزي: كروم كيدا، كنيسة زفاري على الصخرة، خولو وتلفريكها، دير سخالتا والبحيرة الخضراء.",
       excerpt: "في يوم واحد يصعد الطريق من باتومي شبه الاستوائية مروراً بالكروم وكنيسة على صخرة وتلفريك خولو إلى مروج ألبية فوق 2000 متر. إليك أين تتوقف في الطريق.",
       captions: [

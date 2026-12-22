@@ -5,12 +5,13 @@ import HotelsCatalogClient from "../../components/hotels/HotelsCatalogClient";
 import { SITE_URL, getRequestLocale, buildLocalizedMetadata } from "../../lib/siteConfig";
 import "./hotels.css";
 
+// Every hotel on the page is in Batumi, so the page is about Batumi hotels.
 const COPY = {
-  ka: { title: "სასტუმროები და აპარტამენტები საქართველოში | GeorgiaTrips", description: "საუკეთესო სასტუმროები, ვილები და საოჯახო სასტუმროები თბილისში, ბათუმში, ყაზბეგში, კახეთსა და სვანეთში. პირდაპირი დაჯავშნა საუკეთესო ფასად.", home: "მთავარი", crumb: "სასტუმროები" },
-  en: { title: "Hotels & Apartments in Georgia | GeorgiaTrips", description: "Best hotels, villas and guesthouses in Tbilisi, Batumi, Kazbegi, Kakheti and Svaneti. Book direct at the best rates.", home: "Home", crumb: "Hotels" },
-  ru: { title: "Отели и апартаменты в Грузии | GeorgiaTrips", description: "Лучшие отели, виллы и гостевые дома в Тбилиси, Батуми, Казбеги, Кахетии и Сванетии. Прямое бронирование по лучшим ценам.", home: "Главная", crumb: "Отели" },
-  tr: { title: "Gürcistan'da Oteller ve Daireler | GeorgiaTrips", description: "Tiflis, Batum, Kazbegi, Kaheti ve Svaneti'de en iyi oteller, villalar ve pansiyonlar. En iyi fiyatlarla doğrudan rezervasyon.", home: "Ana Sayfa", crumb: "Oteller" },
-  ar: { title: "فنادق وشقق في جورجيا | GeorgiaTrips", description: "أفضل الفنادق والفيلات والبيوت الضيافة في تبليسي وباتومي وكازبيجي وكاخيتي وسفانيتي. احجز مباشرة بأفضل الأسعار.", home: "الرئيسية", crumb: "الفنادق" },
+  ka: { title: "სასტუმროები ბათუმში: რჩეული 5-ვარსკვლავიანები და აპარტამენტები | GeorgiaTrips", description: "ბათუმის რჩეული სასტუმროები ზღვასთან და ძველ ქალაქში: Hilton, Sheraton, Radisson Blu, Le Meridien, Rooms და სხვა. აღწერა, ფოტოები და დაჯავშნის ბმულები.", home: "მთავარი", crumb: "სასტუმროები" },
+  en: { title: "Best Hotels in Batumi: Seafront & Old Town Picks | GeorgiaTrips", description: "Hotels in Batumi picked by a local team, by the sea and in the old town: Hilton, Sheraton, Radisson Blu, Le Meridien, Rooms and more. Photos and booking links.", home: "Home", crumb: "Hotels" },
+  ru: { title: "Лучшие отели Батуми у моря и в старом городе | GeorgiaTrips", description: "Отели Батуми, которые выбрала местная команда: Hilton, Sheraton, Radisson Blu, Le Meridien, Rooms и другие — у моря и в старом городе. Фото и ссылки на бронирование.", home: "Главная", crumb: "Отели" },
+  tr: { title: "Batum Otelleri: Denize Yakın ve Eski Şehirde Öneriler | GeorgiaTrips", description: "Batumlu yerel ekibin seçtiği oteller: Hilton, Sheraton, Radisson Blu, Le Meridien, Rooms ve diğerleri. Deniz kenarında ve eski şehirde, fotoğraf ve rezervasyon bağlantılarıyla.", home: "Ana Sayfa", crumb: "Oteller" },
+  ar: { title: "أفضل فنادق باتومي على البحر وفي المدينة القديمة | GeorgiaTrips", description: "فنادق باتومي من اختيار فريق محلي: هيلتون وشيراتون وراديسون بلو ولو ميريديان ورومز وغيرها، على البحر وفي المدينة القديمة، مع الصور وروابط الحجز.", home: "الرئيسية", crumb: "الفنادق" },
 };
 
 export async function generateMetadata({ params }) {

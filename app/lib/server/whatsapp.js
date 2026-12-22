@@ -102,7 +102,8 @@ export function messageText(msg) {
     case "contacts":
       return `👤 ${(Array.isArray(msg.contacts) ? msg.contacts : []).map((c) => c?.name?.formatted_name).filter(Boolean).join(", ") || "კონტაქტი"}`;
     case "reaction":
-      return `${body.emoji || "👍"} რეაქცია`;
+      // No emoji: the reaction was taken back (never to be read as a 👍).
+      return body.emoji ? `${body.emoji} რეაქცია` : "რეაქცია მოიხსნა";
     case "button":
       return body.text || "";
     case "interactive":
@@ -121,7 +122,7 @@ function toRecord(msg, direction, source) {
     text: messageText(msg),
     timestamp: Number(msg.timestamp) * 1000 || Date.now(),
     mediaId: MEDIA_TYPES.has(msg.type) ? msg[msg.type]?.id : undefined,
-    replyTo: msg.context?.id,
+    replyTo: msg.context?.id || msg.reaction?.message_id,
   });
 }
 

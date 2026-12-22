@@ -16,19 +16,24 @@ let cachedHotels = null;
 let cachedHotelsTime = 0;
 const HOTELS_CACHE_TTL = 5 * 60 * 1000;
 
+/** All hotels straight from Firestore; throws when the read fails. */
+export async function fetchHotels() {
+  const snapshot = await getDocs(collection(db, COLLECTION));
+  return snapshot.docs
+    .map((item) => normalizeHotel({ id: item.id, ...item.data() }))
+    .sort(
+      (a, b) =>
+        Number(b.isFeatured) - Number(a.isFeatured) ||
+        (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)
+    );
+}
+
 export async function listHotels(forceRefresh = false) {
   if (!forceRefresh && cachedHotels && Date.now() - cachedHotelsTime < HOTELS_CACHE_TTL) {
     return cachedHotels;
   }
   try {
-    const snapshot = await getDocs(collection(db, COLLECTION));
-    const list = snapshot.docs
-      .map((item) => normalizeHotel({ id: item.id, ...item.data() }))
-      .sort(
-        (a, b) =>
-          Number(b.isFeatured) - Number(a.isFeatured) ||
-          (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)
-      );
+    const list = await fetchHotels();
     cachedHotels = list;
     cachedHotelsTime = Date.now();
     return list;

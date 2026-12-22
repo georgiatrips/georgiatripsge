@@ -7,7 +7,9 @@ import Footer from "../../../components/Footer";
 import BlogCard from "../../../components/blog/BlogCard";
 import TourGrid from "../../../components/site/TourGrid";
 import { ArrowRightIcon, CalendarIcon, ClockIcon, WhatsAppIcon } from "../../../components/Icons";
-import { getCachedToursForRelated, getCachedPlacesForRelated } from "../../../lib/server/cachedData";
+import RouteLinks from "../../../components/transfers/RouteLinks";
+import { getCachedToursForRelated, getCachedPlacesForRelated, loadTransferPrices } from "../../../lib/server/cachedData";
+import { getRoutePage } from "../../../lib/transfers/routePages";
 import { toTourViews } from "../../../lib/tourView";
 import { getTranslator } from "../../../lib/i18n/translate";
 import { asLocalizedText } from "../../../lib/toursShared";
@@ -101,6 +103,9 @@ export default async function ArticlePage({ params }) {
     { name: "Telegram", href: `https://t.me/share/url?url=${shareUrl}&text=${shareText}` },
     { name: "X", href: `https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareText}` },
   ];
+
+  // Prices next to transfer links come from the saved seasonal table.
+  if (a.sections.some((section) => section.routes?.length)) await loadTransferPrices();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -225,6 +230,9 @@ export default async function ArticlePage({ params }) {
                   {[].concat(section.photo ?? []).filter((index) => index > 0).map((index) => (
                     <Figure key={index} photo={a.photos[index]} ui={ui} />
                   ))}
+                  {section.routes?.length > 0 && (
+                    <RouteLinks routes={section.routes.map(getRoutePage).filter(Boolean)} lang={lang} />
+                  )}
                 </section>
               ))}
 
